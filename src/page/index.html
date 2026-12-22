@@ -104,9 +104,11 @@
 <div class="keep"><button type="button" class="mk" id="exgo">Exportar GEDCOM</button><button type="button" class="mk2" id="exprt">Imprimir ou guardar em PDF</button><button type="button" class="mk2" id="exclr">Só esta pessoa</button></div>
 <p class="hint">Para PDF, escolhe "Guardar como PDF" na janela de impressão. O PDF leva os mesmos dados que o GEDCOM, também sem emails nem moradas. O ficheiro GEDCOM abre no FamilySearch, MyHeritage, Ancestry e noutros programas de genealogia.</p>
 <h3 style="margin-top:28px">Imprimir a árvore</h3>
-<p>A árvore toda numa folha A0 (119 × 84 cm), ao alto ou ao baixo conforme couber melhor. Para PDF, escolhe "Guardar como PDF" na janela de impressão.</p>
-<div class="keep prtopt"><label>Cores <select id="prtCor"><option value="lado">Os dois lados da família (verde e castanho)</option><option value="lig">Pela ligação a quem está a ver (como a Ajuda de cores)</option><option value="pb">Preto e branco</option></select></label>
-<button type="button" class="mk" id="prt">Imprimir a árvore toda (A0)</button></div>
+<p>A árvore desenhada, toda ou só uma parte. Numa folha A0 (119 × 84 cm) cabe tudo, mas com uma árvore grande as letras ficam pequenas; "À medida da árvore" faz uma folha do tamanho que for preciso, com as letras como no ecrã, boa para enviar em PDF e ver ampliada. Para PDF, escolhe "Guardar como PDF" na janela de impressão.</p>
+<div class="keep prtopt"><label>Que parte <select id="prtPart"><option value="">A árvore toda</option><option value="p">Só um lado</option><option value="m">Só o outro lado</option><option value="sel">Antepassados e descendentes da pessoa aberta</option></select></label>
+<label>Tamanho <select id="prtTam"><option value="a0">Folha A0 (119 × 84 cm)</option><option value="real">À medida da árvore (para enviar em PDF)</option></select></label>
+<label>Cores <select id="prtCor"><option value="lado">Os dois lados da família (verde e castanho)</option><option value="lig">Pela ligação a quem está a ver (como a Ajuda de cores)</option><option value="pb">Preto e branco</option></select></label>
+<button type="button" class="mk" id="prt">Imprimir ou guardar em PDF</button></div>
 </div></section>
 <dialog id="dlg" aria-labelledby="dlgt"><div class="dh"><h2 id="dlgt"></h2><button type="button" id="dlgx" aria-label="Fechar">×</button></div><div id="dlgb"></div></dialog>
 

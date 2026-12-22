@@ -62,6 +62,7 @@ function setRowTo(r){rowSel=r;document.getElementById('wrap').classList.toggle('
  stage.addEventListener('keydown',e=>{const l=e.target.closest('.rl');if(l&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setRow(l.dataset.r)}})}
 
 var COL=new Set(),UP=new Set(),HID=new Set(),CFG='',LN=new Map();
+let PRTPACK=false;
 /** Faixas das linhas pais→filhos: na mesma geração, ligações que se cruzam ou tocam passam a alturas diferentes. */
 function lanes(V){const L=new Map(),rows={};
  couples.forEach(([a,b,k0],i)=>{const kids=k0.filter(V);if(!kids.length||(!V(a)&&!(b&&V(b))))return;const A=byId[a],mx=b?(dcx(A)+dcx(byId[b]))/2:dcx(A),xs=kids.map(k=>dcx(byId[k]));(rows[A.r]=rows[A.r]||[]).push([i,Math.min(mx,...xs),Math.max(mx,...xs)])});
@@ -712,22 +713,54 @@ addEventListener('afterprint',()=>{if(document.body.classList.contains('prx')){d
 document.getElementById('exgo').addEventListener('click',()=>{const ids=exRender(),r=byId[exRoot],slug=(r.sh||r.ph||r.id).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');gedcom(ids,'arvore-'+slug+'.ged')});
 // prtPg: a área da folha (px) quando se imprime a árvore em A0; sem ela, a árvore cabe em 1480 px de largura.
 let psc=null,prtPg=null;
-const prtK=k=>{stage.style.transform='scale('+k+')';sizer.style.width=stageW*k+'px';sizer.style.height=stageH*k+'px'};
-addEventListener('beforeprint',()=>{if(document.body.classList.contains('prx'))return;rsUpd(true);psc=sc;prtK(prtPg?Math.min(prtPg.w/stageW,prtPg.h/stageH,3):Math.min(1,1480/stageW))});
+// PRTBOX: a faixa de linhas com caixas visíveis (px), para a folha não ter gerações vazias por cima nem por baixo.
+let PRTBOX=null;
+const prtH=()=>PRTBOX?PRTBOX.h:stageH;
+const prtK=k=>{const t=PRTBOX?PRTBOX.top:0;stage.style.transform=(t?'translate(0,'+(-t*k)+'px) ':'')+'scale('+k+')';sizer.style.width=stageW*k+'px';sizer.style.height=prtH()*k+'px'};
+addEventListener('beforeprint',()=>{if(document.body.classList.contains('prx'))return;rsUpd(true);psc=sc;prtK(prtPg?Math.min(prtPg.w/stageW,prtPg.h/prtH(),3):Math.min(1,1480/stageW))});
 // Ao imprimir, o browser pode desenhar a página mais larga do que a folha e depois encolhê-la (o Chromium usa 1,5×):
 // já em modo de impressão, a escala da árvore A0 volta a ser feita com a largura real, para encher a folha.
-matchMedia('print').addEventListener('change',e=>{if(!e.matches||!prtPg||document.body.classList.contains('prx'))return;const f=document.documentElement.clientWidth/prtPg.w;if(f>0)prtK(Math.min(prtPg.w/stageW,prtPg.h/stageH,3)*f)});
+matchMedia('print').addEventListener('change',e=>{if(!e.matches||!prtPg||document.body.classList.contains('prx'))return;const f=document.documentElement.clientWidth/prtPg.w;if(f>0)prtK(Math.min(prtPg.w/stageW,prtPg.h/prtH(),3)*f)});
 addEventListener('afterprint',()=>{if(psc!==null)zoom(psc);psc=null;prtPg=null;rsUpd(false)});
-// Imprimir a árvore toda numa folha A0, a cores: o esquema escolhido só vale para a impressão e depois volta ao que estava.
+// Imprimir a árvore desenhada: toda ou só uma parte (um dos lados, ou os antepassados e descendentes da pessoa aberta),
+// numa folha A0 ou numa folha à medida da árvore (escala 1, as letras como no ecrã, para enviar em PDF).
+// O esquema de cores e a parte escolhida só valem para a impressão; depois volta tudo ao que estava.
+const lsTxt=id=>(document.getElementById(id)?.textContent||'').trim();
+function prtLabels(){const sel=document.getElementById('prtPart');if(!sel)return;const o=sel.options,A=byId[selId]?selId:ego;
+ for(const x of o){if(x.value==='p'&&lsTxt('lsP'))x.textContent='Só o '+lsTxt('lsP').replace(/^L/,'l');if(x.value==='m'&&lsTxt('lsM'))x.textContent='Só o '+lsTxt('lsM').replace(/^L/,'l');
+  if(x.value==='sel'&&byId[A])x.textContent='Antepassados e descendentes '+de(byId[A])}}
+tabs.forEach(t=>t.addEventListener('click',()=>{if(t.id==='t-ex')prtLabels()}));prtLabels();
+/** Quem entra na impressão de uma parte: um lado (com os filhos do casal, que são dos dois) ou o ramo da pessoa aberta. */
+function prtKeep(part){if(!part)return null;
+ if(part==='sel'){const A=byId[selId]?selId:ego;return new Set([A,...ancOf(A),...branchOf(A)])}
+ return new Set(people.filter(p=>p.s===part||p.s==='k').map(p=>p.id))}
+function prtShow(keep){
+ if(keep)for(const p of people)if(!keep.has(p.id))HID.add(p.id);
+ // Na impressão, o que se vê encosta-se à esquerda (com partes escondidas ficava espaço vazio) e a folha fica só com as linhas que têm caixas.
+ PRTPACK=true;
+ document.querySelectorAll('#stage .p').forEach(b=>b.classList.toggle('hid',HID.has(b.dataset.id)));
+ relayout();drawLines();if(typeof hl==='function')hl(selId);
+ const rs=people.filter(p=>!HID.has(p.id)).map(p=>p.r);
+ PRTBOX=rs.length?{top:Math.max(0,PADY+Math.min(...rs)*RH-30),h:0}:null;if(PRTBOX)PRTBOX.h=PADY+Math.max(...rs)*RH+CH+20-PRTBOX.top}
 document.getElementById('prt').addEventListener('click',()=>{tab(tabs[0]);setView(false);
- const cor=document.getElementById('prtCor').value,c=document.getElementById('clT'),was=c.checked,st=document.createElement('style');
- // A0 = 1189 × 841 mm, com 12 mm de margem; 96 px por polegada. Fica ao baixo ou ao alto, conforme a árvore fique maior.
- const mm=96/25.4,L={w:1165*mm,h:817*mm-160},P={w:817*mm,h:1165*mm-160},fit=g=>Math.min(g.w/stageW,g.h/stageH),land=fit(L)>=fit(P);
- prtPg=land?L:P;
- st.textContent='@page{size:'+(land?'1189mm 841mm':'841mm 1189mm')+';margin:12mm}';document.head.appendChild(st);
+ const cor=document.getElementById('prtCor').value,part=document.getElementById('prtPart')?.value||'',tam=document.getElementById('prtTam')?.value||'a0',
+  c=document.getElementById('clT'),was=c.checked,st=document.createElement('style'),lp=document.getElementById('lsP'),lm=document.getElementById('lsM'),lh=[lp?.hidden,lm?.hidden];
+ prtShow(prtKeep(part));if(part){if(lp)lp.hidden=lh[0]||part!=='p';if(lm)lm.hidden=lh[1]||part!=='m'}
+ const sH=prtH();
+ const mm=96/25.4;
+ if(tam==='real'){
+  // Escala 1, a não ser que a folha passe dos 5 m (limite dos leitores de PDF): aí encolhe o mínimo para caber.
+  const k=Math.min(1,5000*mm/stageW,5000*mm/(sH+160));prtPg={w:stageW*k,h:sH*k};
+  st.textContent='@page{size:'+Math.ceil(prtPg.w/mm+24)+'mm '+Math.ceil((prtPg.h+160)/mm+24)+'mm;margin:12mm}'}
+ else{
+  // A0 = 1189 × 841 mm, com 12 mm de margem; 96 px por polegada. Fica ao baixo ou ao alto, conforme a árvore fique maior.
+  const L={w:1165*mm,h:817*mm-160},P={w:817*mm,h:1165*mm-160},fit=g=>Math.min(g.w/stageW,g.h/sH),land=fit(L)>=fit(P);
+  prtPg=land?L:P;st.textContent='@page{size:'+(land?'1189mm 841mm':'841mm 1189mm')+';margin:12mm}'}
+ document.head.appendChild(st);
  document.documentElement.classList.toggle('prt-pb',cor==='pb');
  if(c.checked!==(cor==='lig')){c.checked=cor==='lig';kolor()}
- addEventListener('afterprint',()=>{st.remove();document.documentElement.classList.remove('prt-pb');if(c.checked!==was){c.checked=was;kolor()}},{once:true});
+ addEventListener('afterprint',()=>{st.remove();document.documentElement.classList.remove('prt-pb');if(c.checked!==was){c.checked=was;kolor()}
+  PRTPACK=false;PRTBOX=null;if(part){if(lp)lp.hidden=lh[0];if(lm)lm.hidden=lh[1]}applyCol()},{once:true});
  setTimeout(()=>print(),150)});
 
 // --- account, editing, photos, sharing (only on the real site)
@@ -768,6 +801,8 @@ function relayout(){const vis=people.filter(p=>!HID.has(p.id));vis.forEach(p=>p.
  // Depois, linha a linha, afasta caixas encostadas de ramos diferentes.
  for(const r of RW){const l=vis.filter(p=>p.r===r).sort((a,b)=>a.X-b.X);
   for(let i=1;i<l.length;i++){const d=l[i-1].X+1+gapOf(l[i-1],l[i])-l[i].X;if(d>0.01)for(let j=i;j<l.length;j++)l[j].X+=d}}
+ // A imprimir só uma parte (PRTPACK), o que fica encosta-se à esquerda: sem isto ficava o espaço das pessoas escondidas.
+ if(PRTPACK&&vis.length){const m0=Math.min(...people.map(p=>p.x)),mn=Math.min(...vis.map(p=>p.X));vis.forEach(p=>p.X+=m0-mn)}
  mapX=x=>{let o=null;for(const p of vis)if(p.x<=x&&(!o||p.x>o.x))o=p;return o?o.X+Math.min(x-o.x,1):x};
  people.forEach(p=>{if(HID.has(p.id))p.X=mapX(p.x)});
  const mx=Math.max(...vis.map(p=>p.X));stageW=PADX+(mx+1)*W+8;

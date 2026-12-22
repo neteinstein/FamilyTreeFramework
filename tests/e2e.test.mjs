@@ -116,6 +116,48 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     assert.equal(await p.locator('#hlN').innerText(), n + ' caixas realçadas');
   });
 
+  test('imprimir só um lado, numa folha à medida da árvore, e depois repor a árvore toda', async () => {
+    await p.evaluate(() => { window.__print = window.print; window.print = () => { window.__printed = (window.__printed || 0) + 1; }; window.__printed = 0; });
+    const vis = () => p.locator('#stage .p:not(.hid)').count();
+    const antes = await vis();
+    await p.click('#t-ex');
+    assert.match((await p.locator('#prtPart option[value=m]').innerText()), /Só o lado/);
+    await p.selectOption('#prtPart', 'm');
+    await p.selectOption('#prtTam', 'real');
+    await p.click('#prt');
+    await p.waitForFunction(() => window.__printed === 1);
+    const lado = TREE.people.filter(q => q.s === 'm' || q.s === 'k').length;
+    assert.equal(await vis(), lado, 'só o lado escolhido e os filhos do casal');
+    const pg = await p.evaluate(() => [...document.querySelectorAll('style')].map(s => s.textContent).find(t => /^@page\{size:/.test(t)));
+    const [, w, h] = pg.match(/size:(\d+)mm (\d+)mm/).map(Number);
+    assert.ok(w > 0 && h > 0 && !/1189mm|841mm/.test(pg), 'folha à medida, não A0: ' + pg);
+    const x0 = await p.locator('#stage .p:not(.hid)').evaluateAll(l => Math.min(...l.map(b => parseFloat(b.style.left))));
+    assert.ok(x0 < 200, 'encostado à esquerda: ' + x0);
+    await p.evaluate(() => dispatchEvent(new Event('afterprint')));
+    assert.equal(await vis(), antes);
+    // Com os ascendentes da Ana escondidos, a árvore toda numa A0: o que se vê encosta-se à esquerda, sem gerações vazias, e é ampliado.
+    await p.click('#stage .p[data-id=ana]');
+    await p.click('#info [data-up]');
+    const visUp = await vis();
+    assert.ok(visUp < antes, 'ascendentes escondidos');
+    await p.click('#t-ex');
+    await p.selectOption('#prtPart', ''); await p.selectOption('#prtTam', 'a0');
+    await p.click('#prt');
+    await p.waitForFunction(() => window.__printed === 2);
+    await p.evaluate(() => dispatchEvent(new Event('beforeprint')));
+    const box = await p.evaluate(() => { const t = getComputedStyle(document.getElementById('stage')).transform; const z = document.getElementById('sizer').getBoundingClientRect(); return { t, h: z.height, w: z.width }; });
+    assert.match(box.t, /matrix\([\d.]+, 0, 0, [\d.]+, 0, -[\d.]+\)/, 'subido para cortar as gerações vazias: ' + box.t);
+    const x1 = await p.locator('#stage .p:not(.hid)').evaluateAll(l => Math.min(...l.map(b => parseFloat(b.style.left))));
+    assert.ok(x1 < 200, 'encostado à esquerda: ' + x1);
+    await p.evaluate(() => dispatchEvent(new Event('afterprint')));
+    assert.equal(await vis(), visUp, 'os ascendentes continuam escondidos depois de imprimir');
+    await p.click('#stage .p[data-id=ana]');
+    await p.click('#info [data-up]');
+    assert.equal(await vis(), antes);
+    await p.evaluate(() => { window.print = window.__print; });
+    await p.click('#t-arvore');
+  });
+
   test('mostra toda a gente, sem caixas sobrepostas', async () => {
     assert.equal(await p.locator('#stage .p').count(), TREE.people.length);
     const overlaps = await p.evaluate(() => {
