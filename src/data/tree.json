@@ -203,7 +203,13 @@
       "g": "m",
       "b": "1959-01-20",
       "pl": "Guimarães",
-      "note": "Pai da [[ana|Ana]]. Casou com a Sílvia em Braga."
+      "note": "Pai da [[ana|Ana]]. Casou com a Sílvia em Braga.",
+      "src": [
+        [
+          "Tese de doutoramento \"Os moinhos de água do rio Exemplo\" (fictícia, só para exemplo)",
+          "https://example.org/tese-carlos"
+        ]
+      ]
     },
     {
       "id": "sil",
@@ -337,7 +343,13 @@
       "g": "f",
       "b": "1988-05-17",
       "pl": "Braga",
-      "note": "Filha do Carlos e da Sílvia. Casou com o Rui em Évora."
+      "note": "Filha do Carlos e da Sílvia. Casou com o Rui em Évora.",
+      "src": [
+        [
+          "Notícia: \"Ana Pacheco Magalhães ganha concurso de fotografia\" — Jornal de Exemplo, 2015 (fictícia, só para exemplo)",
+          "https://example.org/noticia-ana"
+        ]
+      ]
     },
     {
       "id": "rui",
@@ -349,7 +361,13 @@
       "sh": "Rui Rocha",
       "g": "m",
       "b": "1986-09-03",
-      "pl": "Évora"
+      "pl": "Évora",
+      "soc": [
+        [
+          "Facebook",
+          "https://example.org/perfil-rui"
+        ]
+      ]
     },
     {
       "id": "gon",

@@ -217,9 +217,9 @@ preencher.
 | `ofil` | Filhos que não estão na árvore como caixas. |
 | `note`, `tip` | Notas (apelidos e outras). |
 | `look` | Lista de pistas para continuar a pesquisa ("Onde procurar"). |
-| `src` | Fontes: lista de pares `[texto, link https]`. |
+| `src` | Fontes: lista de pares `[texto, link https]`. Os links que não são registos (tudo menos FamilySearch, arquivos distritais, tombo.pt, AUC, Geneall, Geni, MyHeritage e Ancestry) aparecem também na tab "Publicações", agrupados pelo início do texto: "Notícia"/"Fotogaleria"/"Entrevista", "Tese", "Necrologia", "Currículo"/"Ficha"/"Perfil"/"Autor"/"Página"; o resto fica em "Outros links". |
 | `disp` | Casamentos com dispensa matrimonial (parentesco ou afinidade) que envolvem a pessoa ou os pais: lista de pares `[texto, link https]`, com o texto a começar pelo ano ("1847: …"). Aparecem na ficha em "Casamentos com dispensa" e juntos nas Curiosidades. |
-| `soc` | Redes sociais: lista de pares `[rede, link https]`, como `["Facebook", "https://…"]`. Aparecem na ficha em "Redes sociais". |
+| `soc` | Redes sociais: lista de pares `[rede, link https]`, como `["Facebook", "https://…"]`. Aparecem na ficha em "Redes sociais" e na tab "Publicações". |
 
 `cas` e `casn` usam a chave `"id1|id2"`: `cas` tem a data do casamento e `casn`
 um texto com o local, as idades e as testemunhas.

@@ -152,6 +152,8 @@ Para cada pessoa nova ou atualizada, preenche tudo o que os registos derem:
 - **Notícias:** notícias, entrevistas, obituários, prémios, teses ou referências
   publicadas sobre a pessoa vão em `src` com uma descrição ("Notícia: … — Jornal,
   2015"), e o que dizem numa curiosidade.
+  Começa a descrição pelo tipo ("Notícia:", "Tese de doutoramento…", "Necrologia…",
+  "Currículo…", "Ficha…", "Perfil…"): é assim que a tab "Publicações" agrupa os links.
 - Não ponhas em `tree.json` moradas, telefones, emails, números de identificação
   nem dados de saúde de pessoas vivas. Profissões de pessoas vivas vão para
   `privado.json` (`profissoes`), não para `ofi`.
