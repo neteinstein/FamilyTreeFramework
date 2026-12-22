@@ -30,6 +30,14 @@ const card = async (p, id) => { await p.click(`#stage .p[data-id=${id}]`, { forc
 const field = (text, label) => (text.match(new RegExp(label + '\\n+(.*)')) || [])[1] || null;
 const tabs = p => p.locator('[role=tab]').allInnerTexts();
 
+test('app.js não declara a mesma função duas vezes (a segunda substituía a primeira em silêncio)', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(path.join(ROOT, 'src/page/app.js'), 'utf8');
+  const nomes = [...src.matchAll(/(?:^|[\s;{}])function\s+([A-Za-z0-9_$]+)\s*\(/g)].map(m => m[1]);
+  const rep = [...new Set(nomes.filter((n, i) => nomes.indexOf(n) !== i))];
+  assert.deepEqual(rep, []);
+});
+
 describe('página aberta diretamente (dist/preview.html)', () => {
   let p;
   before(async () => { p = await open(null, pathToFileURL(path.join(ROOT, 'dist/preview.html')).href, { width: 1500, height: 1000 }); });
@@ -63,6 +71,20 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     }
     await p.evaluate(() => { window.print = window.__print; });
     await p.click('#t-arvore');
+  });
+
+  test('abrir a ficha de cada pessoa não dá erros de JavaScript', async () => {
+    const erros = [];
+    const h = e => erros.push(e.message);
+    p.on('pageerror', h);
+    for (const q of TREE.people) {
+      if (!(await p.locator(`#stage .p[data-id="${q.id}"]`).count())) continue;
+      const antes = erros.length;
+      await card(p, q.id);
+      if (erros.length > antes) erros[erros.length - 1] = q.id + ': ' + erros[erros.length - 1];
+    }
+    p.off('pageerror', h);
+    assert.deepEqual(erros, []);
   });
 
   test('realçar ligação: mostra quantas caixas ficaram realçadas ao lado do "Ver como"', async () => {

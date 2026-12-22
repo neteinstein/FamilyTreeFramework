@@ -118,7 +118,8 @@ function nearest(ids,D,self,k){const S=byId[self],ex=x=>k&&byId[x].n&&givenOf(by
 // "filha X" / "Filhos conhecidos: X" (filhos), "neto X" (netos), "passou à X" (descendentes). Sem ninguém que cumpra, fica sem link.
 const RELW='pai|mãe|avô|avó|bisavô|bisavó|trisavô|trisavó|filho|filha|irmão|irmã|tio|tia|tio-avô|tia-avó|sobrinho|sobrinha|primo|prima|marido|mulher|neto|neta|sogro|sogra|genro|nora|cunhado|cunhada|padrasto|madrasta';
 const fold=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-function descOf(id){const S=new Set(),go=x=>childrenOf(x).forEach(c=>{if(!S.has(c)){S.add(c);go(c)}});go(id);return S}
+// Descendentes de id, num Set. Tem de haver só uma definição: uma segunda, que devolvia um array, substituía esta e partia o .has.
+function descOf(id){const S=new Set(),q=[id];while(q.length){const x=q.shift();for(const k of childrenOf(x))if(byId[k]&&!S.has(k)){S.add(k);q.push(k)}}return S}
 // last: a pessoa do link anterior; em "Pai do X, avô da Y" o avô pode ser o X.
 function relCands(before,self,last){let m=before.match(new RegExp('(?:^|[^\\p{L}])('+RELW+')(?:\\s+(?:materno|materna|paterno|paterna|direito|direita))?\\s+d[aoe]s?\\s+$','iu'));
  if(m){const w=fold(m[1]),ap=last&&last!==self&&/[,(]\s*\S+(?:\s+\S+)?\s+d[aoe]s?\s+$/u.test(before),f=who=>x=>fold(relOf(x,who)).startsWith(w);return ap?[f(last),f(self)]:f(self)}
@@ -269,7 +270,6 @@ stage.addEventListener('click',e=>{const b=e.target.closest('.p');if(!b)return;i
 info.addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(b){setEgo(b.dataset.mk,false,true);const m=info.querySelector('.central');if(m){m.tabIndex=-1;m.focus({preventScroll:true})}}});
 // --- Mapas: onde nasceram (dados de src/data/lugares.json e mapas.json, juntos no build)
 const MAPAS=/*@MAPAS*/null;
-function descOf(id){const S=new Set(),q=[id];while(q.length){const x=q.shift();for(const k of childrenOf(x))if(byId[k]&&!S.has(k)){S.add(k);q.push(k)}}return[...S]}
 var MAPF=null;
 function mapsRender(){const el=document.getElementById('maps');if(!el)return;
  if(!MAPAS){el.innerHTML='<p>Sem dados de mapas.</p>';return}
