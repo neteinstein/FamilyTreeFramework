@@ -169,6 +169,17 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     assert.deepEqual(overlaps, []);
   });
 
+  test('com ascendentes escondidos, a árvore encosta-se à esquerda', async () => {
+    const vis = () => p.$$eval('#stage .p:not(.hid)', l => l.map(b => parseFloat(b.style.left)));
+    const x00 = Math.min(...await vis());
+    await p.click('#stage .p[data-id=ana]');
+    await p.click('#info [data-up]');
+    assert.equal(Math.min(...await vis()), x00, 'sem espaço vazio à esquerda');
+    await p.click('#stage .p[data-id=ana]');
+    await p.click('#info [data-up]');
+    await p.keyboard.press('Escape');
+  });
+
   test('sem login: sem edição, partilha nem a parte do administrador nas Configurações', async () => {
     await semAdm(p);
     const t = await card(p, 'car');

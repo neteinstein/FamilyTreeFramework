@@ -798,11 +798,13 @@ function relayout(){const vis=people.filter(p=>!HID.has(p.id));vis.forEach(p=>p.
   for(const r of RW){const l=L.filter(p=>p.r===r),q=Rt.filter(p=>p.r===r);if(l.length&&q.length)av=Math.min(av,Math.min(...q.map(p=>p.X))-Math.max(...l.map(p=>p.X))-1)}
   if(av===Infinity)av=Math.min(...Rt.map(p=>p.X))-Math.max(...L.map(p=>p.X))-Math.min(c-xs[i-1],1);
   if(av>0.01)Rt.forEach(p=>p.X-=av)}
+ // A primeira coluna visível vai para a margem: com o início escondido (os ascendentes de alguém, por exemplo) ficava ali um espaço vazio.
+ if(vis.length){const m0=Math.min(...people.map(p=>p.x)),mn=Math.min(...vis.map(p=>p.X));vis.forEach(p=>p.X+=m0-mn)}
  // Depois, linha a linha, afasta caixas encostadas de ramos diferentes.
  for(const r of RW){const l=vis.filter(p=>p.r===r).sort((a,b)=>a.X-b.X);
   for(let i=1;i<l.length;i++){const d=l[i-1].X+1+gapOf(l[i-1],l[i])-l[i].X;if(d>0.01)for(let j=i;j<l.length;j++)l[j].X+=d}}
- // A imprimir só uma parte (PRTPACK), o que fica encosta-se à esquerda: sem isto ficava o espaço das pessoas escondidas.
- if(PRTPACK&&vis.length){const m0=Math.min(...people.map(p=>p.x)),mn=Math.min(...vis.map(p=>p.X));vis.forEach(p=>p.X+=m0-mn)}
+ // O que se vê encosta-se sempre à margem esquerda, também depois de afastar as caixas.
+ if(vis.length){const m0=Math.min(...people.map(p=>p.x)),mn=Math.min(...vis.map(p=>p.X));vis.forEach(p=>p.X+=m0-mn)}
  mapX=x=>{let o=null;for(const p of vis)if(p.x<=x&&(!o||p.x>o.x))o=p;return o?o.X+Math.min(x-o.x,1):x};
  people.forEach(p=>{if(HID.has(p.id))p.X=mapX(p.x)});
  const mx=Math.max(...vis.map(p=>p.X));stageW=PADX+(mx+1)*W+8;
