@@ -17,7 +17,7 @@
 <p id="desc">Dos dois lados da família, dos antepassados mais antigos que conhecemos aos filhos, com tios e primos. Escolhe quem és, carrega numa pessoa ou procura-a pelo nome para ver os detalhes. Em Continuar estão os próximos passos da pesquisa.</p>
 <div class="meter"><div class="bar"><i id="prog"></i></div><span id="progt"></span></div>
 <p class="acct" id="acct"></p>
-<nav class="tabs" role="tablist" aria-label="Secções"><button type="button" role="tab" id="t-arvore" aria-controls="p-arvore" aria-selected="true">Árvore genealógica</button><button type="button" role="tab" id="t-tl" aria-controls="p-tl" aria-selected="false" tabindex="-1">Linha do tempo</button><button type="button" role="tab" id="t-bd" aria-controls="p-bd" aria-selected="false" tabindex="-1">Aniversários</button><button type="button" role="tab" id="t-ap" aria-controls="p-ap" aria-selected="false" tabindex="-1">Apelidos</button><button type="button" role="tab" id="t-of" aria-controls="p-of" aria-selected="false" tabindex="-1">Ofícios</button><button type="button" role="tab" id="t-tr" aria-controls="p-tr" aria-selected="false" tabindex="-1">Curiosidades</button><button type="button" role="tab" id="t-pub" aria-controls="p-pub" aria-selected="false" tabindex="-1">Publicações</button><button type="button" role="tab" id="t-map" aria-controls="p-map" aria-selected="false" tabindex="-1">Mapas</button><button type="button" role="tab" id="t-cont" aria-controls="p-cont" aria-selected="false" tabindex="-1">Continuar</button><button type="button" role="tab" id="t-ex" aria-controls="p-ex" aria-selected="false" tabindex="-1">Exportar</button><!--ADM--><button type="button" role="tab" id="t-adm" aria-controls="p-adm" aria-selected="false" tabindex="-1">Configurações</button><!--/ADM--></nav>
+<nav class="tabs" role="tablist" aria-label="Secções"><button type="button" role="tab" id="t-arvore" aria-controls="p-arvore" aria-selected="true">Árvore genealógica</button><button type="button" role="tab" id="t-tl" aria-controls="p-tl" aria-selected="false" tabindex="-1">Linha do tempo</button><button type="button" role="tab" id="t-bd" aria-controls="p-bd" aria-selected="false" tabindex="-1">Aniversários</button><button type="button" role="tab" id="t-ap" aria-controls="p-ap" aria-selected="false" tabindex="-1">Apelidos</button><button type="button" role="tab" id="t-of" aria-controls="p-of" aria-selected="false" tabindex="-1">Ofícios</button><button type="button" role="tab" id="t-tr" aria-controls="p-tr" aria-selected="false" tabindex="-1">Curiosidades</button><button type="button" role="tab" id="t-pub" aria-controls="p-pub" aria-selected="false" tabindex="-1">Publicações</button><button type="button" role="tab" id="t-map" aria-controls="p-map" aria-selected="false" tabindex="-1">Mapas</button><button type="button" role="tab" id="t-cont" aria-controls="p-cont" aria-selected="false" tabindex="-1">Continuar</button><button type="button" role="tab" id="t-ex" aria-controls="p-ex" aria-selected="false" tabindex="-1">Configurações</button></nav>
 </div></header>
 
 <main class="band" id="p-arvore" role="tabpanel" aria-labelledby="t-arvore"><div class="in layout">
@@ -61,19 +61,6 @@
 <section class="band todo xp" id="p-ap" role="tabpanel" aria-labelledby="t-ap" hidden><div class="in">
 <section class="sn" aria-labelledby="sn-h"><h2 id="sn-h">Apelidos por ramo</h2><p>Quantas pessoas da árvore têm cada apelido, e quem é a primeira e a última a tê-lo, por data de nascimento ou, sem data, pela geração. Grafias diferentes do mesmo apelido contam em separado, como estão escritas. Carrega num nome para o ver na árvore.</p><div class="sn-g" id="sn"></div></section>
 </div></section>
-<!--ADM--><section class="band todo xp" id="p-adm" role="tabpanel" aria-labelledby="t-adm" hidden><div class="in">
-<h2>Configurações</h2>
-<h3>Título</h3>
-<p>O título que aparece no topo da página e no separador do browser. Deixa vazio para voltar ao de origem.</p>
-<form class="cfgt" id="cfgT"><input id="cfgTi" type="text" maxlength="120" aria-label="Título do site" autocomplete="off"><button type="submit" class="mk">Guardar título</button><span id="cfgTs" role="status"></span></form>
-<h3 style="margin-top:28px">Acessos</h3>
-<p>Quem pode entrar no site e o que cada pessoa pode ver ou fazer. Só tu vês esta página. As alterações valem a partir do próximo carregamento da página dessa pessoa.</p>
-<div class="adm" id="adm"><p>A carregar…</p></div>
-<h3 style="margin-top:28px">Links partilhados</h3>
-<p>Todos os links criados por qualquer pessoa. Revogar um link faz com que deixe de funcionar logo.</p>
-<div id="adml"><p>A carregar…</p></div>
-<p class="hint">Para dar ou retirar a entrada no site a um email, pede ao assistente de IA ou muda a regra da aplicação no Cloudflare Zero Trust.</p>
-</div></section><!--/ADM-->
 <section class="band todo xp" id="p-map" role="tabpanel" aria-labelledby="t-map" hidden><div class="in">
 <section class="sn" aria-labelledby="map-h"><h2 id="map-h">Mapas</h2><p>Onde nasceram as pessoas da árvore. No mapa de Portugal, cada círculo é uma zona (concelhos vizinhos juntos) com o número de pessoas; as zonas com mais de 5 pessoas têm um mapa mais perto, com um círculo por lugar. Carrega numa zona para ir ao mapa dela, ou num nome para o ver na árvore.</p>
 <div id="mapsf" class="map-f"></div><div id="maps"></div></section>
@@ -96,13 +83,26 @@
 <!--/PRIV--><footer><p>Os apelidos marcados como prováveis são hipóteses pela convenção portuguesa (apelidos da mãe primeiro, do pai no fim) e devem ser confirmados.</p></footer>
 </div></section>
 <section class="band todo xp" id="p-ex" role="tabpanel" aria-labelledby="t-ex" hidden><div class="in">
-<h2>Exportar</h2>
+<h2>Configurações</h2>
+<!--ADM--><div id="p-adm">
+<h3>Título</h3>
+<p>O título que aparece no topo da página e no separador do browser. Deixa vazio para voltar ao de origem.</p>
+<form class="cfgt" id="cfgT"><input id="cfgTi" type="text" maxlength="120" aria-label="Título do site" autocomplete="off"><button type="submit" class="mk">Guardar título</button><span id="cfgTs" role="status"></span></form>
+<h3 style="margin-top:28px">Acessos</h3>
+<p>Quem pode entrar no site e o que cada pessoa pode ver ou fazer. Só tu vês esta parte. As alterações valem a partir do próximo carregamento da página dessa pessoa.</p>
+<div class="adm" id="adm"><p>A carregar…</p></div>
+<h3 style="margin-top:28px">Links partilhados</h3>
+<p>Todos os links criados por qualquer pessoa. Revogar um link faz com que deixe de funcionar logo.</p>
+<div id="adml"><p>A carregar…</p></div>
+<p class="hint">Para dar ou retirar a entrada no site a um email, pede ao assistente de IA ou muda a regra da aplicação no Cloudflare Zero Trust.</p>
+</div><!--/ADM-->
+<h3 style="margin-top:28px">Exportar</h3>
 <p>Escolhe os ramos a pôr no ficheiro GEDCOM, a partir da pessoa que estás a ver. Cada ramo que marcas abre os ramos das pessoas que acrescenta. O ficheiro leva nomes, datas, locais e notas, nunca emails nem moradas.</p>
 <p id="exroot"></p>
 <ul class="ext" id="ex"></ul>
 <div class="keep"><button type="button" class="mk" id="exgo">Exportar GEDCOM</button><button type="button" class="mk2" id="exprt">Imprimir ou guardar em PDF</button><button type="button" class="mk2" id="exclr">Só esta pessoa</button></div>
 <p class="hint">Para PDF, escolhe "Guardar como PDF" na janela de impressão. O PDF leva os mesmos dados que o GEDCOM, também sem emails nem moradas. O ficheiro GEDCOM abre no FamilySearch, MyHeritage, Ancestry e noutros programas de genealogia.</p>
-<h2 style="margin-top:36px">Imprimir a árvore</h2>
+<h3 style="margin-top:28px">Imprimir a árvore</h3>
 <p>A árvore toda numa folha A0 (119 × 84 cm), ao alto ou ao baixo conforme couber melhor. Para PDF, escolhe "Guardar como PDF" na janela de impressão.</p>
 <div class="keep prtopt"><label>Cores <select id="prtCor"><option value="lado">Os dois lados da família (verde e castanho)</option><option value="lig">Pela ligação a quem está a ver (como a Ajuda de cores)</option><option value="pb">Preto e branco</option></select></label>
 <button type="button" class="mk" id="prt">Imprimir a árvore toda (A0)</button></div>

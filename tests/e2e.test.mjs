@@ -29,6 +29,13 @@ const done = async p => { assert.deepEqual(p.errs, [], 'erros de JavaScript'); a
 const card = async (p, id) => { await p.click(`#stage .p[data-id=${id}]`, { force: true }); return p.locator('#info').innerText(); };
 const field = (text, label) => (text.match(new RegExp(label + '\\n+(.*)')) || [])[1] || null;
 const tabs = p => p.locator('[role=tab]').allInnerTexts();
+// Configurações aparece a todos (tem o Exportar), mas a parte do administrador (título, acessos, links) só a ele.
+const semAdm = async p => {
+  assert.ok((await tabs(p)).includes('Configurações'));
+  assert.ok(!(await tabs(p)).includes('Exportar'));
+  assert.equal(await p.locator('#p-adm').count(), 0);
+  assert.equal(await p.locator('#p-ex #exgo').count(), 1);
+};
 
 test('app.js não declara a mesma função duas vezes (a segunda substituía a primeira em silêncio)', async () => {
   const fs = await import('node:fs');
@@ -111,8 +118,8 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     assert.deepEqual(overlaps, []);
   });
 
-  test('sem login: sem edição, partilha nem separador Configurações', async () => {
-    assert.ok(!(await tabs(p)).includes('Configurações'));
+  test('sem login: sem edição, partilha nem a parte do administrador nas Configurações', async () => {
+    await semAdm(p);
     const t = await card(p, 'car');
     assert.ok(!t.includes('Editar dados'));
     assert.ok(!t.includes('Partilhar este ramo'));
@@ -304,6 +311,7 @@ describe('com login', () => {
   test('administrador: separador Configurações, moradas, emails e profissões', async () => {
     const p = await open(ADMIN);
     assert.ok((await tabs(p)).includes('Configurações'));
+    assert.equal(await p.locator('#p-ex #p-adm').count(), 1, 'a parte do administrador está dentro das Configurações');
     const t = await card(p, 'ana');
     assert.equal(field(t, 'Morada'), FIXTURE.moradas.ana);
     assert.equal(field(t, 'Profissão'), FIXTURE.profissoes.ana);
@@ -331,9 +339,9 @@ describe('com login', () => {
     await done(p);
   });
 
-  test('utilizador normal: sem Configurações, moradas nem profissões', async () => {
+  test('utilizador normal: sem a parte do administrador, moradas nem profissões', async () => {
     const p = await open(USER);
-    assert.ok(!(await tabs(p)).includes('Configurações'));
+    await semAdm(p);
     const t = await card(p, 'ana');
     assert.equal(field(t, 'Morada'), null);
     assert.equal(field(t, 'Profissão'), null);
@@ -374,13 +382,13 @@ describe('com login', () => {
 
     const q = await open(null, link.replace(/^https?:\/\/[^/]+/, ''));
     assert.equal(await q.locator('#stage .p').count(), down);
-    assert.ok(!(await tabs(q)).includes('Configurações'));
+    await semAdm(q);
     await done(q);
   });
 
   test('ramos fechados pelo administrador começam fechados para essa pessoa', async () => {
     const p = await open(ADMIN);
-    await p.click('#t-adm');
+    await p.click('#t-ex');
     await p.locator('[data-fe="silvia@example.test"]').click();
     await p.check('#fef input[value=bea]');
     await p.click('#fef button[type=submit]');

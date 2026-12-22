@@ -3,7 +3,7 @@ const TREE=/*TREE*/null;
 const CONF=Object.assign({titulo:'Árvore genealógica',ficheiro:'arvore',egos:[],lados:{p:'Um lado',m:'O outro lado'},ramos:{p:'Um ramo',m:'O outro ramo'}},TREE.config||{});
 const people=TREE.people,couples=TREE.couples,sibl=TREE.sibl,CAS=TREE.cas,CASN=TREE.casn||{};
 const API=/*API*/false,SHARE=/*SHARE*/null,WHO=/*WHO*/"",ME=/*ME*/"",EDITS=/*EDITS*/null||{},PERM=/*PERM*/null||{},CONTACT=/*CONTACT*/null||{};
-if(!PERM.admin){document.getElementById('t-adm')?.remove();document.getElementById('p-adm')?.remove()}
+if(!PERM.admin)document.getElementById('p-adm')?.remove();
 people.forEach(p=>{const c=CONTACT[p.id];if(c&&c.pf)p.pf=c.pf});
 people.forEach(p=>{const e=EDITS[p.id];if(e)for(const k in e){if(k[0]==='_')continue;if(e[k]===''||e[k]===null)delete p[k];else p[k]=e[k]}});
 const fotoURL=p=>(SHARE?'/p/'+SHARE.t+'/foto/':'/foto/')+p.id+'?v='+p.foto;
@@ -824,7 +824,7 @@ async function loadShares(){const el=document.getElementById('shl');if(!el||!API
  el.innerHTML=l.length?'<ul>'+l.map(s=>'<li><b>'+esc(s.label)+'</b> <small>'+s.n+' pessoas · criado por '+esc(s.by||'?')+' em '+fmt(s.at.slice(0,10))+' · '+expTxt(s.exp)+'</small><span><input readonly value="'+location.origin+'/p/'+s.t+'" aria-label="Link de '+esc(s.label)+'">'+(s.by===WHO||PERM.admin?'<button type="button" class="mk2" data-rv="'+s.t+'">Revogar</button>':'')+'</span></li>').join('')+'</ul>':'<p>Ainda não há links partilhados. Para criar um, carrega numa pessoa na árvore e escolhe "Partilhar este ramo".</p>'}catch(err){el.textContent='Não foi possível carregar os links.'}}
 document.addEventListener('click',async e=>{const b=e.target.closest('#shl [data-rv],#adml [data-rv]');if(b&&confirm('Revogar este link? Quem o tiver deixa de ver a árvore.')){b.disabled=true;try{await api('/api/share/'+b.dataset.rv,{method:'DELETE'});loadShares();loadAdmShares()}catch(err){b.disabled=false;alert('Não foi possível revogar: '+err.message)}}});
 if(!API||SHARE||!PERM.partilhar)document.getElementById('shares')?.remove();
-tabs.forEach(t=>t.addEventListener('click',()=>{if(t.id==='t-cont')loadShares();if(t.id==='t-adm')loadAdm()}));
+tabs.forEach(t=>t.addEventListener('click',()=>{if(t.id==='t-cont')loadShares();if(t.id==='t-ex')loadAdm()}));
 async function loadAdmShares(){const el=document.getElementById('adml');if(!el||!PERM.admin)return;try{const l=await api('/api/share');
  el.innerHTML=l.length?'<ul>'+l.map(s=>'<li><b>'+esc(s.label)+'</b> <small>'+s.n+' pessoas · criado por '+esc(s.by||'?')+' em '+fmt(s.at.slice(0,10))+' · '+expTxt(s.exp)+'</small><span><input readonly value="'+location.origin+'/p/'+s.t+'" aria-label="Link de '+esc(s.label)+'"><button type="button" class="mk2" data-rv="'+s.t+'">Revogar</button></span></li>').join('')+'</ul>':'<p>Não há links partilhados.</p>'}catch(err){el.textContent='Não foi possível carregar os links: '+err.message}}
 const ADMP=[['moradas','Ver moradas'],['emails','Ver emails'],['editar','Editar dados'],['partilhar','Criar links'],['profissoes','Ver profissões']];
