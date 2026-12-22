@@ -432,9 +432,17 @@ zoom(innerWidth>=1700?1.2:innerWidth>=1100?1.1:1);
  const z0=zoom;zoom=v=>{const m=mid;z0(v);if(m&&wrap.clientWidth){busy=true;wrap.scrollTo({left:m[0]*sc-wrap.clientWidth/2,top:m[1]*sc-wrap.clientHeight/2,behavior:'auto'});setTimeout(()=>{busy=false;keep()},60)}}}
 // A caixa da árvore cabe no ecrã: vai até ao fundo da janela. Se o cabeçalho ocupar mais de metade do ecrã,
 // fica com a altura que cabe depois de descer a página até às ferramentas.
-function fitH(){if(!wrap.offsetParent)return;const sec=wrap.closest('section'),t=wrap.getBoundingClientRect().top+scrollY,above=wrap.getBoundingClientRect().top-sec.getBoundingClientRect().top;
+function fitH(){if(!wrap.offsetParent)return;{const T=wrap.parentElement;if(T.classList.contains('fsOn')||document.fullscreenElement===T){wrap.style.height=innerHeight+'px';return}}const sec=wrap.closest('section'),t=wrap.getBoundingClientRect().top+scrollY,above=wrap.getBoundingClientRect().top-sec.getBoundingClientRect().top;
  const h=t<innerHeight/2?innerHeight-t-16:innerHeight-above-16;wrap.style.height=Math.max(420,Math.round(h))+'px'}
 addEventListener('resize',fitH);
+// Ecrã completo: a árvore ocupa o ecrã todo. Usa a API do browser; onde não houver (iPhone), a caixa fica fixa por cima da página.
+const fsB=document.getElementById('fsB'),fsT=wrap.parentElement;
+function fsSet(on){fsB.setAttribute('aria-pressed',on);fsB.setAttribute('aria-label',on?'Sair do ecrã completo':'Ecrã completo');fsB.title=on?'Sair do ecrã completo (Esc)':'Ver a árvore em ecrã completo (Esc para sair)';fitH();if(window.rsUpd)rsUpd()}
+fsB.addEventListener('click',()=>{const on=document.fullscreenElement===fsT||fsT.classList.contains('fsOn');
+ if(on){if(document.fullscreenElement)document.exitFullscreen();else{fsT.classList.remove('fsOn');fsSet(false)}return}
+ if(fsT.requestFullscreen)fsT.requestFullscreen().catch(()=>{fsT.classList.add('fsOn');fsSet(true)});else{fsT.classList.add('fsOn');fsSet(true)}});
+document.addEventListener('fullscreenchange',()=>fsSet(document.fullscreenElement===fsT));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&fsT.classList.contains('fsOn')){fsT.classList.remove('fsOn');fsSet(false)}});
 // ===== Extra features =====
 const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const GV2=new Set(['Maria','Miguel','Manuel','Raquel','Inês','Isabel','Paulo','Nuno','Jorge','Clara','Catarina','Augusto','Ana']),PT2=new Set(['de','da','do','dos','das','e']);

@@ -180,6 +180,20 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     await p.keyboard.press('Escape');
   });
 
+  test('o botão de ecrã completo põe a árvore no ecrã todo e volta atrás', async () => {
+    const st = () => p.evaluate(() => ({ fs: document.fullscreenElement === document.querySelector('.tw') || document.querySelector('.tw').classList.contains('fsOn'), h: document.getElementById('wrap').offsetHeight, pr: document.getElementById('fsB').getAttribute('aria-pressed') }));
+    const antes = await st();
+    assert.equal(antes.fs, false);
+    await p.click('#fsB');
+    await p.waitForFunction(() => document.getElementById('fsB').getAttribute('aria-pressed') === 'true');
+    const on = await st();
+    assert.equal(on.fs, true);
+    assert.equal(on.h, await p.evaluate(() => innerHeight));
+    await p.click('#fsB');
+    await p.waitForFunction(() => document.getElementById('fsB').getAttribute('aria-pressed') === 'false');
+    assert.deepEqual(await st(), antes);
+  });
+
   test('sem login: sem edição, partilha nem a parte do administrador nas Configurações', async () => {
     await semAdm(p);
     const t = await card(p, 'car');

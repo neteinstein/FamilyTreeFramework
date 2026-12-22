@@ -125,6 +125,11 @@ footer{color:var(--mute);font-size:14px}
 /* Quem tem sessão iniciada e o Sair, no canto superior direito */
 @media(min-width:760px){header .in{position:relative}.acct{position:absolute;top:0;right:0;margin:0;text-align:right}header h1{padding-right:300px}}
 .tw{position:relative;min-width:0;max-width:100%}
+.fsB{position:absolute;top:10px;right:16px;z-index:3;width:34px;height:34px;padding:6px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px #0002;cursor:pointer;color:inherit}
+.fsB svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fsB[aria-pressed=true] svg path{d:path('M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5')}
+.tw:fullscreen,.tw.fsOn{background:var(--bg);max-width:none;width:100vw;height:100vh;overflow:hidden}
+.tw.fsOn{position:fixed;inset:0;z-index:50}
 #mini{position:absolute;right:16px;bottom:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 4px 14px #0002;cursor:pointer;line-height:0;touch-action:none}
 @media(max-width:900px){#mini{display:none}}
 .tools select{min-height:44px;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:10px;padding:0 10px;font:inherit;font-size:15px}
@@ -199,7 +204,7 @@ dialog::backdrop{background:#0008}
 .cfgt{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.cfgt input{font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:inherit;flex:1 1 320px;max-width:560px}.cfgt span{color:var(--mute);font-size:14px}
 .prtopt label{display:inline-flex;align-items:center;gap:8px;font-weight:600}.prtopt select{font:inherit;font-weight:400;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:inherit;max-width:100%}
 @media print{.hlN{display:none!important}@page{size:A3 landscape;margin:8mm}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}html.prt-pb #wrap{filter:grayscale(1)}
- header .ego,.tw .ego,header .meter,header p,.tabs,.acct,.tools,#bday,#info,#tlinfo,.sn,#mini,#list,.todo,footer{display:none!important}
+ header .ego,.tw .ego,.fsB,header .meter,header p,.tabs,.acct,.tools,#bday,#info,#tlinfo,.sn,#mini,#list,.todo,footer{display:none!important}
  header.band{background:none!important;color:#000;padding:0 0 6mm}header h1{color:#000;font-size:22pt}
  main.band{padding:0}main .in{max-width:none}#wrap{height:auto!important;min-height:0;max-height:none;overflow:visible;background:none;padding:0}
  .p{box-shadow:none;break-inside:avoid}#wrap.hl-on .p,#wrap.hl-on .p:not(.onp){opacity:1}#sizer{overflow:hidden}#hl{display:none}}
