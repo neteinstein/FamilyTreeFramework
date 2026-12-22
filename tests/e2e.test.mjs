@@ -158,6 +158,32 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     assert.match(await p.locator('#info').innerText(), /Esconder ascendentes/);
   });
 
+  test('tab Publicações: lista quem tem notícias, teses ou redes sociais e abre por pessoa', async () => {
+    const reg = /(^|\.)(familysearch\.org|arquivos\.pt|tombo\.pt|auc\.uc\.pt|geneall\.net|geni\.com)$/;
+    const host = u => new URL(u).hostname.replace(/^www\./, '');
+    const com = TREE.people.filter(x => x.n && ((x.soc || []).length || (x.src || []).some(([, u]) => !reg.test(host(u)))));
+    await p.click('#t-pub');
+    assert.equal(await p.locator('#pub details').count(), com.length, 'uma linha por pessoa com publicações');
+    const reg1 = TREE.people.find(x => x.n && (x.src || []).length && !com.includes(x));
+    if (reg1) assert.equal(await p.locator(`#pub details[data-id=${reg1.id}]`).count(), 0, 'quem só tem registos não aparece');
+    const x = com[0], d = p.locator(`#pub details[data-id=${x.id}]`);
+    assert.ok(!(await d.evaluate(e => e.open)));
+    await d.locator('summary').click();
+    assert.ok(await d.evaluate(e => e.open));
+    const links = [...(x.src || []).filter(([, u]) => !reg.test(host(u))), ...(x.soc || [])];
+    assert.equal(await d.locator('a[target=_blank]').count(), links.length);
+    assert.equal(await d.locator('a[target=_blank]').first().getAttribute('rel'), 'noopener');
+    await p.click('#pubAll');
+    assert.equal(await p.locator('#pub details[open]').count(), com.length, 'Abrir todas');
+    assert.equal(await p.innerText('#pubAll'), 'Fechar todas');
+    await p.click('#pubAll');
+    assert.equal(await p.locator('#pub details[open]').count(), 0, 'Fechar todas');
+    await d.locator('summary').click();
+    await d.locator('[data-go]').click();
+    assert.equal(await p.getAttribute('#t-arvore', 'aria-selected'), 'true', 'volta à árvore');
+    assert.match(await p.locator('#info').innerText(), new RegExp(x.n.split(' ')[0]));
+  });
+
   test('tab Mapas: mapa de Portugal com zonas e mapas das zonas com mais de 5 pessoas', async () => {
     await p.click('#t-map');
     const pins = await p.locator('#maps .map:first-of-type .pin').count();

@@ -364,6 +364,22 @@ function profRoots(p){return[...new Set(profItems(p).map(x=>x.k.split(' ')[0]))]
  O.innerHTML=h||'<p>Ainda não há ofícios na árvore.</p>';
  O.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){tab(tabs[0]);go(b.dataset.go)}})}}
 const norm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+// --- Publicações: notícias, teses, necrologias, currículos e redes sociais. Os registos (FamilySearch, arquivos) ficam de fora.
+const PUB_REG=/(^|\.)(familysearch\.org|arquivos\.pt|tombo\.pt|auc\.uc\.pt|geneall\.net|geni\.com|myheritage\.[a-z.]+|ancestry\.[a-z.]+)$/i;
+const PUB_T=[['Notícias','notícia','notícias'],['Teses','tese','teses'],['Necrologias','necrologia','necrologias'],['Currículos e perfis','currículo ou perfil','currículos e perfis'],['Outros links','outro link','outros links'],['Redes sociais','rede social','redes sociais']];
+const pubHost=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(err){return''}};
+function pubTipo(d){const s=norm(d);return/^(noticia|fotogaleria|entrevista|reportagem|artigo)/.test(s)?0:/^tese/.test(s)?1:/^(necrologia|obituario)/.test(s)?2:/^(curriculo|ficha|perfil|registo orcid|autor|pagina)/.test(s)?3:4}
+function pubLinks(p){return[...(p.src||[]).filter(([,u])=>pubHost(u)&&!PUB_REG.test(pubHost(u))).map(([d,u])=>({t:pubTipo(d),d:String(d).replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g,'$1'),u})),...(p.soc||[]).map(([d,u])=>({t:5,d,u}))]}
+{const O=document.getElementById('pub');if(O){const by=(a,b)=>a.r-b.r||a.x-b.x,L=people.filter(p=>p.n).map(p=>[p,pubLinks(p)]).filter(x=>x[1].length).sort((a,b)=>by(a[0],b[0]));
+ const nl=(n,i)=>n+' '+PUB_T[i][n===1?1:2];
+ O.innerHTML=L.length?L.map(([p,l])=>{const c=PUB_T.map((x,i)=>l.filter(y=>y.t===i).length);
+  return'<details class="pubp" data-id="'+p.id+'"><summary><b>'+esc(p.n)+'</b>'+(p.rel?' <small>'+esc(p.rel)+'</small>':'')+'<span class="pubc">'+c.map((n,i)=>n?nl(n,i):'').filter(Boolean).join(' · ')+'</span></summary><div class="pubb">'
+  +PUB_T.map((x,i)=>c[i]?'<h3>'+x[0]+'</h3><ul>'+l.filter(y=>y.t===i).map(y=>'<li><a href="'+esc(y.u)+'" target="_blank" rel="noopener">'+esc(y.d)+'</a> <small>'+esc(pubHost(y.u))+'</small></li>').join('')+'</ul>':'').join('')
+  +'<p><button type="button" class="who" data-go="'+p.id+'">Ver '+esc(p.sh||p.n)+' na árvore</button></p></div></details>'}).join(''):'<p>Ainda não há notícias nem outras publicações na árvore.</p>';
+ const n=L.reduce((a,x)=>a+x[1].length,0),N=document.getElementById('pubn'),B=document.getElementById('pubAll');
+ if(N)N.textContent=L.length?L.length+(L.length===1?' pessoa':' pessoas')+' com '+n+(n===1?' link.':' links.'):'';
+ if(B){B.hidden=!L.length;B.addEventListener('click',()=>{const d=[...O.querySelectorAll('details')],op=!d.every(x=>x.open);d.forEach(x=>x.open=op);B.textContent=op?'Fechar todas':'Abrir todas'});
+  O.addEventListener('toggle',()=>{const d=[...O.querySelectorAll('details')];B.textContent=d.length&&d.every(x=>x.open)?'Fechar todas':'Abrir todas'},true)}}}
 const q=document.getElementById('q'),res=document.getElementById('res');
 let hits=[],cur=0;
 function go(id){const p=byId[id];reveal(id);show(id);q.value='';res.innerHTML='';
