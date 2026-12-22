@@ -444,11 +444,16 @@ describe('com login', () => {
     await card(p, 'nuno');
     await p.click('#info [data-ed]');
     await p.fill('#edf [name=pl]', 'Estremoz');
+    await p.fill('#edf [name=res]', 'Évora');
+    assert.equal(await p.locator('#edf [name=dl]').count(), 1, 'há campo para onde morreu');
     await p.click('#edf button[type=submit]');
     await p.waitForTimeout(300);
     assert.equal(ctx.DATA.json('edits').nuno.pl, 'Estremoz');
+    assert.equal(ctx.DATA.json('edits').nuno.res, 'Évora');
     await p.reload();
-    assert.equal(field(await card(p, 'nuno'), 'Local'), 'Estremoz');
+    const t = await card(p, 'nuno');
+    assert.equal(field(t, 'Nasceu em'), 'Estremoz');
+    assert.match(t, /(Vive|Viveu) em\s+Évora/);
     await done(p);
   });
 

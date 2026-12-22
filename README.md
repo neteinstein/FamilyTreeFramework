@@ -210,7 +210,8 @@ preencher.
 | `bap`, `bapl` | Data (`AAAA-MM-DD`) e local do batismo. |
 | `pad` | Padrinhos, como aparecem no registo (nome, estado, ofício, lugar). |
 | `ofi` | Lista de ofícios segundo os registos, com o ano: `["jornaleiro (1860)", "proprietário (1881)"]`. É público; `pf` (profissão de pessoas vivas) continua em `privado.json`. |
-| `res` | Lugar onde viveu. |
+| `res` | Lugar onde vive ou viveu (a terra, nunca a morada de pessoas vivas). |
+| `dl` | Lugar onde morreu. |
 | `esc` | `true` se assinou um registo, `false` se o registo diz que não sabia escrever. |
 | `ob` | Circunstâncias do óbito: hora, causa, sacramentos, testamento, sepultura. |
 | `sib` | Irmãos (texto). |
