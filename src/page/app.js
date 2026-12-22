@@ -446,7 +446,9 @@ function hl(id){const el=document.getElementById('hl');if(!el)return;
  let d='';for(let i=1;i<nodes.length;i++)if(!HID.has(nodes[i-1])&&!HID.has(nodes[i]))d+=seg(nodes[i-1],nodes[i]);
  for(const x of up.length?[id,...up]:[])for(const p of par[x]||[])if(byId[p]&&!HID.has(x)&&!HID.has(p))d+=seg(x,p);
  el.setAttribute('d',d);wrap.classList.toggle('hl-on',all.size>1);
- document.querySelectorAll('.p').forEach(b=>b.classList.toggle('onp',all.has(b.dataset.id)))}
+ let n=0;document.querySelectorAll('.p').forEach(b=>{const on=all.has(b.dataset.id);b.classList.toggle('onp',on);if(on)n++});
+ // Quantas caixas ficaram realçadas, ao lado do "Ver como".
+ const hn=document.getElementById('hlN');if(hn){const on=all.size>1&&n>0;hn.hidden=!on;hn.textContent=on?n+(n===1?' caixa realçada':' caixas realçadas'):''}}
 hlT.addEventListener('change',()=>hl(selId));
 // --- Ajuda de cores: a pessoa central e o cônjuge mantêm o verde/castanho; os outros têm a cor da ligação a um deles
 function kOn(){const c=document.getElementById('clT');return!!c&&c.checked}

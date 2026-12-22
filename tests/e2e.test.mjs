@@ -65,6 +65,19 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     await p.click('#t-arvore');
   });
 
+  test('realçar ligação: mostra quantas caixas ficaram realçadas ao lado do "Ver como"', async () => {
+    const velho = TREE.people.reduce((a, b) => (b.r < a.r ? b : a));
+    await card(p, velho.id);
+    const n = await p.locator('#stage .p.onp').count();
+    assert.ok(n > 1, 'há caixas realçadas');
+    assert.equal(await p.locator('#hlN').isVisible(), true);
+    assert.equal(await p.locator('#hlN').innerText(), n + ' caixas realçadas');
+    await p.uncheck('#hlT');
+    assert.equal(await p.locator('#hlN').isVisible(), false);
+    await p.check('#hlT');
+    assert.equal(await p.locator('#hlN').innerText(), n + ' caixas realçadas');
+  });
+
   test('mostra toda a gente, sem caixas sobrepostas', async () => {
     assert.equal(await p.locator('#stage .p').count(), TREE.people.length);
     const overlaps = await p.evaluate(() => {
