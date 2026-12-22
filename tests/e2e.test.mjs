@@ -99,6 +99,8 @@ describe('página aberta diretamente (dist/preview.html)', () => {
       await p.selectOption('#egoSel', ego);
       assert.equal(await p.locator('#stage .p.meet').count(), 0, ego);
       assert.equal(await p.locator('#meetLg').isVisible(), false, ego);
+      assert.equal(await p.locator('#stage .p.both').count(), 0, ego);
+      assert.equal(await p.locator('#bothLg').isVisible(), false, ego);
     }
     await p.selectOption('#egoSel', await p.locator('#egoSel option').first().getAttribute('value'));
   });

@@ -82,7 +82,8 @@ for(const[ci,[a,b,k0,dy0]]of couples.entries()){const kids=k0.filter(V),dy=(dy0|
  d+='M'+Math.min(mx,...xs)+' '+midY+'H'+Math.max(mx,...xs);
  for(const k of kids)d+='M'+dcx(byId[k])+' '+midY+'V'+tE(byId[k]);
 }
-const ds=sibl.map(([a,b],i)=>{if(!V(a)||!V(b))return'';const A=byId[a],B=byId[b],y=yD(top(A)-12-8*i);return 'M'+dcx(A)+' '+tE(A)+'V'+y+'H'+dcx(B)+'V'+tE(B)}).join('')+dx;
+// Irmãos sem pais desenhados: linha tracejada por cima. Se estiverem em gerações diferentes, a linha sai do de baixo e chega ao fundo da caixa do de cima.
+const ds=sibl.map(([a,b],i)=>{if(!V(a)||!V(b))return'';let A=byId[a],B=byId[b];if(A.r<B.r)[A,B]=[B,A];const y=yD(top(A)-12-8*i);return 'M'+dcx(A)+' '+tE(A)+'V'+y+'H'+dcx(B)+'V'+(B.r<A.r?bE(B):tE(B))}).join('')+dx;
 svg.innerHTML='<path d="'+d+'" fill="none" stroke="var(--line)" stroke-width="2"/><path d="'+ds+'" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 5"/>'+
 couples.filter(c=>c[1]&&V(c[0])&&V(c[1])).map(([a,b])=>{const A=byId[a],B=byId[b];return '<circle cx="'+(dcx(A)+dcx(B))/2+'" cy="'+dcy(A)+'" r="'+(5*fOf(A))+'" fill="var(--gold)"/>'}).join('')+'<path id="hl" fill="none" stroke="var(--gold)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'}
 drawLines();
@@ -197,17 +198,21 @@ document.title=CONF.titulo;{const h=document.getElementById('titulo');if(h)h.tex
 // Onde dois ramos se cruzam: para cada casal entre os antepassados da pessoa central (ela incluída),
 // os antepassados comuns aos dois membros do casal; ficam só os mais próximos (os que não são
 // antepassados de outro comum). Ex.: pais e mães que são primos têm os avós comuns marcados.
-function meetOf(e){const out=new Map(),line=[e,...ancOf(e)];
+// Onde os ramos dos dois lados de um casal se cruzam (também por irmãos ligados em sibl, sem pais desenhados): os antepassados comuns mais próximos
+// (o ponto de cruzamento) e, em out.both, os mais antigos, que também pertencem aos dois ramos.
+function meetOf(e){const out=new Map(),line=[e,...ancOf(e)];out.both=new Set();
  for(const x of line){const pp=(par[x]||[]).filter(y=>byId[y]);if(pp.length<2)continue;const[a,b]=pp,A=new Set([a,...ancOf(a)]);
   const C=[b,...ancOf(b)].filter(y=>A.has(y));if(!C.length)continue;
-  const up=new Set(C.flatMap(ancOf));for(const c of C)if(!up.has(c)&&!out.has(c))out.set(c,[a,b])}
+  const up=new Set(C.flatMap(ancOf));for(const c of C){if(!up.has(c)&&!out.has(c))out.set(c,[a,b]);else if(up.has(c))out.both.add(c)}}
+ for(const c of out.keys())out.both.delete(c);
  return out}
 function setEgo(key,keep,focus){if(!egoId(key))key=SHARE&&egoId(SHARE.root)?SHARE.root:egoId(E0)?E0:(people.find(p=>p.n&&p.gen===5)||people.find(p=>p.n)).id;if(KEY[key])key=KEY[key];ego=egoId(key);const E=byId[ego];
  for(const p of people)R[p.id]=relOf(ego,p.id);
  document.querySelectorAll('.p').forEach(b=>{b.querySelector('em').textContent=R[b.dataset.id]});
  document.querySelectorAll('.rl').forEach(l=>{const o=+l.dataset.r-E.r;l.textContent=o===0?(CASAL.includes(KEY[ego]||ego)?'Vocês':'Irmãos e primos'):RL[o]||''});
  document.querySelectorAll('.p').forEach(b=>b.classList.toggle('me',b.dataset.id===ego));
- {const M=meetOf(ego),lg=document.getElementById('meetLg');document.querySelectorAll('#stage .p').forEach(b=>b.classList.toggle('meet',M.has(b.dataset.id)));
+ {const M=meetOf(ego),lg=document.getElementById('meetLg'),bl=document.getElementById('bothLg');document.querySelectorAll('#stage .p').forEach(b=>{b.classList.toggle('meet',M.has(b.dataset.id));b.classList.toggle('both',M.both.has(b.dataset.id))});
+  if(bl)bl.hidden=!M.both.size;
   if(lg){const ps=[...new Set([...M.values()].map(x=>x.join('|')))].map(k=>k.split('|').map(i=>byId[i]));lg.hidden=!ps.length;
    lg.querySelector('span').textContent=ps.length?(M.size>1?'Antepassados comuns':'Antepassado comum')+' '+ps.map(([a,b])=>'aos ramos '+de(a)+' e '+de(b)).join('; ')+': é aqui que as duas famílias se cruzam.':''}}
  const og=document.getElementById('egoOther');if(og)og.remove();
