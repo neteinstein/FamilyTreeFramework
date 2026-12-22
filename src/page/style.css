@@ -130,6 +130,8 @@ footer{color:var(--mute);font-size:14px}
 .fsB[aria-pressed=true] svg path{d:path('M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5')}
 .tw:fullscreen,.tw.fsOn{background:var(--bg);max-width:none;width:100vw;height:100vh;overflow:hidden}
 .tw.fsOn{position:fixed;inset:0;z-index:50}
+.tw>#info{position:absolute;top:56px;right:16px;z-index:4;width:min(440px,calc(100% - 32px));max-height:calc(100% - 200px);overflow:auto;grid-template-columns:1fr;box-shadow:0 8px 28px #0003}
+.tw>#info:empty{display:none}
 #mini{position:absolute;right:16px;bottom:16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 4px 14px #0002;cursor:pointer;line-height:0;touch-action:none}
 @media(max-width:900px){#mini{display:none}}
 .tools select{min-height:44px;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:10px;padding:0 10px;font:inherit;font-size:15px}

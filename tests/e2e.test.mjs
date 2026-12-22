@@ -189,9 +189,13 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     const on = await st();
     assert.equal(on.fs, true);
     assert.equal(on.h, await p.evaluate(() => innerHeight));
+    await p.click('#stage .p[data-id=ana]');
+    assert.ok(await p.evaluate(() => document.getElementById('info').parentElement === document.querySelector('.tw')), 'a ficha aparece em ecrã completo');
+    assert.ok(await p.locator('#info h2').isVisible());
     await p.click('#fsB');
     await p.waitForFunction(() => document.getElementById('fsB').getAttribute('aria-pressed') === 'false');
     assert.deepEqual(await st(), antes);
+    assert.ok(await p.evaluate(() => document.getElementById('info').parentElement !== document.querySelector('.tw')), 'a ficha volta ao lugar');
   });
 
   test('sem login: sem edição, partilha nem a parte do administrador nas Configurações', async () => {

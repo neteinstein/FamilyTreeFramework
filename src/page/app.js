@@ -437,7 +437,10 @@ function fitH(){if(!wrap.offsetParent)return;{const T=wrap.parentElement;if(T.cl
 addEventListener('resize',fitH);
 // Ecrã completo: a árvore ocupa o ecrã todo. Usa a API do browser; onde não houver (iPhone), a caixa fica fixa por cima da página.
 const fsB=document.getElementById('fsB'),fsT=wrap.parentElement;
-function fsSet(on){fsB.setAttribute('aria-pressed',on);fsB.setAttribute('aria-label',on?'Sair do ecrã completo':'Ecrã completo');fsB.title=on?'Sair do ecrã completo (Esc)':'Ver a árvore em ecrã completo (Esc para sair)';fitH();if(window.rsUpd)rsUpd()}
+// Em ecrã completo só se vê o que está dentro da caixa da árvore: a ficha passa para lá, a flutuar à direita, e no fim volta ao seu lugar.
+const fsMark=document.createComment('ficha');
+function fsInfo(on){if(on&&info.parentElement!==fsT){info.before(fsMark);fsT.appendChild(info)}else if(!on&&fsMark.parentNode){fsMark.replaceWith(info)}}
+function fsSet(on){fsInfo(on);fsB.setAttribute('aria-pressed',on);fsB.setAttribute('aria-label',on?'Sair do ecrã completo':'Ecrã completo');fsB.title=on?'Sair do ecrã completo (Esc)':'Ver a árvore em ecrã completo (Esc para sair)';fitH();if(window.rsUpd)rsUpd()}
 fsB.addEventListener('click',()=>{const on=document.fullscreenElement===fsT||fsT.classList.contains('fsOn');
  if(on){if(document.fullscreenElement)document.exitFullscreen();else{fsT.classList.remove('fsOn');fsSet(false)}return}
  if(fsT.requestFullscreen)fsT.requestFullscreen().catch(()=>{fsT.classList.add('fsOn');fsSet(true)});else{fsT.classList.add('fsOn');fsSet(true)}});
