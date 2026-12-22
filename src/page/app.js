@@ -195,16 +195,15 @@ const egoId=k=>{const v=EGOS[k]||k;return byId[v]&&byId[v].n?v:null};
 const egoSel=document.getElementById('egoSel');
 egoSel.innerHTML=CONF.egos.map(e=>'<option value="'+esc(e.key||e.id)+'">'+esc(e.nome||e.id)+'</option>').join('');
 document.title=CONF.titulo;{const h=document.getElementById('titulo');if(h)h.textContent=CONF.titulo;const d=document.getElementById('desc');if(d&&CONF.descricao)d.textContent=CONF.descricao}
-// Onde dois ramos se cruzam: para cada casal entre os antepassados da pessoa central (ela incluída),
-// os antepassados comuns aos dois membros do casal; ficam só os mais próximos (os que não são
-// antepassados de outro comum). Ex.: pais e mães que são primos têm os avós comuns marcados.
-// Onde os ramos dos dois lados de um casal se cruzam (também por irmãos ligados em sibl, sem pais desenhados): os antepassados comuns mais próximos
-// (o ponto de cruzamento) e, em out.both, os mais antigos, que também pertencem aos dois ramos.
-function meetOf(e){const out=new Map(),line=[e,...ancOf(e)];out.both=new Set();
- for(const x of line){const pp=(par[x]||[]).filter(y=>byId[y]);if(pp.length<2)continue;const[a,b]=pp,A=new Set([a,...ancOf(a)]);
+// Onde dois ramos se unem: para cada casal entre os antepassados da pessoa central, e para ela com o cônjuge,
+// os antepassados comuns aos dois (também por irmãos ligados em sibl, sem pais desenhados). O conjunto tem os mais
+// próximos (o ponto em que os ramos se unem); out.both tem os que ficam para trás, comuns aos mesmos ramos.
+function meetOf(e){const out=new Set();out.both=new Set();
+ const casais=[...[e,...ancOf(e)].map(x=>(par[x]||[]).filter(y=>byId[y])),...(sp[e]||[]).filter(y=>byId[y]).map(y=>[e,y])];
+ for(const[a,b]of casais){if(!b)continue;const A=new Set([a,...ancOf(a)]);
   const C=[b,...ancOf(b)].filter(y=>A.has(y));if(!C.length)continue;
-  const up=new Set(C.flatMap(ancOf));for(const c of C){if(!up.has(c)&&!out.has(c))out.set(c,[a,b]);else if(up.has(c))out.both.add(c)}}
- for(const c of out.keys())out.both.delete(c);
+  const up=new Set(C.flatMap(ancOf));for(const c of C)(up.has(c)?out.both:out).add(c)}
+ for(const c of out)out.both.delete(c);
  return out}
 function setEgo(key,keep,focus){if(!egoId(key))key=SHARE&&egoId(SHARE.root)?SHARE.root:egoId(E0)?E0:(people.find(p=>p.n&&p.gen===5)||people.find(p=>p.n)).id;if(KEY[key])key=KEY[key];ego=egoId(key);const E=byId[ego];
  for(const p of people)R[p.id]=relOf(ego,p.id);
@@ -213,8 +212,7 @@ function setEgo(key,keep,focus){if(!egoId(key))key=SHARE&&egoId(SHARE.root)?SHAR
  document.querySelectorAll('.p').forEach(b=>b.classList.toggle('me',b.dataset.id===ego));
  {const M=meetOf(ego),lg=document.getElementById('meetLg'),bl=document.getElementById('bothLg');document.querySelectorAll('#stage .p').forEach(b=>{b.classList.toggle('meet',M.has(b.dataset.id));b.classList.toggle('both',M.both.has(b.dataset.id))});
   if(bl)bl.hidden=!M.both.size;
-  if(lg){const ps=[...new Set([...M.values()].map(x=>x.join('|')))].map(k=>k.split('|').map(i=>byId[i]));lg.hidden=!ps.length;
-   lg.querySelector('span').textContent=ps.length?(M.size>1?'Antepassados comuns':'Antepassado comum')+' '+ps.map(([a,b])=>'aos ramos '+de(a)+' e '+de(b)).join('; ')+': é aqui que as duas famílias se cruzam.':''}}
+  if(lg)lg.hidden=!M.size}
  const og=document.getElementById('egoOther');if(og)og.remove();
  if(!EGOS[key]&&![...egoSel.options].some(o=>o.value===key))egoSel.insertAdjacentHTML('beforeend','<optgroup id="egoOther" label="Pessoa central"><option value="'+key+'">'+esc(E.sh)+'</option></optgroup>');
  egoSel.value=key;
