@@ -193,11 +193,22 @@ const egoId=k=>{const v=EGOS[k]||k;return byId[v]&&byId[v].n?v:null};
 const egoSel=document.getElementById('egoSel');
 egoSel.innerHTML=CONF.egos.map(e=>'<option value="'+esc(e.key||e.id)+'">'+esc(e.nome||e.id)+'</option>').join('');
 document.title=CONF.titulo;{const h=document.getElementById('titulo');if(h)h.textContent=CONF.titulo;const d=document.getElementById('desc');if(d&&CONF.descricao)d.textContent=CONF.descricao}
+// Onde dois ramos se cruzam: para cada casal entre os antepassados da pessoa central (ela incluída),
+// os antepassados comuns aos dois membros do casal; ficam só os mais próximos (os que não são
+// antepassados de outro comum). Ex.: pais e mães que são primos têm os avós comuns marcados.
+function meetOf(e){const out=new Map(),line=[e,...ancOf(e)];
+ for(const x of line){const pp=(par[x]||[]).filter(y=>byId[y]);if(pp.length<2)continue;const[a,b]=pp,A=new Set([a,...ancOf(a)]);
+  const C=[b,...ancOf(b)].filter(y=>A.has(y));if(!C.length)continue;
+  const up=new Set(C.flatMap(ancOf));for(const c of C)if(!up.has(c)&&!out.has(c))out.set(c,[a,b])}
+ return out}
 function setEgo(key,keep,focus){if(!egoId(key))key=SHARE&&egoId(SHARE.root)?SHARE.root:egoId(E0)?E0:(people.find(p=>p.n&&p.gen===5)||people.find(p=>p.n)).id;if(KEY[key])key=KEY[key];ego=egoId(key);const E=byId[ego];
  for(const p of people)R[p.id]=relOf(ego,p.id);
  document.querySelectorAll('.p').forEach(b=>{b.querySelector('em').textContent=R[b.dataset.id]});
  document.querySelectorAll('.rl').forEach(l=>{const o=+l.dataset.r-E.r;l.textContent=o===0?(CASAL.includes(KEY[ego]||ego)?'Vocês':'Irmãos e primos'):RL[o]||''});
  document.querySelectorAll('.p').forEach(b=>b.classList.toggle('me',b.dataset.id===ego));
+ {const M=meetOf(ego),lg=document.getElementById('meetLg');document.querySelectorAll('#stage .p').forEach(b=>b.classList.toggle('meet',M.has(b.dataset.id)));
+  if(lg){const ps=[...new Set([...M.values()].map(x=>x.join('|')))].map(k=>k.split('|').map(i=>byId[i]));lg.hidden=!ps.length;
+   lg.querySelector('span').textContent=ps.length?(M.size>1?'Antepassados comuns':'Antepassado comum')+' '+ps.map(([a,b])=>'aos ramos '+de(a)+' e '+de(b)).join('; ')+': é aqui que as duas famílias se cruzam.':''}}
  const og=document.getElementById('egoOther');if(og)og.remove();
  if(!EGOS[key]&&![...egoSel.options].some(o=>o.value===key))egoSel.insertAdjacentHTML('beforeend','<optgroup id="egoOther" label="Pessoa central"><option value="'+key+'">'+esc(E.sh)+'</option></optgroup>');
  egoSel.value=key;

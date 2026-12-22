@@ -94,6 +94,15 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     assert.deepEqual(erros, []);
   });
 
+  test('antepassados comuns: sem ramos que se cruzem, nada fica marcado e a legenda fica escondida', async () => {
+    for (const ego of await p.locator('#egoSel option').evaluateAll(l => l.map(o => o.value))) {
+      await p.selectOption('#egoSel', ego);
+      assert.equal(await p.locator('#stage .p.meet').count(), 0, ego);
+      assert.equal(await p.locator('#meetLg').isVisible(), false, ego);
+    }
+    await p.selectOption('#egoSel', await p.locator('#egoSel option').first().getAttribute('value'));
+  });
+
   test('realçar ligação: mostra quantas caixas ficaram realçadas ao lado do "Ver como"', async () => {
     const velho = TREE.people.reduce((a, b) => (b.r < a.r ? b : a));
     await card(p, velho.id);
