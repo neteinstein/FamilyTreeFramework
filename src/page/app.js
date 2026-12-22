@@ -266,7 +266,14 @@ function card(id,tl){
  if(kids.length)h+='<dt>Filhos</dt><dd>'+kids.map(k=>ref(k)).join(', ')+'</dd>';
  if(p.ofil)h+='<dt>'+(kids.length?'Outros filhos':'Filhos')+'</dt><dd>'+linkify(p.ofil,id,new Set(childrenOf(id)),true)+'</dd>';
  h+='</dl></div><div>';
- if(p.note)h+='<h3>Apelidos</h3><p>'+linkify(p.note,id)+'</p>';
+ {const so=surOrig(id).filter(o=>!o.solo||o.pk);
+  if(p.note||so.length){h+='<h3>Apelidos</h3>'+(p.note?'<p>'+linkify(p.note,id)+'</p>':'');
+   if(so.length)h+='<ul class="sorig">'+so.map(o=>{const O=byId[o.o],f=O.g==='f';
+    const quem=o.solo?'começa '+(p.g==='f'?'nela':'nele')+': os pais não o usavam':
+     (o.cas?'do casamento com '+ref(o.cas)+(o.o!==o.cas?', que o tinha '+(byId[o.o].g==='f'?'da ':'do ')+ref(o.o):''):
+     (o.nome?'do nome próprio '+(f?'da mãe, ':'do pai, ')+ref(o.o):
+     ref(o.o)+' <small>('+ancN(o.n,f)+(O.b?', n. '+pd(O.b).y:'')+')</small>'+(o.comeca?', '+(f?'a primeira':'o primeiro')+' a usá-lo':', '+(f?'a mais antiga conhecida':'o mais antigo conhecido')+' até agora')));
+    return '<li><b>'+esc(o.w)+'</b>: '+quem+(o.dub?' <small>(passa por uma ligação ainda por confirmar)</small>':'')+'</li>'}).join('')+'</ul>'}}
  if(p.tip)h+='<h3>Nota</h3><p>'+linkify(p.tip,id)+'</p>';
  if(p.disp)h+='<h3>Casamentos com dispensa</h3><ul>'+p.disp.map(([t,u])=>'<li>'+linkify(t,id)+' (<a href="'+esc(u)+'" target="_blank" rel="noopener">registo</a>)</li>').join('')+'</ul>';
  if(p.soc)h+='<h3>Redes sociais</h3><ul>'+p.soc.map(([t,u])=>'<li><a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(t)+'</a></li>').join('')+'</ul>';
@@ -455,6 +462,23 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&fsT.classList.contains('fsOn
 const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const GV2=new Set(['Maria','Miguel','Manuel','Raquel','Inês','Isabel','Paulo','Nuno','Jorge','Clara','Catarina','Augusto','Ana']),PT2=new Set(['de','da','do','dos','das','e']);
 function surOf(p){if(!p.n)return[];let w=p.n.split(' ').slice(1);if(w[0]==='do'&&w[1]==='Céu')w=w.slice(2);while(w.length&&GV2.has(w[0]))w=w.slice(1);return w.filter(x=>!PT2.has(x)&&!/\.$/.test(x))}
+// De onde vem cada apelido: sobe pelos pais que o usam até ao mais antigo. As grafias com z/s e ç/ss e as formas no feminino (-a/-o) contam como o mesmo.
+// Se nenhum dos pais o usa, pode vir do nome próprio de um deles (um filho que usa como apelido o nome do pai) ou do casamento.
+const snK=w=>norm(String(w).toLowerCase().replace(/ç/g,'ss')).replace(/z$/,'s').replace(/a$/,'o');
+const ANC_N=['','pai','avô','bisavô','trisavô','tetravô','pentavô','hexavô','heptavô','octavô','eneavô','decavô','undecavô','duodecavô'];
+function ancN(n,f){const w=ANC_N[n]||(n+'.º avô');return f?(n===1?'mãe':w.replace(/ô$/,'ó')):w}
+function surOrig(id){const P=byId[id];if(!P||!P.n)return[];const out=[];
+ const has=(x,k)=>byId[x]&&surOf(byId[x]).some(w=>snK(w)===k),given=(x,k)=>byId[x]&&byId[x].n&&givenOf(byId[x]).split(' ').some(w=>snK(w)===k);
+ // dub: o caminho passa por alguém cuja ligação aos pais ainda está por confirmar (dito na nota).
+ const dubOf=x=>/liga[cç][aã]o (aos pais )?por confirmar/i.test((byId[x]&&byId[x].note)||'');
+ const up=(x,k,seen)=>{let best={o:x,n:0,dub:false};for(const q of (par[x]||[]))if(has(q,k)&&!seen.has(q)){seen.add(q);const r=up(q,k,seen);if(r.n+1>best.n||(r.n+1===best.n&&byId[r.o].r<byId[best.o].r))best={o:r.o,n:r.n+1,dub:r.dub||dubOf(x)}}return best};
+ for(const w of [...new Set(surOf(P))]){const k=snK(w);if(out.some(o=>o.k===k))continue;
+  let r=up(id,k,new Set([id])),via='';
+  if(!r.n){const g=(par[id]||[]).find(q=>given(q,k));const s=(sp[id]||[]).find(q=>has(q,k));
+   if(g)r={o:g,n:1,nome:true,dub:dubOf(id)};else if(s){const t=up(s,k,new Set([s]));r={o:t.o,n:t.n,cas:s,dub:t.dub}}}
+  const O=byId[r.o],pk=(par[r.o]||[]).filter(q=>byId[q]);
+  out.push({w,k,o:r.o,n:r.n,nome:!!r.nome,cas:r.cas||null,dub:!!r.dub,comeca:r.o!==id&&!r.nome&&pk.length>0&&!pk.some(q=>has(q,k)&&!given(q,k)),solo:r.o===id&&!r.cas,pk:pk.length>0})}
+ return out}
 function givenOf(p){if(!p.n)return'';const s=surOf(p),w=p.n.split(' ');let i=1;if(w[1]==='do'&&w[2]==='Céu')i=3;while(i<w.length&&GV2.has(w[i]))i++;return w.slice(0,i).join(' ')}
 function md(p){if(p.b){const{y,m,d}=pd(p.b);return{m,d,y}}if(p.bd){const r=p.bd.match(/(\d+)\s+de\s+(\S+)/i);if(r){const m=MES.indexOf(r[2].toLowerCase())+1;if(m)return{m,d:+r[1],y:null}}}return null}
 const whoB=p=>'<button type="button" class="who" data-go="'+p.id+'">'+esc(p.n||p.ph)+'</button>';

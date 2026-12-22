@@ -207,6 +207,13 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     assert.ok(!t.includes('Partilhar este ramo'));
   });
 
+  test('a ficha diz de onde vem cada apelido', async () => {
+    await card(p, 'ana');
+    const t = await p.locator('#info .sorig').innerText();
+    assert.match(t, /Pacheco: Tiago Pacheco \(avô, n\. 1930\)/);
+    assert.match(t, /Magalhães: .*o mais antigo conhecido até agora/);
+  });
+
   test('ficha com casamento e pais', async () => {
     const t = await card(p, 'car');
     assert.match(t, /Casamento\n+20\/07\/1985 com Sílvia Pacheco/);
