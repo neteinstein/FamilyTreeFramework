@@ -7,6 +7,7 @@ let ctx;
 beforeEach(async () => { ctx = await setup(); });
 const as = (email, p, o) => ctx.fetchAs(email, p, o);
 const page = async email => (await as(email, '/')).text();
+const CRED = '<footer class="band cred"><p>Family Tree por <a href="https://pedrovicente.pt" target="_blank" rel="noopener">Pedro Vicente</a> - <a href="https://pedrovicente.pt/donate" target="_blank" rel="noopener">Ajuda a manter isto grátis</a></p></footer>';
 const share = async (ids, o = {}) => (await as(ADMIN, '/api/share', { method: 'POST', json: { ids, label: 'Ramo', ttl: 24, ...o } })).json();
 
 describe('login (Cloudflare Access)', () => {
@@ -52,6 +53,9 @@ describe('login (Cloudflare Access)', () => {
 });
 
 describe('página principal', () => {
+  test('rodapé com o crédito, o link do autor e o de ajudar', async () => {
+    assert.ok((await page(USER)).includes(CRED));
+  });
   test('tem a árvore toda, a API ligada e quem está a ver', async () => {
     const h = await page(USER);
     assert.equal(injected(h, 'TREE').people.length, TREE.people.length);
@@ -205,6 +209,7 @@ describe('links partilhados', () => {
     for (const [a, b, kids] of tree.couples) for (const x of [a, b, ...kids]) if (x) assert.ok(['rob', 'lou', 'c1'].includes(x));
     assert.deepEqual(tree.cas, {});
     assert.match(h, /<select id="egoSel"><\/select>/);
+    assert.ok(h.includes(CRED), 'o crédito do rodapé também vai nos links partilhados');
   });
 
   test('fotografias: só as das pessoas do link', async () => {

@@ -1037,3 +1037,24 @@ describe('no telemóvel (ecrã estreito e de toque)', () => {
     assert.equal(await p.evaluate(() => document.documentElement.clientWidth === innerWidth && (window.visualViewport ? visualViewport.scale : 1)), 1, 'a página não é ampliada, só a árvore');
   });
 });
+
+describe('rodapé', () => {
+  let p;
+  before(async () => { p = await open(null, pathToFileURL(path.join(ROOT, 'dist/preview.html')).href, { width: 1200, height: 800 }); });
+  after(async () => done(p));
+
+  test('crédito com o link do autor e o de ajudar, no fim da página em cada separador e dentro do ecrã no telemóvel', async () => {
+    assert.equal((await p.locator('footer.cred').innerText()).trim(), 'Family Tree por Pedro Vicente - Ajuda a manter isto grátis');
+    const links = await p.locator('footer.cred a').evaluateAll(l => l.map(a => [a.textContent, a.getAttribute('href'), a.target, a.rel]));
+    assert.deepEqual(links, [['Pedro Vicente', 'https://pedrovicente.pt', '_blank', 'noopener'], ['Ajuda a manter isto grátis', 'https://pedrovicente.pt/donate', '_blank', 'noopener']]);
+    const onde = () => p.locator('footer.cred').evaluate(e => { const r = e.getBoundingClientRect(); return { h: r.height, falta: document.documentElement.scrollHeight - (r.bottom + scrollY), l: r.left, r: r.right, w: document.documentElement.clientWidth }; });
+    for (const t of ['#t-arvore', '#t-bd', '#t-cont']) {
+      await p.click(t);
+      const f = await onde();
+      assert.ok(f.h > 0 && Math.abs(f.falta) < 2, 'rodapé no fim da página em ' + t + ': ' + JSON.stringify(f));
+    }
+    await p.setViewportSize({ width: 390, height: 844 });
+    const f = await onde();
+    assert.ok(f.h > 0 && f.l >= 0 && f.r <= f.w + 1, 'rodapé dentro do ecrã estreito: ' + JSON.stringify(f));
+  });
+});

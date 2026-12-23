@@ -169,6 +169,7 @@ aside ul{margin:0;padding-left:1.1em}aside li{margin-bottom:6px}
 .steps p{margin:0;color:var(--mute)}
 .steps a{color:var(--pside)}
 footer{color:var(--mute);font-size:14px}
+.cred{padding-block:16px;text-align:center;border-top:1px solid var(--line)}.cred p{margin:0}.cred a{white-space:nowrap}
 .search{position:relative;flex:1 1 240px;max-width:420px;margin-right:auto}
 /* Telemóvel: controlos em duas linhas (pesquisa e "Ir para…"; depois Árvore/Lista, "Ver" e Expandir/Recolher). */
 @media(max-width:700px){.search{flex:1 1 150px;max-width:none;margin-right:0}.tools #jump{flex:0 1 112px;width:112px;min-width:0}
