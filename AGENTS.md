@@ -82,6 +82,16 @@ Por ordem de preferência. O `docs/plano-pesquisa.md` tem a estratégia por fase
   - No visualizador, escolhe "Imagem" no filtro; se o número da página não mudar a
     imagem, carrega na seta seguinte.
   - Os batismos têm muitas vezes à margem o casamento e o óbito (averbamentos).
+  - `python3 scripts/digitarq.py` fala com a API pública do digitarq, sem browser: `ref`
+    (código de referência → id), `kids` (séries de uma paróquia, livros de uma série),
+    `busca` (pesquisa livre: passaportes, processos e inventários descritos por pessoa),
+    `n` (número de imagens; 0 = não digitalizado) e `img` (descarrega uma imagem já sem a
+    moldura preta, inteira ou em metades e quartos, para ler).
+  - Nos livros da segunda metade do século XIX cada imagem são duas páginas abertas, com
+    3 a 5 assentos; o número, o lugar e o nome de cada assento estão à margem e leem-se
+    na imagem inteira: é assim que se percorre um livro de óbitos. Para ler um assento,
+    pede as duas metades; para os averbamentos à margem, os quartos. Se os algarismos
+    não forem claros, escreve a dúvida.
 - **Arquivo da Universidade de Coimbra** (<https://pesquisa.auc.uc.pt/>): é o arquivo distrital de Coimbra, com
   catálogo próprio.
 - **Civil Online** (`civilonline.mj.pt`, pago): certidões pedidas online. Nascimentos
