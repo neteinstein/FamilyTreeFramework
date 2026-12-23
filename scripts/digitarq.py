@@ -4,7 +4,9 @@ arquivos distritais e descarregar as imagens dos livros, já recortadas para lei
 
   python3 scripts/digitarq.py ref  <código>              código de referência exato (PT/…/PRQ/…) → id, título, datas
   python3 scripts/digitarq.py kids <id> [de] [max]       filhos na hierarquia (séries de uma paróquia, livros de uma série)
-  python3 scripts/digitarq.py busca "texto" [max]        pesquisa livre (títulos e descrições: paróquias, passaportes, processos)
+  python3 scripts/digitarq.py busca "texto" [max] [arquivo]
+        pesquisa livre (títulos e descrições: paróquias, passaportes, processos); max = quantos resultados
+        mostrar (30 por omissão); arquivo = código de um arquivo (ADVIS, ADGRD…), para procurar só nesse
   python3 scripts/digitarq.py n    <id>                  quantas imagens tem o livro (0 = não digitalizado)
   python3 scripts/digitarq.py img  <id> <n> [partes] [largura]
         descarrega a imagem n (1 = primeira), tira a moldura preta e grava JPEG na pasta de trabalho
@@ -34,7 +36,7 @@ def curl(url, out=None, tries=4):
 def js(url): return json.loads(curl(url).decode('utf8', 'replace'))
 def linha(r):
     v = lambda k: (r.get(k) or {}).get('value') if isinstance(r.get(k), dict) else r.get(k)
-    t = ' / '.join(x.get('value', '') for x in (r.get('titles') or []))
+    t = ' / '.join(' '.join(x.get('value', '').split()) for x in (r.get('titles') or []))
     return ' | '.join(str(x) for x in [v('referenceCode'), t, f"{v('dateInitial')}..{v('dateFinal')}", v('descriptionLevel'), 'imagens=' + str(r.get('filesCount', r.get('hasImages', '?'))), r.get('id')])
 def ficheiros(doc):
     cache = f'{D}/{doc}.files.json'
@@ -55,9 +57,15 @@ if cmd == 'ref':
     hits = [r for r in j.get('results', []) if (r.get('referenceCode') or {}).get('value') == ref]
     for r in hits or j.get('results', [])[:8]: print(('' if hits else '(aprox.) ') + linha(r))
 elif cmd == 'busca':
-    j = js(f'{B}/api/docs/search?descriptionLevel=&max={sys.argv[3] if len(sys.argv) > 3 else 30}&fromIndex=0&query=' + urllib.parse.quote(sys.argv[2]))
-    print('total', j.get('total'))
-    for r in j.get('results', []): print(linha(r))
+    mx = int(sys.argv[3]) if len(sys.argv) > 3 else 30; de = 0   # a API dá 10 resultados de cada vez
+    arq = '&archiveCode=' + urllib.parse.quote(sys.argv[4]) if len(sys.argv) > 4 else ''
+    while de < mx:
+        j = js(f'{B}/api/docs/search?descriptionLevel=&max=10&fromIndex={de}&query=' + urllib.parse.quote(sys.argv[2]) + arq)
+        rs = j.get('results') or []
+        if not de: print('total', j.get('total'))
+        for r in rs[:mx - de]: print(linha(r))
+        de += len(rs)
+        if not rs or de >= (j.get('total') or 0): break
 elif cmd == 'kids':
     doc = sys.argv[2]; de = sys.argv[3] if len(sys.argv) > 3 else '0'; mx = sys.argv[4] if len(sys.argv) > 4 else '100'
     j = js(f'{B}/api/docs/details/{doc}?down=1&childrens={doc}&fromIndex={de}&max={mx}')

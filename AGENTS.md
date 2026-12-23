@@ -112,7 +112,8 @@ Por ordem de preferência. O `docs/plano-pesquisa.md` tem a estratégia por fase
   - Os batismos têm muitas vezes à margem o casamento e o óbito (averbamentos).
   - `python3 scripts/digitarq.py` fala com a API pública do digitarq, sem browser: `ref`
     (código de referência → id), `kids` (séries de uma paróquia, livros de uma série),
-    `busca` (pesquisa livre: passaportes, processos e inventários descritos por pessoa),
+    `busca` (pesquisa livre: passaportes, processos e inventários descritos por pessoa; com o
+    código do arquivo no fim, por exemplo `ADVIS`, procura só nesse arquivo),
     `n` (número de imagens; 0 = não digitalizado) e `img` (descarrega uma imagem já sem a
     moldura preta, inteira ou em metades e quartos, para ler).
   - Nos livros da segunda metade do século XIX cada imagem são duas páginas abertas, com
@@ -137,6 +138,21 @@ Por ordem de preferência. O `docs/plano-pesquisa.md` tem a estratégia por fase
   República, com pesquisa por texto (nomeações, louvores, licenças).
 - **Hemeroteca Digital** (Lisboa) e **Biblioteca Nacional Digital**: jornais,
   revistas e anuários comerciais antigos (lojas e negócios por terra).
+- **Alma Mater** (<https://almamater.uc.pt/republica>, Universidade de Coimbra): jornais de
+  Coimbra digitalizados e com texto, do fim do século XIX a 1930 (necrologias, listas do
+  cemitério, casamentos, movimento militar, tribunais e anúncios).
+  - `python3 scripts/almamater.py` trabalha com eles sem browser: `jornais` (os títulos e o
+    número de cada um), `lista` e `tomos` (os números e os PDF de um jornal), `corpus`
+    (descarrega cada tomo e guarda só o texto), `procura` (expressões regulares no texto, sem
+    acentos), `pag` (recorta a página à volta de uma expressão, para ler a notícia na imagem)
+    e `guarda` (copia os recortes para uma pasta, em JPEG).
+  - O OCR mistura as colunas e parte as palavras: o `procura` só diz onde olhar. Lê sempre a
+    notícia no recorte e transcreve daí, com a grafia do jornal.
+  - A data e o número leem-se no cabeçalho da primeira página do número (`pag … --cab`): o das
+    páginas de dentro traz às vezes a data do número anterior. O link para a fonte é o do
+    número (`https://almamater.uc.pt/republica/item/<id>`).
+  - Com os homónimos, nunca atribuas pelo nome só: tem de bater o cônjuge, os pais, o ofício,
+    a morada ou a idade.
 - **Necrologias** de agências funerárias e jornais (óbitos depois de cerca de 2005):
   dão a data de nascimento, a naturalidade, o cônjuge, o funeral e o cemitério.
   Pesquisa o nome completo entre aspas com a terra e o ano. Algumas agências têm
