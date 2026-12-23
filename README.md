@@ -317,7 +317,7 @@ npm run typecheck   # TypeScript
 npm run dev         # modo fechado em http://localhost:8787 (wrangler dev)
 npm run build       # dist/preview.html, para abrir no browser
 npm run build:pages # dist/site/, para o modo aberto
-npm run biografias  # docs/biografias.md e docs/lacunas.md
+npm run biografias  # docs/biografias.md, docs/lacunas.md e docs/perguntas-familia.md
 npm run prioridades # docs/prioridades.md: quem pesquisar primeiro na internet
 ```
 

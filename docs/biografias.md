@@ -10,13 +10,13 @@ Gerado por `npm run biografias` a partir de `src/data/tree.json`. Não editar à
 
 #### Lia Aguiar Rebelo — Sobrinha (2.º grau) (`lia`)
 
-Lia Aguiar Rebelo nasceu a 18 de junho de 2014 em Braga, filha de Marido da Rita e Rita Magalhães Aguiar. _(rascunho)_
+Lia nasceu em 2014 e é filha da Rita.
 
 _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Pedro Aguiar Rebelo — Sobrinho (2.º grau) (`ped`)
 
-Pedro Aguiar Rebelo nasceu a 5 de setembro de 2017 em Braga, filho de Marido da Rita e Rita Magalhães Aguiar. _(rascunho)_
+Pedro nasceu em 2017 e é filho da Rita.
 
 _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
@@ -24,13 +24,13 @@ _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Duarte Magalhães Aguiar — Primo (`dua`)
 
-Duarte Magalhães Aguiar nasceu a 12 de fevereiro de 1982 em Braga, filho de Rogério Pinto Aguiar e Beatriz Coelho Magalhães. _(rascunho)_
+Duarte nasceu em Braga a 12 de fevereiro de 1982, filho do Rogério e da Beatriz.
 
 _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Rita Magalhães Aguiar — Prima (`rit`)
 
-Rita Magalhães Aguiar nasceu a 30 de outubro de 1985 em Braga, filha de Rogério Pinto Aguiar e Beatriz Coelho Magalhães. Casou com Marido da Rita. Filhos na árvore: Lia Rebelo e Pedro Rebelo. _(rascunho)_
+Rita nasceu em Braga a 30 de outubro de 1985, filha do Rogério e da Beatriz. É mãe da Lia e do Pedro.
 
 _Falta: casamento, onde viveu, história (alcunha, curiosidade, notícia)._
 
@@ -52,13 +52,13 @@ _Falta: onde viveu._
 
 #### Rogério Pinto Aguiar — Tio (marido da Beatriz) (`rog`)
 
-Rogério Pinto Aguiar nasceu a 1 de junho de 1955 em Braga. Casou com Beatriz Coelho Magalhães a 19 de abril de 1980. Filhos na árvore: Duarte Aguiar e Rita Aguiar. _(rascunho)_
+Rogério nasceu em Braga a 1 de junho de 1955. Casou com a Beatriz Magalhães a 19 de abril de 1980 e são pais do Duarte e da Rita.
 
 _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Beatriz Coelho Magalhães — Tia (`bea`)
 
-Beatriz Coelho Magalhães nasceu a 15 de setembro de 1957 em Guimarães, filha de Manuel Tavares Magalhães e Maria da Graça Coelho. Casou com Rogério Pinto Aguiar a 19 de abril de 1980. Filhos na árvore: Duarte Aguiar e Rita Aguiar. _(rascunho)_
+Beatriz nasceu em Guimarães a 15 de setembro de 1957, filha do Manuel e da Maria da Graça, e é a irmã mais velha do Carlos. Casou com o Rogério Aguiar a 19 de abril de 1980 e têm dois filhos, o Duarte e a Rita.
 
 > Irmã mais velha do Carlos. Casou com o Rogério Aguiar.
 
@@ -66,7 +66,7 @@ _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Carlos Coelho Magalhães — Pai (`car`)
 
-Carlos Coelho Magalhães nasceu a 20 de janeiro de 1959 em Guimarães, filho de Manuel Tavares Magalhães e Maria da Graça Coelho. Casou com Sílvia Leal Pacheco a 20 de julho de 1985 (casaram na Sé de Braga. (Exemplo fictício.)). Filho na árvore: Ana Magalhães. _(rascunho)_
+Carlos nasceu em Guimarães a 20 de janeiro de 1959, filho do Manuel e da Maria da Graça. Casou com a Sílvia Pacheco a 20 de julho de 1985, na Sé de Braga, e é pai da Ana.
 
 > Pai da Ana. Casou com a Sílvia em Braga.
 
@@ -74,7 +74,7 @@ _Falta: onde viveu._
 
 #### Sílvia Leal Pacheco — Mãe (`sil`)
 
-Sílvia Leal Pacheco nasceu a 30 de março de 1961 em Braga, filha de Tiago Pacheco Correia e Helena Brandão Leal. Casou com Carlos Coelho Magalhães a 20 de julho de 1985 (casaram na Sé de Braga. (Exemplo fictício.)). Filho na árvore: Ana Magalhães. _(rascunho)_
+Sílvia nasceu em Braga a 30 de março de 1961, filha do Tiago e da Helena. Casou com o Carlos Magalhães a 20 de julho de 1985, na Sé de Braga, e é mãe da Ana.
 
 _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
@@ -98,13 +98,13 @@ _Falta: ofício, história (alcunha, curiosidade, notícia), fontes._
 
 #### Tiago Pacheco Correia — Avô materno (`tia`)
 
-Tiago Pacheco Correia nasceu a 5 de fevereiro de 1930 em Braga. Casou com Helena Brandão Leal a 8 de setembro de 1956. Filho na árvore: Sílvia Pacheco. Viveu em Braga. Ofício: carpinteiro (1955). Sabia assinar o nome. Morreu a 30 de junho de 2009 em Braga. _(rascunho)_
+Tiago nasceu em Braga a 5 de fevereiro de 1930 e foi carpinteiro. Casou com a Helena Leal a 8 de setembro de 1956 e tiveram a Sílvia. Viveu em Braga e morreu a 30 de junho de 2009.
 
 _Falta: história (alcunha, curiosidade, notícia), fontes._
 
 #### Helena Brandão Leal — Avó materna (`hel`)
 
-Helena Brandão Leal nasceu a 11 de outubro de 1934 em Vila Verde. 1 irmã, a Rosa, mãe do Tiago e da Inês Cardoso. Casou com Tiago Pacheco Correia a 8 de setembro de 1956. Filho na árvore: Sílvia Pacheco. Viveu em Braga. Morreu a 17 de abril de 2020 em Braga. _(rascunho)_
+Helena nasceu em Vila Verde a 11 de outubro de 1934. Era bordadeira, conhecida na terra pelos lenços de namorados. Casou com o Tiago Pacheco a 8 de setembro de 1956, viveu em Braga e foi mãe da Sílvia. Morreu a 17 de abril de 2020.
 
 > Mãe da Sílvia. Bordadeira, conhecida na terra pelos lenços de namorados.
 
@@ -116,7 +116,7 @@ _Falta: ofício, história (alcunha, curiosidade, notícia), fontes._
 
 #### Mateus Rocha Lobo — Sobrinho (`mat`)
 
-Mateus Rocha Lobo nasceu a 2 de fevereiro de 2021 em Lisboa, filho de Marta Freitas Rocha e Hugo Valente Pinto Lobo. _(rascunho)_
+Mateus nasceu em 2021 e é filho da Marta e do Hugo.
 
 _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
@@ -124,19 +124,19 @@ _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Rui Freitas Rocha — Marido (`rui`)
 
-Rui Freitas Rocha nasceu a 3 de setembro de 1986 em Évora, filho de Luís Batista Rocha e Inês Freitas Rocha. Casou com Ana Pacheco Magalhães a 13 de setembro de 2014 (casaram na igreja de São Francisco, em Évora; testemunhas: o Gonçalo e a Rita. (Exemplo fictício.)). Filhos na árvore: Tomás Rocha e Sofia Rocha. _(rascunho)_
+Rui nasceu em Évora a 3 de setembro de 1986, filho do Luís e da Inês. Casou com a Ana Magalhães a 13 de setembro de 2014, na igreja de São Francisco, em Évora, e são pais do Tomás e da Sofia.
 
 _Falta: onde viveu._
 
 #### Gonçalo Freitas Rocha — Cunhado (`gon`)
 
-Gonçalo Freitas Rocha nasceu a 21 de junho de 1989 em Évora, filho de Luís Batista Rocha e Inês Freitas Rocha. _(rascunho)_
+Gonçalo nasceu em Évora a 21 de junho de 1989, filho do Luís e da Inês. Foi testemunha do casamento do irmão Rui, em 2014.
 
 _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Marta Freitas Rocha — Cunhada (`marta`)
 
-Marta Freitas Rocha nasceu a 8 de janeiro de 1991 em Évora, filha de Luís Batista Rocha e Inês Freitas Rocha. Casou com Hugo Valente Pinto Lobo a 1 de junho de 2019. Filho na árvore: Mateus Lobo. _(rascunho)_
+Marta nasceu em Évora a 8 de janeiro de 1991 e é a mais nova dos três filhos do Luís e da Inês. Casou com o Hugo Lobo a 1 de junho de 2019 e é mãe do Mateus.
 
 > Irmã mais nova do Rui. Casada com o Hugo Lobo.
 
@@ -144,7 +144,7 @@ _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Hugo Valente Pinto Lobo — Marido da Marta (`hug`)
 
-Hugo Valente Pinto Lobo nasceu a 15 de março de 1990 em Lisboa. Casou com Marta Freitas Rocha a 1 de junho de 2019. Filho na árvore: Mateus Lobo. _(rascunho)_
+Hugo nasceu em Lisboa a 15 de março de 1990. Conheceu a Marta na universidade, em Lisboa, casaram a 1 de junho de 2019 e são pais do Mateus.
 
 > Casado com a Marta. Conheceram-se na universidade, em Lisboa.
 
@@ -152,25 +152,25 @@ _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Joana Seixas Freitas — Prima do Rui (`c1`)
 
-Joana Seixas Freitas nasceu a 2 de novembro de 1987 em Sintra, filha de Roberto Freitas e Lourdes Seixas Freitas. _(rascunho)_
+Joana nasceu em Sintra a 2 de novembro de 1987 e é a mais velha dos três filhos do Roberto e da Lourdes.
 
 _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### André Seixas Freitas — Primo do Rui (`c2`)
 
-André Seixas Freitas nasceu a 14 de agosto de 1990 em Sintra, filho de Roberto Freitas e Lourdes Seixas Freitas. _(rascunho)_
+André nasceu em Sintra a 14 de agosto de 1990, filho do Roberto e da Lourdes.
 
 _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Miguel Seixas Freitas — Primo do Rui (`c3`)
 
-Miguel Seixas Freitas nasceu a 1 de dezembro de 1994 em Sintra, filho de Roberto Freitas e Lourdes Seixas Freitas. _(rascunho)_
+Miguel nasceu em Sintra a 1 de dezembro de 1994, filho do Roberto e da Lourdes.
 
 _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Leonor Lima Freitas — Prima do Rui (`pri`)
 
-Leonor Lima Freitas nasceu a 25 de julho de 1997 em Lisboa, filha de Nuno Castro Freitas e Sara Lima. _(rascunho)_
+Leonor nasceu em Lisboa a 25 de julho de 1997, filha do Nuno e da Sara.
 
 _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
@@ -178,7 +178,7 @@ _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Luís Batista Rocha — Sogro (`luis`)
 
-Luís Batista Rocha nasceu a 11 de novembro de 1956 em Évora, filho de Fernando Rocha Vaz e Lurdes Branco Batista. Casou com Inês Freitas Rocha a 5 de maio de 1984. Filhos na árvore: Rui Rocha, Gonçalo Rocha e Marta Rocha. _(rascunho)_
+Luís nasceu em Évora a 11 de novembro de 1956, filho do Fernando e da Lurdes. Casou com a Inês Freitas a 5 de maio de 1984 e têm três filhos: o Rui, o Gonçalo e a Marta.
 
 > Pai do Rui, do Gonçalo e da Marta.
 
@@ -186,37 +186,37 @@ _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Inês Freitas Rocha — Sogra (`ine`)
 
-Inês Freitas Rocha nasceu a 25 de fevereiro de 1958 em Lisboa, filha de Amadeu Morais Freitas e Adelaide Castro Freitas. Casou com Luís Batista Rocha a 5 de maio de 1984. Filhos na árvore: Rui Rocha, Gonçalo Rocha e Marta Rocha. _(rascunho)_
+Inês nasceu em Lisboa a 25 de fevereiro de 1958, filha do Amadeu e da Adelaide. Casou com o Luís Rocha a 5 de maio de 1984 e é mãe do Rui, do Gonçalo e da Marta.
 
 _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Roberto Freitas — Tio do Rui (`rob`)
 
-Roberto Freitas nasceu a 7 de julho de 1960 em Lisboa, filho de Amadeu Morais Freitas e Adelaide Castro Freitas. Casou com Lourdes Seixas Freitas. Filhos na árvore: Joana Freitas, André Freitas e Miguel Freitas. _(rascunho)_
+Roberto nasceu em Lisboa a 7 de julho de 1960, filho do Amadeu e da Adelaide. Casou com a Lourdes Seixas e têm três filhos: a Joana, o André e o Miguel.
 
 _Falta: casamento, onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Lourdes Seixas Freitas — Mulher do Roberto (`lou`)
 
-Lourdes Seixas Freitas nasceu a 19 de maio de 1962 em Sintra. Casou com Roberto Freitas. Filhos na árvore: Joana Freitas, André Freitas e Miguel Freitas. _(rascunho)_
+Lourdes nasceu em Sintra a 19 de maio de 1962. Casou com o Roberto Freitas e é mãe da Joana, do André e do Miguel.
 
 _Falta: casamento, onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Clara Freitas Castro — Tia do Rui (`cla`)
 
-Clara Freitas Castro nasceu a 2 de agosto de 1963 em Lisboa, filha de Amadeu Morais Freitas e Adelaide Castro Freitas. _(rascunho)_
+Clara nasceu em Lisboa a 2 de agosto de 1963, filha do Amadeu e da Adelaide.
 
 _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Nuno Castro Freitas — Tio do Rui (`nuno`)
 
-Nuno Castro Freitas nasceu a 24 de dezembro de 1966 em Sintra, filho de Amadeu Morais Freitas e Adelaide Castro Freitas. Casou com Sara Lima. Filho na árvore: Leonor Freitas. _(rascunho)_
+Nuno nasceu em Sintra a 24 de dezembro de 1966 e é o mais novo dos quatro filhos do Amadeu e da Adelaide. Casou com a Sara Lima e é pai da Leonor.
 
 _Falta: casamento, onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Sara Lima — Mulher do Nuno (`sar`)
 
-Sara Lima nasceu a 4 de abril de 1968 em Lisboa. Casou com Nuno Castro Freitas. Filho na árvore: Leonor Freitas. _(rascunho)_
+Sara nasceu em Lisboa a 4 de abril de 1968. Casou com o Nuno Freitas e é mãe da Leonor.
 
 _Falta: casamento, onde viveu, história (alcunha, curiosidade, notícia)._
 
@@ -224,13 +224,13 @@ _Falta: casamento, onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Fernando Rocha Vaz — Avô do Rui (`fer`)
 
-Fernando Rocha Vaz nasceu a 3 de maio de 1929 em Évora. Casou com Lurdes Branco Batista. Filho na árvore: Luís Rocha. Viveu em Évora. Ofício: ferroviário (1960). Morreu a 21 de agosto de 2001 em Évora. _(rascunho)_
+Fernando nasceu em Évora a 3 de maio de 1929 e era ferroviário em 1960. Casou com a Lurdes Batista e foi pai do Luís. Viveu em Évora e morreu a 21 de agosto de 2001.
 
 _Falta: casamento, história (alcunha, curiosidade, notícia), fontes._
 
 #### Lurdes Branco Batista — Avó do Rui (`lur`)
 
-Lurdes Branco Batista nasceu a 8 de dezembro de 1932 em Estremoz. Casou com Fernando Rocha Vaz. Filho na árvore: Luís Rocha. Viveu em Évora. Morreu a 12 de março de 2018 em Évora. _(rascunho)_
+Lurdes nasceu em Estremoz a 8 de dezembro de 1932. Casou com o Fernando Rocha, viveu em Évora e foi mãe do Luís. Morreu a 12 de março de 2018.
 
 _Falta: casamento, ofício, história (alcunha, curiosidade, notícia), fontes._
 
@@ -244,13 +244,13 @@ _Falta: casamento, fontes._
 
 #### Adelaide Castro Freitas — Avó do Rui (`ade`)
 
-Adelaide Castro Freitas nasceu a 27 de abril de 1933 em Sintra. Casou com Amadeu Morais Freitas. Filhos na árvore: Inês Rocha, Roberto Freitas, Clara Freitas e Nuno Freitas. Viveu em Lisboa; depois Sintra. Morreu a 5 de outubro de 2011 em Sintra. _(rascunho)_
+Adelaide nasceu em Sintra a 27 de abril de 1933. Casou com o Amadeu Freitas e tiveram quatro filhos: a Inês, o Roberto, a Clara e o Nuno. Viveu em Lisboa e depois em Sintra. Morreu a 5 de outubro de 2011.
 
 _Falta: casamento, ofício, história (alcunha, curiosidade, notícia), fontes._
 
 #### Irene Morais Freitas — Tia-avó do Rui (irmã do avô Amadeu) (`ire`)
 
-Irene Morais Freitas nasceu a 2 de abril de 1936 em Lisboa. _(rascunho)_
+Irene nasceu em Lisboa a 2 de abril de 1936 e é irmã do Amadeu.
 
 > Irmã do Amadeu. Pessoa fictícia, para exemplo.
 
@@ -268,6 +268,6 @@ _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Sofia Magalhães Rocha — Filha (`sof`)
 
-Sofia Magalhães Rocha nasceu a 22 de outubro de 2019 em Évora, filha de Ana Pacheco Magalhães e Rui Freitas Rocha. _(rascunho)_
+Sofia nasceu em 2019 e é filha da Ana e do Rui.
 
 _Falta: onde viveu, história (alcunha, curiosidade, notícia)._

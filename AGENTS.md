@@ -123,11 +123,19 @@ Por ordem de preferência. O `docs/plano-pesquisa.md` tem a estratégia por fase
 
 ### Biografias e lacunas
 
-- `npm run biografias` gera `docs/biografias.md` (um rascunho de mini biografia por
-  pessoa, só com o que a ficha tem) e `docs/lacunas.md` (o que falta a cada uma e que
-  fontes o podem dar, pela época e pelo distrito). Usa-o para escolher o que pesquisar a
-  seguir e corre-o outra vez depois de mudar a árvore. Os títulos dos lados vêm de
-  `config.lados`; os concelhos e arquivos conhecidos estão no início do script.
+- `npm run biografias` gera `docs/biografias.md` (a biografia de cada pessoa: a da ficha
+  ou, se ainda não houver, um rascunho só com o que a ficha tem), `docs/lacunas.md` (o que
+  falta a cada uma e que fontes o podem dar, pela época e pelo distrito, e as biografias a
+  rever) e `docs/perguntas-familia.md` (o que só a família sabe, por ramo, pronto a
+  enviar). Usa-o para escolher o que pesquisar a seguir e corre-o outra vez depois de mudar
+  a árvore. Os títulos dos lados vêm de `config.lados`; os concelhos e arquivos conhecidos
+  estão no início do script.
+- As perguntas à família respeitam a regra dos vivos: de vivos, só o nascimento e o
+  casamento; de menores, só o ano; de quem já morreu, também onde viveu, o ofício, o óbito
+  e as histórias. Uma dúvida que só a família resolve escreve-se em `look` numa frase
+  começada por "Perguntar à família" e que se perceba sozinha ("Perguntar à família se a
+  Beatriz é mais velha ou mais nova que o Carlos."): o documento apanha-a como pergunta.
+  Quando a resposta chegar, tira a frase de `look`.
 - `npm run prioridades` gera `docs/prioridades.md`: as pessoas por ordem da probabilidade de
   uma pesquisa online dar informação nova (época, quão distinto é o nome, terra e data, ofício
   com rasto público, emigração, o que já foi pesquisado), com a fonte mais provável e as
@@ -163,6 +171,12 @@ Para cada pessoa nova ou atualizada, preenche tudo o que os registos derem:
   notas e fontes); o que é duvidoso leva a dúvida ("talvez", "segundo a família", "por
   confirmar"). Datas por extenso ("12 de março de 1901") e `[[id|Nome]]` para os parentes.
   Quando mudares os campos de alguém (uma data, um casamento, um óbito novo), revê a `bio`.
+  Toda a ficha com nome tem de ter `bio`: quando acrescentares uma pessoa, escreve-a logo, e
+  quando mudares um nome, revê as biografias que o citam. Há um teste que falha se faltar uma
+  biografia, se o ano de `b`, `d` ou do casamento não aparecer nela, se a data por extenso não
+  bater com a ficha, se um `[[id|Nome]]` já não tiver nada do nome dessa pessoa ou se a `note`
+  disser "Ligação por confirmar" e a biografia não levar a dúvida. A lista fica em
+  `docs/lacunas.md`, na secção "Biografias a rever" (`npm run biografias`).
   De pessoas vivas diz só o que é público e neutro (nascimento, pais, casamento, filhos, o
   que foi publicado); nunca profissão, morada, saúde nem nada de `privado.json`. Menores: só
   o nome próprio, o ano e os pais.
