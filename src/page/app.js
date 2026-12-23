@@ -333,11 +333,13 @@ function mapsRender(){const el=document.getElementById('maps');if(!el)return;
  const L=MAPAS.lugares,CC=MAPAS.concelhos,KM=111.2,dist=(a,b)=>Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180),a.lat-b.lat)*KM;
  const withPl=base.filter(p=>p.pl),onMap=withPl.filter(p=>L[p.pl]),off=withPl.filter(p=>!L[p.pl]);
  // Lugares (juntando os que caem no mesmo ponto) e concelhos com as pessoas de cada um.
- const spots={};onMap.forEach(p=>{const l=L[p.pl],k=l.lat+','+l.lon;const s=spots[k]=spots[k]||{lat:l.lat,lon:l.lon,c:l.concelho,names:new Set(),ps:[]};s.names.add(p.pl.split(',')[0].trim());s.ps.push(p)});
- const con={};Object.values(spots).forEach(s=>{const c=con[s.c]=con[s.c]||{name:s.c,spots:[],ps:[]};c.spots.push(s);c.ps.push(...s.ps)});
+ // Região: '' no continente; Açores, Madeira ou o país (`pais` em lugares.json) fora dele.
+ const rgOf=l=>l.pais||(l.lon<-20?'Açores':l.lat<34?'Madeira':'');
+ const spots={};onMap.forEach(p=>{const l=L[p.pl],k=l.lat+','+l.lon;const s=spots[k]=spots[k]||{lat:l.lat,lon:l.lon,c:l.concelho,rg:rgOf(l),names:new Set(),ps:[]};s.names.add(p.pl.split(',')[0].trim());s.ps.push(p)});
+ const con={};Object.values(spots).forEach(s=>{const c=con[s.c]=con[s.c]||{name:s.c,rg:s.rg,spots:[],ps:[]};c.spots.push(s);c.ps.push(...s.ps)});
  Object.values(con).forEach(c=>{c.lat=c.spots.reduce((a,s)=>a+s.lat*s.ps.length,0)/c.ps.length;c.lon=c.spots.reduce((a,s)=>a+s.lon*s.ps.length,0)/c.ps.length});
  // Zonas: concelhos a menos de 35 km uns dos outros.
- const zs=[];Object.values(con).sort((a,b)=>b.ps.length-a.ps.length).forEach(c=>{const z=zs.find(z=>z.cs.some(d=>dist(c,d)<35));if(z)z.cs.push(c);else zs.push({cs:[c]})});
+ const zs=[];Object.values(con).sort((a,b)=>b.ps.length-a.ps.length).forEach(c=>{const z=zs.find(z=>z.rg===c.rg&&z.cs.some(d=>dist(c,d)<35));if(z)z.cs.push(c);else zs.push({rg:c.rg,cs:[c]})});
  zs.forEach((z,i)=>{z.i=i;z.ps=z.cs.flatMap(c=>c.ps);z.lat=z.cs.reduce((a,c)=>a+c.lat*c.ps.length,0)/z.ps.length;z.lon=z.cs.reduce((a,c)=>a+c.lon*c.ps.length,0)/z.ps.length;z.name=z.cs[0].name;z.full=z.cs.length>1?z.cs.slice(0,-1).map(c=>c.name).join(', ')+' e '+z.cs.at(-1).name:z.name});
  zs.sort((a,b)=>b.ps.length-a.ps.length);
  const proj=(bb,w)=>{const k=Math.cos((bb[1]+bb[3])/2*Math.PI/180),s=w/((bb[2]-bb[0])*k);return{w,h:(bb[3]-bb[1])*s,x:lon=>(lon-bb[0])*k*s,y:lat=>(bb[3]-lat)*s,s}};
@@ -348,21 +350,29 @@ function mapsRender(){const el=document.getElementById('maps');if(!el)return;
  // Rótulos: à direita, à esquerda, por cima ou por baixo do círculo, sem tapar outros rótulos; se não couber, fica só o número.
  const labels=(items,fs,pre,W,H)=>{const boxes=(pre||[]).slice();return items.map(it=>{const w=it.t.length*fs*.56,h=fs*1.1;for(const[dx,dy,an]of[[it.r+4,0,'start'],[-it.r-4,0,'end'],[0,-it.r-h*.6,'middle'],[0,it.r+h*.9,'middle']]){const x0=an==='start'?it.x+dx:an==='end'?it.x+dx-w:it.x-w/2,y0=it.y+dy-h*.7,b=[x0,y0,x0+w,y0+h];if(b[0]>=2&&b[2]<=W-2&&b[1]>=0&&b[3]<=H&&!boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1])&&!items.some(o=>o!==it&&Math.hypot(Math.max(b[0]-o.x,0,o.x-b[2]),Math.max(b[1]-o.y,0,o.y-b[3]))<o.r)){boxes.push(b);return '<text class="ml" x="'+(it.x+dx).toFixed(1)+'" y="'+(it.y+dy+fs*.35).toFixed(1)+'" text-anchor="'+an+'" font-size="'+fs+'">'+esc(it.t)+'</text>'}}return ''}).join('')};
  const pin=(x,y,r,n,attrs,title,fs)=>'<g class="pin"'+attrs+'><title>'+esc(title)+'</title><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r.toFixed(1)+'"/><text x="'+x.toFixed(1)+'" y="'+(y+fs*.36).toFixed(1)+'" text-anchor="middle" font-size="'+fs+'">'+n+'</text></g>';
- // Mapa de Portugal
- const pt=MAPAS.portugal,P=proj(pad(bbOf(pt),.03),420);
- const zp=zs.map(z=>({z,x:P.x(z.lon),y:P.y(z.lat),r:7+2.2*Math.sqrt(z.ps.length),t:z.name}));
- let h='<div class="map-top"><figure class="map"><svg viewBox="0 0 '+P.w+' '+P.h.toFixed(0)+'" role="img" aria-label="Mapa de Portugal com o número de pessoas por zona"><path class="m-pt" d="'+path(pt,P)+'"/>'+
+ // Mapa de Portugal continental; os Açores, a Madeira e os outros países têm cada um o seu mapa pequeno ao lado.
+ const pt=MAPAS.portugal,P=proj(pad(bbOf(pt),.03),420),zBtn=z=>' data-zone="'+z.i+'" tabindex="0" role="button" aria-label="'+esc(z.full+': '+z.ps.length+(z.ps.length===1?' pessoa':' pessoas')+'. Ver mapa da zona')+'"',nP=n=>n+(n===1?' pessoa':' pessoas');
+ const rgRings=rg=>(MAPAS.ilhas||{})[rg]||(MAPAS.paises||{})[rg]||[];
+ const rgs=[...new Set(zs.filter(z=>z.rg).map(z=>z.rg))];
+ const ins=rgs.map(rg=>{const Z=zs.filter(z=>z.rg===rg),rr=rgRings(rg),n=Z.reduce((a,z)=>a+z.ps.length,0);
+  const bb=rr.length?bbOf(rr):[Math.min(...Z.map(z=>z.lon))-.3,Math.min(...Z.map(z=>z.lat))-.3,Math.max(...Z.map(z=>z.lon))+.3,Math.max(...Z.map(z=>z.lat))+.3],Q=proj(pad(bb,.08),300);
+  const it=Z.map(z=>({z,x:Q.x(z.lon),y:Q.y(z.lat),r:7+2.2*Math.sqrt(z.ps.length),t:z.name}));
+  return '<figure class="map-in"><figcaption>'+esc(rg)+' <small>· '+nP(n)+'</small></figcaption><svg viewBox="0 0 300 '+Q.h.toFixed(0)+'" role="img" aria-label="Mapa de '+esc(rg)+' com o número de pessoas por zona"><path class="m-pt" d="'+path(rr,Q)+'"/>'+
+   it.slice().sort((a,b)=>b.r-a.r).map(o=>pin(o.x,o.y,o.r,o.z.ps.length,zBtn(o.z),o.z.full+': '+nP(o.z.ps.length),12)).join('')+labels(it,13,[],300,Q.h)+'</svg></figure>'}).join('');
+ const zp=zs.filter(z=>!z.rg).map(z=>({z,x:P.x(z.lon),y:P.y(z.lat),r:7+2.2*Math.sqrt(z.ps.length),t:z.name}));
+ let h='<div class="map-top"><div class="map-l"><figure class="map"><svg viewBox="0 0 '+P.w+' '+P.h.toFixed(0)+'" role="img" aria-label="Mapa de Portugal com o número de pessoas por zona"><path class="m-pt" d="'+path(pt,P)+'"/>'+
   Object.keys(con).map(c=>CC[c]?'<path class="m-cc" d="'+path(CC[c],P)+'"/>':'').join('')+
-  zp.slice().sort((a,b)=>b.r-a.r).map(o=>pin(o.x,o.y,o.r,o.z.ps.length,o.z.ps.length>5?' data-zone="'+o.z.i+'" tabindex="0" role="button" aria-label="'+esc(o.z.full+': '+o.z.ps.length+' pessoas. Ver mapa da zona')+'"':'',o.z.full+': '+o.z.ps.length+' pessoas',12)).join('')+labels(zp,13,[],P.w,P.h)+
-  '</svg></figure><div class="map-list"><h3>Por zona</h3><ul>'+zs.map(z=>'<li><b>'+(z.ps.length>5?'<button type="button" class="who" data-zone="'+z.i+'">'+esc(z.full)+'</button>':esc(z.full))+'</b> · '+z.ps.length+(z.ps.length===1?' pessoa':' pessoas')+(z.ps.length>5?'':'<br><small>'+listPs(z.ps)+'</small>')+'</li>').join('')+'</ul>'+
+  zp.slice().sort((a,b)=>b.r-a.r).map(o=>pin(o.x,o.y,o.r,o.z.ps.length,zBtn(o.z),o.z.full+': '+nP(o.z.ps.length),12)).join('')+labels(zp,13,[],P.w,P.h)+
+  '</svg></figure>'+(ins?'<div class="map-ins">'+ins+'</div>':'')+'</div><div class="map-list"><h3>Por zona</h3><ul>'+zs.map(z=>'<li><b><button type="button" class="who" data-zone="'+z.i+'">'+esc(z.full)+'</button></b> · '+nP(z.ps.length)+(z.ps.length>5?'':'<br><small>'+listPs(z.ps)+'</small>')+'</li>').join('')+'</ul>'+
   '<p><small>'+(line?'Linha direta de '+esc(byId[MAPF].n)+' ('+base.length+' pessoas): ':'')+onMap.length+' de '+base.length+' pessoas têm lugar de nascimento no mapa.'+(off.length?' Sem coordenadas: '+off.map(p=>esc(p.pl)).filter((x,i,a)=>a.indexOf(x)===i).join('; ')+'.':'')+'</small></p></div></div>';
- // Mapas de cada zona com mais de 5 pessoas
- zs.filter(z=>z.ps.length>5).forEach(z=>{const rings=z.cs.flatMap(c=>CC[c.name]||[]),sp=z.cs.flatMap(c=>c.spots);
-  const bb=rings.length?bbOf(rings):[Math.min(...sp.map(s=>s.lon))-.05,Math.min(...sp.map(s=>s.lat))-.05,Math.max(...sp.map(s=>s.lon))+.05,Math.max(...sp.map(s=>s.lat))+.05],Q=proj(pad(bb,.04),900);
+ // Mapa de cada zona, com todos os lugares. Fora do continente, por baixo, a ilha ou o país.
+ zs.forEach(z=>{const rings=z.cs.flatMap(c=>CC[c.name]||[]),sp=z.cs.flatMap(c=>c.spots);
+  const rr=rgRings(z.rg).filter(r=>{const b=pad(bbOf([r]),.05);return sp.some(s=>s.lon>=b[0]&&s.lon<=b[2]&&s.lat>=b[1]&&s.lat<=b[3])});
+  const bb=rings.length?bbOf(rings):rr.length?bbOf(rr):[Math.min(...sp.map(s=>s.lon))-.05,Math.min(...sp.map(s=>s.lat))-.05,Math.max(...sp.map(s=>s.lon))+.05,Math.max(...sp.map(s=>s.lat))+.05],Q=proj(pad(bb,.04),900);
   const items=sp.map(s=>({s,x:Q.x(s.lon),y:Q.y(s.lat),r:7+2.4*Math.sqrt(s.ps.length),t:[...s.names].join(', ')})).sort((a,b)=>b.s.ps.length-a.s.ps.length);
   const cl=z.cs.filter(c=>CC[c.name]).map(c=>{const b=bbOf(CC[c.name]),x=Q.x((b[0]+b[2])/2),y=Q.y((b[1]+b[3])/2),w=c.name.length*15*.56;return{x,y,t:c.name,box:[x-w/2,y-12,x+w/2,y+4]}});
-  h+='<section class="map-z" id="map-z'+z.i+'"><h3>'+esc(z.full)+' <small>· '+z.ps.length+' pessoas</small></h3><div class="map-top"><figure class="map wide"><svg viewBox="0 0 900 '+Q.h.toFixed(0)+'" role="img" aria-label="Mapa de '+esc(z.full)+' com o número de pessoas por lugar">'+
-   z.cs.map(c=>CC[c.name]?'<path class="m-cz" d="'+path(CC[c.name],Q)+'"/>':'').join('')+cl.map(c=>'<text class="m-cn" x="'+c.x.toFixed(0)+'" y="'+c.y.toFixed(0)+'" text-anchor="middle">'+esc(c.t)+'</text>').join('')+
+  h+='<section class="map-z" id="map-z'+z.i+'"><h3>'+esc(z.full)+' <small>· '+nP(z.ps.length)+'</small></h3><div class="map-top"><figure class="map wide"><svg viewBox="0 0 900 '+Q.h.toFixed(0)+'" role="img" aria-label="Mapa de '+esc(z.full)+' com o número de pessoas por lugar">'+
+   (rr.length?'<path class="m-pt" d="'+path(rr,Q)+'"/>':'')+z.cs.map(c=>CC[c.name]?'<path class="m-cz" d="'+path(CC[c.name],Q)+'"/>':'').join('')+cl.map(c=>'<text class="m-cn" x="'+c.x.toFixed(0)+'" y="'+c.y.toFixed(0)+'" text-anchor="middle">'+esc(c.t)+'</text>').join('')+
    items.slice().sort((a,b)=>b.r-a.r).map(o=>pin(o.x,o.y,o.r,o.s.ps.length,'',o.t+': '+o.s.ps.map(p=>p.n).join(', '),14)).join('')+labels(items,16,cl.map(c=>c.box),900,Q.h)+
    '</svg></figure><div class="map-list"><ul>'+items.map(o=>'<li><b>'+esc(o.t)+'</b> <small>('+esc(o.s.c)+')</small> · '+o.s.ps.length+'<br><small>'+listPs(o.s.ps)+'</small></li>').join('')+'</ul></div></div></section>'});
  h+='<p class="map-src"><small>'+esc(MAPAS._fonte)+' Os lugares que só se encontraram pela freguesia ficam no centro dela.</small></p>';
@@ -554,8 +564,13 @@ function hl(id){const el=document.getElementById('hl');if(!el)return;
  // Também os ascendentes diretos (pais, avós, …) de quem está selecionado. Com a pessoa central aberta não se realça nada:
  // a linha direta dela já vem desenhada mais forte e com a cor de cada ramo.
  const up=hlT.checked&&byId[id]&&id!==ego?ancOf(id):[],all=new Set(nodes);if(up.length)[id,...up].forEach(x=>all.add(x));
- let d='';for(let i=1;i<nodes.length;i++)if(!HID.has(nodes[i-1])&&!HID.has(nodes[i]))d+=seg(nodes[i-1],nodes[i]);
- for(const x of up.length?[id,...up]:[])for(const p of par[x]||[])if(byId[p]&&!HID.has(x)&&!HID.has(p))d+=seg(x,p);
+ // Se o antepassado onde a ligação sobe se liga por mais de um caminho (ramos que se unem), realçam-se todos os caminhos.
+ const pairs=new Set(),k=nodes.length?nodes.reduce((a,x)=>byId[x].r<byId[a].r?x:a):null,ka=k?new Set():null;
+ if(k)for(const x of nodes)if(x!==k&&ancOf(x).includes(k))for(const y of [x,...ancOf(x)])if(y===k||ancOf(y).includes(k)){all.add(y);ka.add(y)}
+ let d='';const add=(a,b)=>{const key=a<b?a+'|'+b:b+'|'+a;if(pairs.has(key)||HID.has(a)||HID.has(b))return;pairs.add(key);d+=seg(a,b)};
+ for(let i=1;i<nodes.length;i++)add(nodes[i-1],nodes[i]);
+ if(ka)for(const x of ka)for(const p of par[x]||[])if(ka.has(p))add(x,p);
+ for(const x of up.length?[id,...up]:[])for(const p of par[x]||[])if(byId[p])add(x,p);
  el.setAttribute('d',d);wrap.classList.toggle('hl-on',all.size>1);
  let n=0;document.querySelectorAll('.p').forEach(b=>{const on=all.has(b.dataset.id);b.classList.toggle('onp',on);if(on&&!HID.has(b.dataset.id))n++});
  // Quantas caixas à vista ficaram realçadas, ao lado do "Ver como".
