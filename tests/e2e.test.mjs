@@ -386,7 +386,7 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     const box = p.locator('#stage .p[data-id=ana]');
     assert.ok(await box.evaluate(b => b.classList.contains('col') && !b.classList.contains('hid')));
     assert.match(await box.innerText(), /Expandir/);
-    await box.click({ force: true });
+    await box.evaluate(b => b.click()); // a caixa pode ainda estar a deslizar para a posição nova
     assert.equal(await p.locator('#stage .p.hid').count(), 0);
     assert.match(await p.locator('#info').innerText(), /Esconder ascendentes/);
   });
