@@ -191,7 +191,7 @@ describe('links partilhados', () => {
     const h = await (await as(null, '/p/' + t)).text();
     assert.ok(h.includes('Nota editada'));
     assert.ok(!h.includes('Nota de fora do ramo'));
-    for (const s of ['@example.test', '_by', 'id="p-adm"', '<!--PRIV-->', ...Object.values(FIXTURE.moradas), ...Object.values(FIXTURE.profissoes)]) {
+    for (const s of ['@example.test', '_by', 'id="p-adm"', 'id="pubx"', '<!--PRIV-->', ...Object.values(FIXTURE.moradas), ...Object.values(FIXTURE.profissoes)]) {
       assert.ok(!h.includes(s), 'fuga: ' + s);
     }
     const tree = injected(h, 'TREE');
