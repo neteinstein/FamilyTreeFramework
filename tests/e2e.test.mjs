@@ -105,6 +105,121 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     await p.selectOption('#egoSel', await p.locator('#egoSel option').first().getAttribute('value'));
   });
 
+  // Esquemas: a escolha no topo da página muda só o desenho; a árvore completa continua a ser a de partida.
+  const eqs = () => p.locator('#esqC .eq').evaluateAll(l => l.map(b => b.dataset.id));
+  const ancs = (id, max = 99) => {
+    const pais = x => (TREE.couples.find(c => c[2].includes(x)) || []).slice(0, 2).filter(Boolean);
+    const out = new Set(); let nivel = [id];
+    for (let g = 0; g < max && nivel.length; g++) { nivel = [...new Set(nivel.flatMap(pais))]; nivel.forEach(x => out.add(x)); }
+    return [...out];
+  };
+  /** Cruzamentos entre linhas verticais e horizontais de ligações diferentes. */
+  const cruzam = () => p.evaluate(() => {
+    const H = [], V = [];
+    document.querySelectorAll('#esqC .el').forEach((e, i) => {
+      let x = 0, y = 0;
+      for (const t of e.getAttribute('d').match(/[MHVh][^MHVh]*/g)) {
+        const n = t.slice(1).trim().split(/\s+/).map(Number);
+        if (t[0] === 'M') [x, y] = n;
+        else if (t[0] === 'V') { V.push([i, x, Math.min(y, n[0]), Math.max(y, n[0])]); y = n[0]; }
+        else { const z = t[0] === 'h' ? x + n[0] : n[0]; H.push([i, y, Math.min(x, z), Math.max(x, z)]); x = z; }
+      }
+    });
+    return H.reduce((s, h) => s + V.filter(v => v[0] !== h[0] && v[1] > h[2] + 1 && v[1] < h[3] - 1 && h[1] > v[2] + 1 && h[1] < v[3] - 1).length, 0);
+  });
+
+  test('esquemas: a lista está no topo, começa na árvore completa e a escolha fica guardada', async () => {
+    assert.equal(await p.locator('header #esq').inputValue(), '');
+    assert.equal(await p.locator('#wrap').isVisible(), true);
+    assert.deepEqual(await p.locator('#esq option').evaluateAll(l => l.map(o => o.value)), ['', 'foco', 'leque', 'corredores', 'ramo']);
+    await p.selectOption('#esq', 'leque');
+    assert.equal(await p.locator('#wrap').isVisible(), false);
+    await p.reload();
+    await p.waitForSelector('#esqC .eq');
+    assert.equal(await p.locator('#esq').inputValue(), 'leque');
+    await p.selectOption('#esq', '');
+    assert.equal(await p.locator('#wrap').isVisible(), true);
+    assert.equal(await p.locator('#esqV').isVisible(), false);
+  });
+
+  test('esquema Foco: 4 gerações, e os antepassados, o cônjuge e os irmãos abrem e fecham sem cruzar linhas', async () => {
+    await p.selectOption('#egoSel', 'ana');
+    await card(p, 'ana');
+    await p.selectOption('#esq', 'foco');
+    let ids = await eqs();
+    for (const id of ancs('ana', 4)) assert.ok(ids.includes(id), id + ' à vista');
+    assert.ok(ids.includes('rui'), 'o cônjuge ao lado');
+    assert.equal(await cruzam(), 0);
+    const pai = ancs('rui', 1)[0];
+    assert.ok(!ids.includes(pai), 'os pais do cônjuge começam fechados');
+    await p.locator('#esqC [data-abre="rui"]').click();
+    assert.ok((await eqs()).includes(pai));
+    for (const b of await p.locator('#esqC [data-irm]').evaluateAll(l => l.map(x => x.dataset.irm))) await p.locator(`#esqC [data-irm="${b}"]`).first().evaluate(x => x.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    assert.equal(await cruzam(), 0, 'com o cônjuge e os irmãos abertos');
+    await p.locator('#esqC [data-fecha="rui"]').click();
+    assert.ok(!(await eqs()).includes(pai));
+    await p.selectOption('#esq', '');
+  });
+
+  test('esquema Leque: os antepassados em anéis, e carregar num abre a ficha', async () => {
+    await p.selectOption('#esq', 'leque');
+    const ids = await eqs();
+    for (const id of ancs('ana', 8)) assert.ok(ids.includes(id), id);
+    const avo = ancs('ana', 2).at(-1);
+    await p.locator(`#esqC .eq[data-id="${avo}"]`).first().click();
+    assert.equal(await p.locator('#esqC .eq.sel').first().getAttribute('data-id'), avo);
+    assert.ok((await p.locator('#info h2').innerText()).length > 0);
+    await p.selectOption('#esq', '');
+  });
+
+  test('esquema Corredores: todos os antepassados, cada um desenhado uma vez, sem linhas cruzadas', async () => {
+    await p.selectOption('#esq', 'corredores');
+    const um = await p.locator('#esqC .eq.cx:not(.dup)').evaluateAll(l => l.map(b => b.dataset.id));
+    assert.equal(new Set(um).size, um.length, 'ninguém repetido fora dos atalhos');
+    for (const id of ancs('ana')) assert.ok(um.includes(id), id);
+    assert.equal(await cruzam(), 0);
+    await p.selectOption('#esq', '');
+  });
+
+  test('esquema Um ramo: escolher o ramo, recuar com +N e voltar pelo caminho', async () => {
+    // Num ecrã estreito são três gerações de cada vez.
+    const vp = p.viewportSize();
+    await p.setViewportSize({ width: 600, height: 900 });
+    // O Tomás, porque a Ana só tem pais e avós no exemplo.
+    await p.selectOption('#egoSel', 'tom');
+    await p.selectOption('#esq', 'ramo');
+    await p.locator('#esqTop .ech', { hasText: 'Todos' }).click();
+    assert.equal((await eqs())[0], 'tom');
+    const mais = p.locator('#esqC [data-rec]').first(), id = await mais.getAttribute('data-rec');
+    await mais.click();
+    assert.equal((await eqs())[0], id);
+    await p.locator('#esqTop [data-vol="0"]').click();
+    assert.equal((await eqs())[0], 'tom');
+    await p.selectOption('#esq', '');
+    await p.setViewportSize(vp);
+    await p.selectOption('#egoSel', 'ana');
+  });
+
+  test('esquemas: quem não cabe no desenho tem aviso, e imprimir usa sempre a árvore completa', async () => {
+    await p.selectOption('#esq', 'leque');
+    const fora = 'rui';
+    await p.fill('#q', TREE.people.find(x => x.id === fora).n);
+    await p.locator(`#res [data-id="${fora}"]`).click();
+    assert.equal(await p.locator('#esqMsg').isVisible(), true);
+    await p.evaluate(() => { window.__p0 = window.print; window.print = () => { window.__vis = [getComputedStyle(document.getElementById('wrap')).display, document.getElementById('esqV').hidden]; }; });
+    await p.click('#t-ex');
+    await p.click('#prt');
+    await p.waitForFunction(() => window.__vis);
+    assert.deepEqual(await p.evaluate(() => window.__vis), ['block', true]);
+    await p.evaluate(() => { dispatchEvent(new Event('afterprint')); window.print = window.__p0; });
+    assert.equal(await p.locator('#esq').inputValue(), 'leque', 'depois de imprimir volta o esquema');
+    await p.click('#t-arvore');
+    await p.locator('#esqMsg [data-escl]').click();
+    assert.equal(await p.locator('#esq').inputValue(), '');
+    assert.equal(await p.locator('#wrap').isVisible(), true);
+    await p.selectOption('#egoSel', 'ana');
+  });
+
   test('realçar ligação: mostra quantas caixas ficaram realçadas ao lado do "Ver como"', async () => {
     const velho = TREE.people.reduce((a, b) => (b.r < a.r ? b : a));
     await card(p, velho.id);
@@ -271,7 +386,7 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     const box = p.locator('#stage .p[data-id=ana]');
     assert.ok(await box.evaluate(b => b.classList.contains('col') && !b.classList.contains('hid')));
     assert.match(await box.innerText(), /Expandir/);
-    await box.click({ force: true });
+    await box.evaluate(b => b.click()); // a caixa pode ainda estar a deslizar para a posição nova
     assert.equal(await p.locator('#stage .p.hid').count(), 0);
     assert.match(await p.locator('#info').innerText(), /Esconder ascendentes/);
   });
