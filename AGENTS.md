@@ -21,6 +21,34 @@ dados dela (ver "Começar uma árvore nova" no README).
 - Vê em que modo o site está publicado (README, "Publicar"): no **modo aberto**
   (GitHub Pages) tudo o que está em `tree.json` é público.
 
+## Regras para cada pessoa acrescentada
+
+Valem para todas as pessoas novas e para cada facto novo de uma pessoa que já está na árvore.
+
+1. **Prova ou confirmação.** Cada informação tem de ter uma evidência com link em `src`
+   (registo, índice, imagem, notícia, necrologia…). Se não houver link, pergunta a quem te
+   pediu se confirma a informação antes de a pôr na árvore. Quando confirmar, escreve na
+   `note` "(informação da família, ainda sem registo)" e em `look` onde procurar a prova.
+   Nunca acrescentes nada que não tenha nem link nem confirmação.
+2. **Pesquisa para a biografia.** Depois de acrescentar a pessoa, pesquisa o que houver
+   sobre ela: notícias, obituários e necrologias, testamentos, trabalhos e publicações,
+   currículos, leis e despachos (Diário da República / Diário do Governo), processos,
+   fichas militares ou qualquer outro documento ligado a ela.
+   - Guarda cada documento em `src`, com a descrição a começar pelo tipo ("Notícia:",
+     "Necrologia…", "Testamento…", "Currículo…", "Lei…").
+   - Escreve ou revê a `bio` com o que encontraste, seguindo as regras da `bio` abaixo.
+   - Regista a pesquisa em `look` com a data, tenha ou não dado resultado.
+   - Respeita as regras das pessoas vivas (redes sociais só para nascidos a partir de
+     1950, nada de `privado.json`, menores de fora).
+3. **Árvore bem construída e com bom aspeto.** Confirma que a pessoa fica na geração
+   certa (`r`), ligada aos pais e ao cônjuge, na ordem certa dentro da linha (`x`), com
+   `rel` preenchido, e que os testes passam. Abre a página (`npm run dev`) e vê que o
+   ramo não ficou com caixas sobrepostas, linhas cruzadas ou buracos.
+4. **Curiosidades.** Sempre que encontrares alguma coisa relevante ou invulgar (ver a
+   lista em "O que acrescentar"), põe-na em `tip` a começar por "Curiosidade:", para
+   aparecer na tab "Curiosidades", e preenche os campos que a tab também usa (`alc`,
+   `emi`, `mil`, `disp`).
+
 ## Informação dada pela família
 
 Muita informação chega de viva voz ("a avó chamava-se Rosa", "morreu a 9 de
