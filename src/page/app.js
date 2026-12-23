@@ -530,8 +530,13 @@ function hl(id){const el=document.getElementById('hl');if(!el)return;
  const r=hlT.checked&&id!==ego?route(ego,id):null,nodes=(r||[]).filter(x=>byId[x]);
  // Também os ascendentes diretos (pais, avós, …) de quem está selecionado.
  const up=hlT.checked&&byId[id]?ancOf(id):[],all=new Set(nodes);if(up.length)[id,...up].forEach(x=>all.add(x));
- let d='';for(let i=1;i<nodes.length;i++)if(!HID.has(nodes[i-1])&&!HID.has(nodes[i]))d+=seg(nodes[i-1],nodes[i]);
- for(const x of up.length?[id,...up]:[])for(const p of par[x]||[])if(byId[p]&&!HID.has(x)&&!HID.has(p))d+=seg(x,p);
+ // Se o antepassado onde a ligação sobe se liga por mais de um caminho (ramos que se unem), realçam-se todos os caminhos.
+ const pairs=new Set(),k=nodes.length?nodes.reduce((a,x)=>byId[x].r<byId[a].r?x:a):null,ka=k?new Set():null;
+ if(k)for(const x of nodes)if(x!==k&&ancOf(x).includes(k))for(const y of [x,...ancOf(x)])if(y===k||ancOf(y).includes(k)){all.add(y);ka.add(y)}
+ let d='';const add=(a,b)=>{const key=a<b?a+'|'+b:b+'|'+a;if(pairs.has(key)||HID.has(a)||HID.has(b))return;pairs.add(key);d+=seg(a,b)};
+ for(let i=1;i<nodes.length;i++)add(nodes[i-1],nodes[i]);
+ if(ka)for(const x of ka)for(const p of par[x]||[])if(ka.has(p))add(x,p);
+ for(const x of up.length?[id,...up]:[])for(const p of par[x]||[])if(byId[p])add(x,p);
  el.setAttribute('d',d);wrap.classList.toggle('hl-on',all.size>1);
  let n=0;document.querySelectorAll('.p').forEach(b=>{const on=all.has(b.dataset.id);b.classList.toggle('onp',on);if(on)n++});
  // Quantas caixas ficaram realçadas, ao lado do "Ver como".
