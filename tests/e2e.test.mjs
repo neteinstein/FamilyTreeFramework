@@ -417,6 +417,16 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     assert.match(await p.locator('#info').innerText(), new RegExp(x.n.split(' ')[0]));
   });
 
+  test('a ficha mostra a mini biografia, com as ligações a outras pessoas', async () => {
+    const x = TREE.people.find(q => q.bio && /\[\[/.test(q.bio)) || TREE.people.find(q => q.bio);
+    assert.ok(x, 'há pelo menos uma pessoa com bio');
+    const t = await card(p, x.id);
+    assert.match(t, /Biografia/);
+    const limpo = x.bio.replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, '$1');
+    assert.equal((await p.locator('#info .bio').innerText()).replace(/\s+/g, ' ').trim(), limpo.replace(/\s+/g, ' '));
+    if (/\[\[/.test(x.bio)) assert.ok((await p.locator('#info .bio [data-go], #info .bio button, #info .bio a').count()) > 0, 'os nomes ligados são clicáveis');
+  });
+
   test('tab Mapas: mapa de Portugal com zonas e mapas das zonas com mais de 5 pessoas', async () => {
     await p.click('#t-map');
     const pins = await p.locator('#maps .map:first-of-type .pin').count();
@@ -437,6 +447,26 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     assert.ok(line > 0 && line < all, `linha direta (${line}) menor que todas (${all})`);
     await p.selectOption('#mapw', '');
     assert.equal(await n(), all);
+    await p.click('#t-arvore');
+  });
+
+  test('tab Mapas: escolher onde nasceram, onde viveram, onde morreram ou todos os lugares', async () => {
+    await p.click('#t-map');
+    await p.selectOption('#mapw', '');
+    const n = async () => p.evaluate(() => [...document.querySelectorAll('#maps .map:first-of-type g.pin text')].reduce((a, t) => a + Number(t.textContent), 0));
+    assert.equal(await p.inputValue('#mapt'), 'n', 'abre em "onde nasceram"');
+    const c = {};
+    for (const [v, re] of [['n', /lugar de nascimento/], ['v', /lugar onde viveram/], ['m', /lugar de óbito/], ['t', /algum lugar/]]) {
+      await p.selectOption('#mapt', v);
+      c[v] = await n();
+      assert.ok(c[v] > 0, `${v}: há pessoas no mapa`);
+      assert.match(await p.locator('#map-sum').innerText(), re);
+    }
+    assert.ok(c.t >= Math.max(c.n, c.v, c.m), `todos os lugares (${c.t}) tem pelo menos tantas pessoas como cada um (${c.n}, ${c.v}, ${c.m})`);
+    assert.ok((await p.locator('#maps .map-k').count()) > 0, 'em "todos os lugares", cada nome diz se a pessoa nasceu, viveu ou morreu ali');
+    await p.selectOption('#mapt', 'n');
+    assert.equal(await p.locator('#maps .map-k').count(), 0);
+    assert.equal(await n(), c.n);
     await p.click('#t-arvore');
   });
 

@@ -189,7 +189,7 @@ separador **Acessos**, onde dá ou tira permissões e vê os links partilhados.
 |---|---|
 | `src/data/tree.json` | Os dados da árvore: `config`, `people`, `couples`, `sibl`, `cas`, `casn` e `jump`. **É aqui que se acrescentam pessoas.** Vai para o browser. |
 | `src/data/privado.json` | Só no modo fechado: emails (`pessoas`, `comAcesso`, `admin`), `moradas` e `profissoes`. Fica no Worker: chega à página apenas o que as permissões de cada pessoa deixam. |
-| `src/data/lugares.json`, `mapas.json` | Tab "Mapas": coordenadas e concelho de cada lugar de nascimento (`pl`), e os contornos de Portugal e dos concelhos. Gerados por `node scripts/mapas.mjs` (OpenStreetMap e Natural Earth), que só procura os lugares novos. |
+| `src/data/lugares.json`, `mapas.json` | Tab "Mapas": coordenadas e concelho de cada lugar de nascimento (`pl`), de residência (`res`) e de óbito (`dl`), e os contornos de Portugal e dos concelhos. Gerados por `node scripts/mapas.mjs` (OpenStreetMap e Natural Earth), que só procura os lugares novos. |
 | `src/page/` | A página (`index.html`, `style.css`, `app.js`). `scripts/build-page.mjs` junta-os em `dist/page.html` e `dist/preview.html`. |
 | `src/worker/` | O Worker do modo fechado, em TypeScript, com [Hono](https://hono.dev): rotas, login do Cloudflare Access, permissões, KV. |
 | `tests/` | Testes com `node:test` e Playwright: dados, Worker e browser. |
@@ -226,6 +226,7 @@ preencher.
 | `sib` | Irmãos (texto). |
 | `ofil` | Filhos que não estão na árvore como caixas. |
 | `note`, `tip` | Notas (apelidos e outras). |
+| `bio` | Mini biografia: um parágrafo (até 900 caracteres) que conta a vida da pessoa só com o que a ficha prova. Aparece na ficha em "Biografia", no PDF e no GEDCOM. De pessoas vivas diz só o que é público e neutro (nunca profissão, morada ou saúde). |
 | `look` | Lista de pistas para continuar a pesquisa ("Onde procurar"). |
 | `src` | Fontes: lista de pares `[texto, link https]`. Os links que não são registos (tudo menos FamilySearch, arquivos distritais, tombo.pt, AUC, Geneall, Geni, MyHeritage e Ancestry) aparecem também na tab "Publicações", agrupados pelo início do texto: "Notícia"/"Fotogaleria"/"Entrevista", "Tese", "Necrologia", "Currículo"/"Ficha"/"Perfil"/"Autor"/"Página"; o resto fica em "Outros links". |
 | `disp` | Casamentos com dispensa matrimonial (parentesco ou afinidade) que envolvem a pessoa ou os pais: lista de pares `[texto, link https]`, com o texto a começar pelo ano ("1847: …"). Aparecem na ficha em "Casamentos com dispensa" e juntos nas Curiosidades. |
@@ -271,6 +272,8 @@ npm run typecheck   # TypeScript
 npm run dev         # modo fechado em http://localhost:8787 (wrangler dev)
 npm run build       # dist/preview.html, para abrir no browser
 npm run build:pages # dist/site/, para o modo aberto
+npm run biografias  # docs/biografias.md e docs/lacunas.md
+npm run prioridades # docs/prioridades.md: quem pesquisar primeiro na internet
 ```
 
 ## Licença

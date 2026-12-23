@@ -1,4 +1,5 @@
-// Gera os dados da tab "Mapas" a partir dos lugares de nascimento (`pl`) da árvore:
+// Gera os dados da tab "Mapas" a partir dos lugares da árvore: nascimento (`pl`), onde viveram
+// (`res`, que pode ter vários: "A; depois B") e óbito (`dl`):
 //   src/data/lugares.json  lugar → { lat, lon, concelho } (e `aprox` se só se achou parte do nome)
 //   src/data/mapas.json    contorno de Portugal continental e de cada concelho usado ([lon, lat])
 // Só procura o que falta: os lugares que já estão em lugares.json não mudam (podem
@@ -103,10 +104,15 @@ const mapas = readJson('mapas.json', { _fonte: '', portugal: null, concelhos: {}
 mapas._fonte = 'Contornos: Portugal de Natural Earth (world-atlas); concelhos de OpenStreetMap (Nominatim), © contribuidores do OpenStreetMap, ODbL. Gerado por scripts/mapas.mjs.';
 if (!mapas.portugal) mapas.portugal = await portugal();
 
-const usados = [...new Set(tree.people.map(p => p.pl).filter(Boolean))].sort();
+// Um campo pode ter mais de um lugar ("A; depois B"). A página parte-os da mesma maneira (mapPl no app.js).
+const partes = s => String(s || '').split(';').map(x => x.replace(/^\s*depois\s+/, '').trim()).filter(Boolean);
+const usados = [...new Set(tree.people.flatMap(p => [...partes(p.pl), ...partes(p.res), ...partes(p.dl)]))].sort();
+// Só Portugal continental: o mapa não chega às ilhas nem ao estrangeiro, e sem isto a busca acabava num lugar errado do continente.
+const FORA = /(^|, )(Açores|Madeira|Brasil|França|Espanha|Angola|Moçambique|Estados Unidos|América)$/;
 for (const pl of usados) {
   if (lugares[pl]) continue;
-  const parts = pl.split(',').map(s => s.trim()).filter(Boolean);
+  if (FORA.test(pl)) { console.warn('Fora do mapa (ilhas ou estrangeiro): ' + pl); continue; }
+  const parts = pl.replace(/\s*\([^)]*\)\s*$/, '').split(',').map(s => s.trim()).filter(Boolean);
   let hit = null, used = 0;
   for (let k = 0; k < parts.length && !hit; k++) {
     const res = await nominatim('search', { q: parts.slice(k).join(', ') + ', Portugal', limit: 1, addressdetails: 1, countrycodes: 'pt' });
@@ -125,6 +131,8 @@ for (const pl of usados) {
 }
 // Concelhos usados que ainda não têm contorno (por exemplo, corrigidos à mão).
 for (const c of new Set(Object.values(lugares).map(l => l.concelho))) await concelhoShape(c, mapas);
+// Lugares que já ninguém usa em `pl`, `res` ou `dl` (por exemplo, depois de corrigir a grafia) saem.
+for (const k of Object.keys(lugares)) if (!usados.includes(k)) { console.log('Já não é usado: ' + k); delete lugares[k]; }
 // Só ficam os contornos dos concelhos usados.
 const vivos = new Set(Object.values(lugares).map(l => l.concelho));
 for (const c of Object.keys(mapas.concelhos)) if (!vivos.has(c)) delete mapas.concelhos[c];
