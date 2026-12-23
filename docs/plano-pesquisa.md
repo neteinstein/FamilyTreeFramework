@@ -59,7 +59,10 @@ bisavós.
 Objetivo: que cada ficha conte uma pequena história (nascimento, terra, pais, casamento,
 onde viveu, ofício, morte e pelo menos uma curiosidade), e não só ligações.
 `npm run biografias` gera `docs/biografias.md` (o rascunho de cada biografia) e
-`docs/lacunas.md` (o que falta e onde procurar). Depois dos índices e dos livros
+`docs/lacunas.md` (o que falta e onde procurar). `npm run prioridades` gera
+`docs/prioridades.md`: quem pesquisar primeiro na internet, pela probabilidade de se achar
+informação nova (ver "Como se calcula" no próprio documento); regista em `look` as pesquisas
+feitas, com ou sem resultado, com a data, para o motor as contar. Depois dos índices e dos livros
 paroquiais, estas são as fontes que mais acrescentam à história de cada pessoa:
 
 1. **Ler os assentos por inteiro na imagem**, sobretudo os óbitos: ofício, testemunhas,

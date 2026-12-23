@@ -45,6 +45,8 @@
       "b": "1928-03-14",
       "d": "2004-11-02",
       "pl": "Guimarães",
+      "res": "Guimarães",
+      "dl": "Guimarães",
       "ofi": [
         "tecelão (1942–1974)",
         "encarregado fabril (1975)"
@@ -56,7 +58,8 @@
           "Exemplo: assento de nascimento (fictício)",
           "https://example.com/registo-ficticio"
         ]
-      ]
+      ],
+      "bio": "Manuel nasceu em Guimarães a 14 de março de 1928. Casou com a [[gra|Maria da Graça]] a 12 de junho de 1954 e tiveram dois filhos, a [[bea|Beatriz]] e o [[car|Carlos]]. Foi tecelão e depois encarregado numa fábrica de têxteis, onde trabalhou toda a vida; na terra era o Ti Manel. Morreu a 2 de novembro de 2004, com 76 anos. (Pessoa fictícia, só para exemplo.)"
     },
     {
       "id": "gra",
@@ -70,8 +73,11 @@
       "b": "1931-07-22",
       "d": "2015-01-09",
       "pl": "Barcelos",
+      "res": "Guimarães",
+      "dl": "Guimarães",
       "ob": "Morreu em casa, em Guimarães, com 83 anos.",
-      "note": "Mãe do Carlos e da Beatriz. Fazia louça de Barcelos com a mãe quando era nova."
+      "note": "Mãe do Carlos e da Beatriz. Fazia louça de Barcelos com a mãe quando era nova.",
+      "bio": "Maria da Graça nasceu em Barcelos a 22 de julho de 1931 e, em nova, fazia louça de Barcelos com a mãe. Casou com o [[man|Manuel]] a 12 de junho de 1954 e viveu em Guimarães, onde criou a [[bea|Beatriz]] e o [[car|Carlos]]. Morreu em casa a 9 de janeiro de 2015, com 83 anos. (Pessoa fictícia, só para exemplo.)"
     },
     {
       "id": "tia",
@@ -85,6 +91,8 @@
       "b": "1930-02-05",
       "d": "2009-06-30",
       "pl": "Braga",
+      "res": "Braga",
+      "dl": "Braga",
       "ofi": [
         "carpinteiro (1955)"
       ],
@@ -102,6 +110,8 @@
       "b": "1934-10-11",
       "d": "2020-04-17",
       "pl": "Vila Verde",
+      "res": "Braga",
+      "dl": "Braga",
       "sib": "1 irmã, a Rosa, mãe do Tiago e da Inês Cardoso.",
       "note": "Mãe da [[sil|Sílvia]]. Bordadeira, conhecida na terra pelos lenços de namorados.",
       "look": [
@@ -120,6 +130,8 @@
       "b": "1929-05-03",
       "d": "2001-08-21",
       "pl": "Évora",
+      "res": "Évora",
+      "dl": "Évora",
       "ofi": [
         "ferroviário (1960)"
       ]
@@ -135,7 +147,9 @@
       "g": "f",
       "b": "1932-12-08",
       "d": "2018-03-12",
-      "pl": "Estremoz"
+      "pl": "Estremoz",
+      "res": "Évora",
+      "dl": "Évora"
     },
     {
       "id": "ama",
@@ -149,10 +163,13 @@
       "b": "1927-09-19",
       "d": "1999-02-14",
       "pl": "Lisboa",
+      "res": "Lisboa",
+      "dl": "Lisboa",
       "ofi": [
         "tipógrafo (1952)"
       ],
-      "tip": "Curiosidade: emigrou para França em 1963 e voltou em 1970."
+      "tip": "Curiosidade: emigrou para França em 1963 e voltou em 1970.",
+      "bio": "Amadeu nasceu em Lisboa a 19 de setembro de 1927 e era tipógrafo em 1952. Emigrou para França em 1963 e voltou em 1970. Casou com a [[ade|Adelaide]] e tiveram quatro filhos: a [[ine|Inês]], o [[rob|Roberto]], a [[cla|Clara]] e o [[nuno|Nuno]]. Morreu a 14 de fevereiro de 1999, com 71 anos. (Pessoa fictícia, só para exemplo.)"
     },
     {
       "id": "ade",
@@ -165,7 +182,9 @@
       "g": "f",
       "b": "1933-04-27",
       "d": "2011-10-05",
-      "pl": "Sintra"
+      "pl": "Sintra",
+      "res": "Lisboa; depois Sintra",
+      "dl": "Sintra"
     },
     {
       "id": "rog",
@@ -349,7 +368,8 @@
           "Notícia: \"Ana Pacheco Magalhães ganha concurso de fotografia\" — Jornal de Exemplo, 2015 (fictícia, só para exemplo)",
           "https://example.org/noticia-ana"
         ]
-      ]
+      ],
+      "bio": "Ana nasceu em Braga a 17 de maio de 1988, filha do [[car|Carlos]] e da [[sil|Sílvia]]. Casou com o [[rui|Rui]] a 13 de setembro de 2014, em Évora, e têm dois filhos, o [[tom|Tomás]] e a [[sof|Sofia]]. Em 2015 ganhou um concurso de fotografia, segundo o Jornal de Exemplo. (Pessoa fictícia, só para exemplo.)"
     },
     {
       "id": "rui",
@@ -465,7 +485,8 @@
       "sh": "Tomás Rocha",
       "g": "m",
       "b": "2016-04-09",
-      "pl": "Évora"
+      "pl": "Évora",
+      "bio": "Tomás nasceu em 2016 e é filho da [[ana|Ana]] e do [[rui|Rui]]."
     },
     {
       "id": "sof",

@@ -1,4 +1,5 @@
-// Gera os dados da tab "Mapas" a partir dos lugares de nascimento (`pl`) da árvore:
+// Gera os dados da tab "Mapas" a partir dos lugares da árvore: nascimento (`pl`), onde viveram
+// (`res`, que pode ter vários: "A; depois B") e óbito (`dl`):
 //   src/data/lugares.json  lugar → { lat, lon, concelho } (e `aprox` se só se achou parte do nome)
 //   src/data/lugares.json  fora de Portugal leva também `pais` (por exemplo "Brasil")
 //   src/data/mapas.json    contorno de Portugal continental, dos Açores e da Madeira (`ilhas`), dos outros
@@ -138,7 +139,9 @@ mapas._fonte = 'Contornos: Portugal, ilhas e outros países de Natural Earth (wo
 if (!mapas.portugal) mapas.portugal = await portugal();
 if (!mapas.ilhas) mapas.ilhas = await ilhas();
 
-const usados = [...new Set(tree.people.map(p => p.pl).filter(Boolean))].sort();
+// Um campo pode ter mais de um lugar ("A; depois B"). A página parte-os da mesma maneira (mapPl no app.js).
+const partes = s => String(s || '').split(';').map(x => x.replace(/^\s*depois\s+/, '').trim()).filter(Boolean);
+const usados = [...new Set(tree.people.flatMap(p => [...partes(p.pl), ...partes(p.res), ...partes(p.dl)]))].sort();
 for (const pl of usados) {
   if (lugares[pl]) continue;
   // "(por confirmar)" e outras notas entre parênteses não entram na pesquisa.
@@ -182,6 +185,8 @@ for (const pl of usados) {
 }
 // Concelhos usados que ainda não têm contorno (por exemplo, corrigidos à mão).
 for (const c of new Set(Object.values(lugares).filter(l => !l.pais).map(l => l.concelho))) await concelhoShape(c, mapas);
+// Lugares que já ninguém usa em `pl`, `res` ou `dl` (por exemplo, depois de corrigir a grafia) saem.
+for (const k of Object.keys(lugares)) if (!usados.includes(k)) { console.log('Já não é usado: ' + k); delete lugares[k]; }
 // Só ficam os contornos dos concelhos e dos países usados.
 const vivos = new Set(Object.values(lugares).map(l => l.concelho));
 for (const c of Object.keys(mapas.concelhos)) if (!vivos.has(c)) delete mapas.concelhos[c];

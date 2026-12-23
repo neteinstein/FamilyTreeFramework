@@ -40,6 +40,13 @@ test('as lacunas dependem da época e do distrito', () => {
   assert.ok(rui.fontes.some(f => /batismo paroquial/.test(f)));
 });
 
+test('o documento usa a biografia da ficha (bio) e marca os rascunhos', () => {
+  const t2 = { ...tree, people: tree.people.map(p => (p.id === 'ma' ? { ...p, bio: 'Maria era filha de gente da terra e casou com o [[jo|João]].' } : p)) };
+  const doc = docBiografias(t2);
+  assert.match(doc, /\(`ma`\)\n\nMaria era filha de gente da terra e casou com o João\.\n/);
+  assert.match(doc, /\(`jo`\)\n\n.*_\(rascunho\)_\n/);
+});
+
 test('os documentos geram-se para a árvore toda sem nomes por resolver', () => {
   const b = docBiografias(TREE), l = docLacunas(TREE);
   for (const p of TREE.people) assert.ok(b.includes(`(\`${p.id}\`)`), `falta ${p.id} nas biografias`);

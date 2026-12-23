@@ -290,6 +290,7 @@ function card(id,tl){
  if(p.emi)h+='<dt>Emigração</dt><dd>'+p.emi.map(x=>linkify(x,id)).join('<br>')+'</dd>';
  if(p.mil)h+='<dt>Serviço militar</dt><dd>'+p.mil.map(x=>linkify(x,id)).join('<br>')+'</dd>';
  h+='</dl></div><div>';
+ if(p.bio)h+='<h3>Biografia</h3><p class="bio">'+linkify(p.bio,id)+'</p>';
  {const so=surOrig(id).filter(o=>!o.solo||o.pk);
   if(p.note||so.length){h+='<h3>Apelidos</h3>'+(p.note?'<p>'+linkify(p.note,id)+'</p>':'');
    if(so.length)h+='<ul class="sorig">'+so.map(o=>{const O=byId[o.o],f=O.g==='f';
@@ -329,39 +330,50 @@ function show(id){
 }
 stage.addEventListener('click',e=>{const b=e.target.closest('.p');if(!b)return;if(b.classList.contains('col')){COL.delete(b.dataset.id);UP.delete(b.dataset.id);AUTO.delete(b.dataset.id);applyCol();center(b.dataset.id,false,true)}show(b.dataset.id)});
 info.addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(b){setEgo(b.dataset.mk,false,true);const m=info.querySelector('.central');if(m){m.tabIndex=-1;m.focus({preventScroll:true})}}});
-// --- Mapas: onde nasceram (dados de src/data/lugares.json e mapas.json, juntos no build)
+// --- Mapas: onde nasceram, viveram ou morreram (dados de src/data/lugares.json e mapas.json, juntos no build)
 const MAPAS=/*@MAPAS*/null;
+// O que se vê: nascimento (pl), onde viveram (res, que pode ter "; depois …"), óbito (dl) ou todos os lugares.
+const MAPT={n:{k:['pl'],o:'onde nasceram',f:'lugar de nascimento'},v:{k:['res'],o:'onde viveram',f:'lugar onde viveram'},m:{k:['dl'],o:'onde morreram',f:'lugar de óbito'},t:{k:['pl','res','dl'],o:'todos os lugares',f:'algum lugar (nascimento, residência ou óbito)'}},MAPK={pl:'n.',res:'v.',dl:'†'};
+const mapPl=(p,k)=>String(p[k]||'').split(';').map(x=>x.replace(/^\s*depois\s+/,'').trim()).filter(Boolean);
+var MAPV='n';
 var MAPF=null;
 function mapsRender(){const el=document.getElementById('maps');if(!el)return;
  if(!MAPAS){el.innerHTML='<p>Sem dados de mapas.</p>';return}
  if(!el.dataset.init){el.dataset.init=1;const f=document.getElementById('mapsf'),opts=people.filter(p=>p.n).sort((a,b)=>a.n.localeCompare(b.n,'pt'));
-  if(f){f.innerHTML='<label>Mostrar <select id="mapw"><option value="">todas as pessoas</option><option value="l">só ascendentes e descendentes diretos de…</option></select></label><label id="mapl" hidden>Pessoa <select id="mapp">'+opts.map(p=>'<option value="'+p.id+'">'+esc(p.n)+'</option>').join('')+'</select></label>';
+  if(f){f.innerHTML='<label>Ver <select id="mapt">'+Object.entries(MAPT).map(([k,v])=>'<option value="'+k+'">'+v.o+'</option>').join('')+'</select></label><label>Mostrar <select id="mapw"><option value="">todas as pessoas</option><option value="l">só ascendentes e descendentes diretos de…</option></select></label><label id="mapl" hidden>Pessoa <select id="mapp">'+opts.map(p=>'<option value="'+p.id+'">'+esc(p.n)+'</option>').join('')+'</select></label>';
    const w=document.getElementById('mapw'),pp=document.getElementById('mapp'),upd=()=>{document.getElementById('mapl').hidden=!w.value;MAPF=w.value?pp.value:null;mapsRender()};
-   w.addEventListener('change',()=>{if(w.value)pp.value=byId[selId]&&byId[selId].n?selId:ego;upd()});pp.addEventListener('change',upd)}
+   w.addEventListener('change',()=>{if(w.value)pp.value=byId[selId]&&byId[selId].n?selId:ego;upd()});pp.addEventListener('change',upd);
+   document.getElementById('mapt').addEventListener('change',e=>{MAPV=MAPT[e.target.value]?e.target.value:'n';mapsRender()})}
   const goZone=i=>{const t=document.getElementById('map-z'+i);if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
   el.addEventListener('click',e=>{const b=e.target.closest('[data-zone]');if(b)goZone(b.dataset.zone)});
   el.addEventListener('keydown',e=>{const b=e.target.closest('g[data-zone]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();goZone(b.dataset.zone)}})}
  const line=MAPF&&byId[MAPF]?new Set([MAPF,...ancOf(MAPF),...descOf(MAPF)]):null,base=people.filter(p=>p.n&&(!line||line.has(p.id)));
  const L=MAPAS.lugares,CC=MAPAS.concelhos,KM=111.2,dist=(a,b)=>Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180),a.lat-b.lat)*KM;
- const withPl=base.filter(p=>p.pl),onMap=withPl.filter(p=>L[p.pl]),off=withPl.filter(p=>!L[p.pl]);
- // Lugares (juntando os que caem no mesmo ponto) e concelhos com as pessoas de cada um.
+ // Os lugares de cada pessoa, do tipo escolhido: uma pessoa pode estar em mais de um (nasceu num, viveu noutro).
+ const T=MAPT[MAPV],prs=base.map(p=>({p,pls:T.k.flatMap(k=>mapPl(p,k).map(pl=>({pl,k})))})).filter(x=>x.pls.length);
+ const onMap=prs.filter(x=>x.pls.some(y=>L[y.pl])),off=[...new Set(prs.flatMap(x=>x.pls.filter(y=>!L[y.pl]).map(y=>y.pl)))];
+ const uniq=a=>[...new Set(a)],avg=(a,f)=>a.reduce((t,o)=>t+f(o)*o.ps.length,0)/a.reduce((t,o)=>t+o.ps.length,0);
+ // Lugares (juntando os que caem no mesmo ponto) e concelhos com as pessoas de cada um; `ks` diz o que liga cada pessoa ao lugar.
  // Região: '' no continente; Açores, Madeira ou o país (`pais` em lugares.json) fora dele.
  const rgOf=l=>l.pais||(l.lon<-20?'Açores':l.lat<34?'Madeira':'');
- const spots={};onMap.forEach(p=>{const l=L[p.pl],k=l.lat+','+l.lon;const s=spots[k]=spots[k]||{lat:l.lat,lon:l.lon,c:l.concelho,rg:rgOf(l),names:new Set(),ps:[]};s.names.add(p.pl.split(',')[0].trim());s.ps.push(p)});
- const con={};Object.values(spots).forEach(s=>{const c=con[s.c]=con[s.c]||{name:s.c,rg:s.rg,spots:[],ps:[]};c.spots.push(s);c.ps.push(...s.ps)});
- Object.values(con).forEach(c=>{c.lat=c.spots.reduce((a,s)=>a+s.lat*s.ps.length,0)/c.ps.length;c.lon=c.spots.reduce((a,s)=>a+s.lon*s.ps.length,0)/c.ps.length});
+ const spots={};prs.forEach(({p,pls})=>pls.forEach(({pl,k})=>{const l=L[pl];if(!l)return;const key=l.lat+','+l.lon,s=spots[key]=spots[key]||{lat:l.lat,lon:l.lon,c:l.concelho,rg:rgOf(l),names:new Set(),ps:[],ks:new Map()};s.names.add(pl.split(',')[0].replace(/\s*\(.*$/,'').trim());if(!s.ks.has(p.id)){s.ks.set(p.id,new Set());s.ps.push(p)}s.ks.get(p.id).add(k)}));
+ const con={};Object.values(spots).forEach(s=>{const c=con[s.c]=con[s.c]||{name:s.c,rg:s.rg,spots:[]};c.spots.push(s)});
+ Object.values(con).forEach(c=>{c.ps=uniq(c.spots.flatMap(s=>s.ps));c.lat=avg(c.spots,s=>s.lat);c.lon=avg(c.spots,s=>s.lon)});
  // Zonas: concelhos a menos de 35 km uns dos outros.
  const zs=[];Object.values(con).sort((a,b)=>b.ps.length-a.ps.length).forEach(c=>{const z=zs.find(z=>z.rg===c.rg&&z.cs.some(d=>dist(c,d)<35));if(z)z.cs.push(c);else zs.push({rg:c.rg,cs:[c]})});
- zs.forEach((z,i)=>{z.i=i;z.ps=z.cs.flatMap(c=>c.ps);z.lat=z.cs.reduce((a,c)=>a+c.lat*c.ps.length,0)/z.ps.length;z.lon=z.cs.reduce((a,c)=>a+c.lon*c.ps.length,0)/z.ps.length;z.name=z.cs[0].name;z.full=z.cs.length>1?z.cs.slice(0,-1).map(c=>c.name).join(', ')+' e '+z.cs.at(-1).name:z.name});
+ zs.forEach((z,i)=>{z.i=i;z.ps=uniq(z.cs.flatMap(c=>c.ps));z.lat=avg(z.cs,c=>c.lat);z.lon=avg(z.cs,c=>c.lon);z.name=z.cs[0].name;z.full=z.cs.length>1?z.cs.slice(0,-1).map(c=>c.name).join(', ')+' e '+z.cs.at(-1).name:z.name});
  zs.sort((a,b)=>b.ps.length-a.ps.length);
  const proj=(bb,w)=>{const k=Math.cos((bb[1]+bb[3])/2*Math.PI/180),s=w/((bb[2]-bb[0])*k);return{w,h:(bb[3]-bb[1])*s,x:lon=>(lon-bb[0])*k*s,y:lat=>(bb[3]-lat)*s,s}};
  const path=(rings,P)=>rings.map(r=>'M'+r.map(([lo,la])=>P.x(lo).toFixed(1)+' '+P.y(la).toFixed(1)).join('L')+'Z').join('');
  const bbOf=rings=>{const b=[180,90,-180,-90];rings.forEach(r=>r.forEach(([lo,la])=>{b[0]=Math.min(b[0],lo);b[1]=Math.min(b[1],la);b[2]=Math.max(b[2],lo);b[3]=Math.max(b[3],la)}));return b};
  const pad=(b,f)=>{const dx=(b[2]-b[0])*f,dy=(b[3]-b[1])*f;return[b[0]-dx,b[1]-dy,b[2]+dx,b[3]+dy]};
- const listPs=ps=>ps.slice().sort((a,b)=>(a.b||'9').localeCompare(b.b||'9')).map(whoB).join(', ');
+ // Em "todos os lugares", cada nome leva o que o liga ao lugar: n. (nasceu), v. (viveu), † (morreu).
+ const mark=(p,ss)=>MAPV!=='t'?'':' <small class="map-k">'+T.k.filter(k=>ss.some(s=>s.ks.get(p.id)?.has(k))).map(k=>MAPK[k]).join(' ')+'</small>';
+ const listPs=(ps,ss)=>ps.slice().sort((a,b)=>(a.b||'9').localeCompare(b.b||'9')).map(p=>whoB(p)+mark(p,ss)).join(', ');
  // Rótulos: à direita, à esquerda, por cima ou por baixo do círculo, sem tapar outros rótulos; se não couber, fica só o número.
  const labels=(items,fs,pre,W,H)=>{const boxes=(pre||[]).slice();return items.map(it=>{const w=it.t.length*fs*.56,h=fs*1.1;for(const[dx,dy,an]of[[it.r+4,0,'start'],[-it.r-4,0,'end'],[0,-it.r-h*.6,'middle'],[0,it.r+h*.9,'middle']]){const x0=an==='start'?it.x+dx:an==='end'?it.x+dx-w:it.x-w/2,y0=it.y+dy-h*.7,b=[x0,y0,x0+w,y0+h];if(b[0]>=2&&b[2]<=W-2&&b[1]>=0&&b[3]<=H&&!boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1])&&!items.some(o=>o!==it&&Math.hypot(Math.max(b[0]-o.x,0,o.x-b[2]),Math.max(b[1]-o.y,0,o.y-b[3]))<o.r)){boxes.push(b);return '<text class="ml" x="'+(it.x+dx).toFixed(1)+'" y="'+(it.y+dy+fs*.35).toFixed(1)+'" text-anchor="'+an+'" font-size="'+fs+'">'+esc(it.t)+'</text>'}}return ''}).join('')};
  const pin=(x,y,r,n,attrs,title,fs)=>'<g class="pin"'+attrs+'><title>'+esc(title)+'</title><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r.toFixed(1)+'"/><text x="'+x.toFixed(1)+'" y="'+(y+fs*.36).toFixed(1)+'" text-anchor="middle" font-size="'+fs+'">'+n+'</text></g>';
+ const sum=(line?'Linha direta de '+esc(byId[MAPF].n)+' ('+base.length+' pessoas): ':'')+onMap.length+' de '+base.length+' pessoas têm '+T.f+' no mapa.'+(MAPV==='t'?' Ao lado de cada nome: n. nasceu, v. viveu, † morreu.':'')+(off.length?' Sem coordenadas: '+off.map(esc).join('; ')+'.':'');
  // Mapa de Portugal continental; os Açores, a Madeira e os outros países têm cada um o seu mapa pequeno ao lado.
  const pt=MAPAS.portugal,P=proj(pad(bbOf(pt),.03),420),zBtn=z=>' data-zone="'+z.i+'" tabindex="0" role="button" aria-label="'+esc(z.full+': '+z.ps.length+(z.ps.length===1?' pessoa':' pessoas')+'. Ver mapa da zona')+'"',nP=n=>n+(n===1?' pessoa':' pessoas');
  const rgRings=rg=>(MAPAS.ilhas||{})[rg]||(MAPAS.paises||{})[rg]||[];
@@ -375,8 +387,8 @@ function mapsRender(){const el=document.getElementById('maps');if(!el)return;
  let h='<div class="map-top"><div class="map-l"><figure class="map"><svg viewBox="0 0 '+P.w+' '+P.h.toFixed(0)+'" role="img" aria-label="Mapa de Portugal com o número de pessoas por zona"><path class="m-pt" d="'+path(pt,P)+'"/>'+
   Object.keys(con).map(c=>CC[c]?'<path class="m-cc" d="'+path(CC[c],P)+'"/>':'').join('')+
   zp.slice().sort((a,b)=>b.r-a.r).map(o=>pin(o.x,o.y,o.r,o.z.ps.length,zBtn(o.z),o.z.full+': '+nP(o.z.ps.length),12)).join('')+labels(zp,13,[],P.w,P.h)+
-  '</svg></figure>'+(ins?'<div class="map-ins">'+ins+'</div>':'')+'</div><div class="map-list"><h3>Por zona</h3><ul>'+zs.map(z=>'<li><b><button type="button" class="who" data-zone="'+z.i+'">'+esc(z.full)+'</button></b> · '+nP(z.ps.length)+(z.ps.length>5?'':'<br><small>'+listPs(z.ps)+'</small>')+'</li>').join('')+'</ul>'+
-  '<p><small>'+(line?'Linha direta de '+esc(byId[MAPF].n)+' ('+base.length+' pessoas): ':'')+onMap.length+' de '+base.length+' pessoas têm lugar de nascimento no mapa.'+(off.length?' Sem coordenadas: '+off.map(p=>esc(p.pl)).filter((x,i,a)=>a.indexOf(x)===i).join('; ')+'.':'')+'</small></p></div></div>';
+  '</svg></figure>'+(ins?'<div class="map-ins">'+ins+'</div>':'')+'</div><div class="map-list"><h3>Por zona</h3><ul>'+zs.map(z=>'<li><b><button type="button" class="who" data-zone="'+z.i+'">'+esc(z.full)+'</button></b> · '+nP(z.ps.length)+(z.ps.length>5?'':'<br><small>'+listPs(z.ps,z.cs.flatMap(c=>c.spots))+'</small>')+'</li>').join('')+'</ul>'+
+  '<p id="map-sum"><small>'+sum+'</small></p></div></div>';
  // Mapa de cada zona, com todos os lugares. Fora do continente, por baixo, a ilha ou o país.
  zs.forEach(z=>{const rings=z.cs.flatMap(c=>CC[c.name]||[]),sp=z.cs.flatMap(c=>c.spots);
   const rr=rgRings(z.rg).filter(r=>{const b=pad(bbOf([r]),.05);return sp.some(s=>s.lon>=b[0]&&s.lon<=b[2]&&s.lat>=b[1]&&s.lat<=b[3])});
@@ -386,9 +398,9 @@ function mapsRender(){const el=document.getElementById('maps');if(!el)return;
   h+='<section class="map-z" id="map-z'+z.i+'"><h3>'+esc(z.full)+' <small>· '+nP(z.ps.length)+'</small></h3><div class="map-top"><figure class="map wide"><svg viewBox="0 0 900 '+Q.h.toFixed(0)+'" role="img" aria-label="Mapa de '+esc(z.full)+' com o número de pessoas por lugar">'+
    (rr.length?'<path class="m-pt" d="'+path(rr,Q)+'"/>':'')+z.cs.map(c=>CC[c.name]?'<path class="m-cz" d="'+path(CC[c.name],Q)+'"/>':'').join('')+cl.map(c=>'<text class="m-cn" x="'+c.x.toFixed(0)+'" y="'+c.y.toFixed(0)+'" text-anchor="middle">'+esc(c.t)+'</text>').join('')+
    items.slice().sort((a,b)=>b.r-a.r).map(o=>pin(o.x,o.y,o.r,o.s.ps.length,'',o.t+': '+o.s.ps.map(p=>p.n).join(', '),14)).join('')+labels(items,16,cl.map(c=>c.box),900,Q.h)+
-   '</svg></figure><div class="map-list"><ul>'+items.map(o=>'<li><b>'+esc(o.t)+'</b> <small>('+esc(o.s.c)+')</small> · '+o.s.ps.length+'<br><small>'+listPs(o.s.ps)+'</small></li>').join('')+'</ul></div></div></section>'});
+   '</svg></figure><div class="map-list"><ul>'+items.map(o=>'<li><b>'+esc(o.t)+'</b> <small>('+esc(o.s.c)+')</small> · '+o.s.ps.length+'<br><small>'+listPs(o.s.ps,[o.s])+'</small></li>').join('')+'</ul></div></div></section>'});
  h+='<p class="map-src"><small>'+esc(MAPAS._fonte)+' Os lugares que só se encontraram pela freguesia ficam no centro dela.</small></p>';
- el.innerHTML=zs.length?h:'<p>Ninguém desta linha tem lugar de nascimento no mapa.</p>'}
+ el.innerHTML=zs.length?h:'<p id="map-sum">'+sum+'</p>'}
 const tabs=[...document.querySelectorAll('[role=tab]')];
 let EXP={},exRoot=null;
 function tab(t,f){tabs.forEach(b=>{const on=b===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;document.getElementById(b.getAttribute('aria-controls')).hidden=!on});if(t===tabs[0])fitH();if(t.id==='t-ex')exRender();if(t.id==='t-map')mapsRender();if(f)t.focus()}
@@ -731,9 +743,9 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
  {const ml=N.filter(p=>p.mil);if(ml.length)out.push(['Serviço militar',ml.map(p=>whoB(p)+': '+esc(plainT(p.mil.join('; ')))).join('<br>')])}
  {const al=N.filter(p=>p.alc);if(al.length)out.push(['Alcunhas',al.map(p=>whoB(p)+' é '+(p.g==='f'?'a':'o')+' <b>'+esc(p.alc)+'</b>').join('; ')+'.'])}
  {const T0=new Date(),bv=[];WD.forEach(w=>{let n=new Date(T0.getFullYear(),w.x.m-1,w.x.d);if(n<T0)n=new Date(T0.getFullYear()+1,w.x.m-1,w.x.d);const k=n.getFullYear()-w.x.y;if([10,15,20,25,30,40,50,60,70,75].includes(k))bv.push([n,k,w])});bv.sort((a,b)=>a[0]-b[0]);if(bv.length)out.push(['Bodas à vista',bv.map(([n,k,w])=>'<b>'+w.x.d+' de '+MES[w.x.m-1]+' de '+n.getFullYear()+'</b> ('+k+' anos): '+whoB(w.A)+' e '+whoB(w.B)).join('<br>')])}
- // --- locais: freguesia de cada pessoa (res "lugar, freguesia"; pl "lugar, freguesia, concelho" ou "freguesia, distrito"; bapl "igreja, freguesia")
+ // --- locais: freguesia de cada pessoa (res e pl "lugar, freguesia, concelho" ou "freguesia, concelho"; bapl "igreja, freguesia")
  const fr=(str,k)=>{const seg=str.split(';').map(x=>x.replace(/^\s*depois\s+/,'').split(',').map(y=>y.trim()).filter(Boolean)).filter(x=>x.length);
-  const last=[...seg].reverse().find(x=>x.length>1);return seg.map(x=>k==='pl'?(x.length>2?{f:x[1],l:x[0]}:{f:x[0]}):x.length>1?{f:x[x.length-1],l:k==='res'?x[0]:null}:last?{f:last[last.length-1],l:x[0]}:{f:x[0]})};
+  const last=[...seg].reverse().find(x=>x.length>1);return seg.map(x=>k!=='bapl'?(x.length>2?{f:x[1],l:x[0]}:{f:x[0]}):x.length>1?{f:x[x.length-1],l:null}:last?{f:last[last.length-1],l:x[0]}:{f:x[0]})};
  const FR={},home={};N.forEach(p=>{const L=[...(p.res?fr(p.res,'res'):[]),...(p.pl?fr(p.pl,'pl'):[]),...(p.bapl?fr(p.bapl,'bapl'):[])];if(!L.length)return;home[p.id]=L[0].f;
   L.forEach(({f,l})=>{const o=FR[f]=FR[f]||{ps:new Set(),ls:new Set()};o.ps.add(p.id);if(l)o.ls.add(l)})});
  {const tf=Object.entries(FR).sort((a,b)=>b[1].ps.size-a[1].ps.size)[0];if(tf&&tf[1].ps.size>2)out.push(['A freguesia da família','Em <b>'+esc(tf[0])+'</b> nasceram, foram batizadas ou viveram '+tf[1].ps.size+' pessoas da árvore'+(tf[1].ls.size?', em '+tf[1].ls.size+' lugares: '+[...tf[1].ls].map(esc).join(', '):'')+'.'])}
@@ -782,7 +794,7 @@ function gedcom(ids,file){const MM=['JAN','FEB','MAR','APR','MAY','JUN','JUL','A
   if(p.pf)L.push('1 OCCU '+p.pf);(p.ofi||[]).forEach(o=>{const r=ofP(o);L.push('1 OCCU '+r.o);if(r.de)L.push('2 DATE '+(r.ate?'FROM '+r.de+' TO '+r.ate:({'c.':'ABT ','antes de':'BEF ','depois de':'AFT '}[r.q]||'')+r.de));if(r.nota)L.push('2 NOTE '+r.nota)});if(p.res){L.push('1 RESI');L.push('2 PLAC '+p.res)}(p.mor||[]).forEach(m=>{L.push('1 RESI');L.push(...note(m,2))});if(p.fis)L.push(...note(plainT(p.fis),1).map(x=>x.replace(/^1 NOTE/,'1 DSCR')));(p.emi||[]).forEach(m=>{L.push('1 EMIG');L.push(...note(plainT(m),2))});(p.mil||[]).forEach(m=>{L.push('1 EVEN');L.push('2 TYPE Serviço militar');L.push(...note(plainT(m),2))});if(p.bap){L.push('1 BAPM');L.push('2 DATE '+gd(p.bap));if(p.bapl)L.push('2 PLAC '+p.bapl)}if(p.b||p.pl||p.cg){L.push('1 BIRT');if(p.b)L.push('2 DATE '+gd(p.b));else if(p.cg)L.push('2 DATE '+p.cg);if(p.pl)L.push('2 PLAC '+p.pl)}
   if(p.dec){L.push('1 DEAT'+(p.d||p.dl?'':' Y'));if(p.d)L.push('2 DATE '+gd(p.d));if(p.dl)L.push('2 PLAC '+p.dl);if(p.cm)L.push('2 CAUS '+plainT(p.cm))}if(p.sep){L.push('1 BURI');L.push(...note(plainT(p.sep),2))}
   F.filter(f=>f.c[2].includes(p.id)).forEach(f=>L.push('1 FAMC '+f.id));F.filter(f=>f.c[0]===p.id||f.c[1]===p.id).forEach(f=>L.push('1 FAMS '+f.id));
-  const nt=plainT([p.note,p.bd&&'Aniversário: '+p.bd,p.mae&&'Mãe: '+p.mae,p.bh&&'Hora de nascimento: '+p.bh,p.pad&&'Padrinhos: '+p.pad,p.esc!==undefined&&(p.esc?'Sabia escrever.':'Não sabia escrever.'),p.ob&&'Óbito: '+p.ob,p.ofil&&'Outros filhos: '+p.ofil,p.sib&&'Irmãos: '+p.sib].filter(Boolean).join(' '));if(nt)L.push(...note(nt,1))}
+  const nt=plainT([p.bio,p.note,p.bd&&'Aniversário: '+p.bd,p.mae&&'Mãe: '+p.mae,p.bh&&'Hora de nascimento: '+p.bh,p.pad&&'Padrinhos: '+p.pad,p.esc!==undefined&&(p.esc?'Sabia escrever.':'Não sabia escrever.'),p.ob&&'Óbito: '+p.ob,p.ofil&&'Outros filhos: '+p.ofil,p.sib&&'Irmãos: '+p.sib].filter(Boolean).join(' '));if(nt)L.push(...note(nt,1))}
  for(const f of F){const[a,b,k]=f.c;L.push('0 '+f.id+' FAM');{const cd=b&&casOf(a,b),cn=b&&casnOf(a,b);if(cd||cn){L.push('1 MARR');if(cd)L.push('2 DATE '+gd(cd));if(cn)L.push(...note(cn,2))}}[a,b].filter(Boolean).forEach(x=>L.push('1 '+(byId[x].g==='f'?'WIFE':'HUSB')+' @I'+x+'@'));k.forEach(x=>L.push('1 CHIL @I'+x+'@'))}
  L.push('0 TRLR');const u=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=file||CONF.ficheiro+'.ged';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 document.getElementById('ged').addEventListener('click',()=>tab(document.getElementById('t-ex')));
@@ -812,7 +824,7 @@ function prxHTML(ids){const S=new Set(ids),r=byId[exRoot],L=[...ids].map(i=>byId
   if(p.d||p.dl)d.push('Faleceu'+(p.d?' a '+fmt(p.d):'')+(p.dl?' em '+esc(p.dl):'')+(p.cm?' ('+esc(plainT(p.cm))+')':''));if(p.emi)d.push('Emigração: '+esc(plainT(p.emi.join('; '))));
   const pa=(par[p.id]||[]).filter(x=>byId[x]);if(pa.length)d.push(gf(p.g,'Filho','Filha')+' de '+pa.map(nmx).join(' e '));
   if(p.pf)d.push(esc(p.pf));if(p.ofi)d.push(p.ofi.map(o=>esc(ofTxt(o))).join('; '));
-  return '<li><b>'+(p.dec?'† ':'')+nmx(p.id)+'</b> <small>'+esc(R[p.id]||'')+'</small><br>'+d.join(' · ')+(p.note?'<br><small>'+esc(plainT(p.note))+'</small>':'')+'</li>'};
+  return '<li><b>'+(p.dec?'† ':'')+nmx(p.id)+'</b> <small>'+esc(R[p.id]||'')+'</small><br>'+d.join(' · ')+(p.bio?'<br>'+esc(plainT(p.bio)):'')+(p.note?'<br><small>'+esc(plainT(p.note))+'</small>':'')+'</li>'};
  return '<h1>'+(S.size>1?'Ramo de ':'')+esc(r.n||r.ph)+'</h1><p class="prxs">'+S.size+(S.size===1?' pessoa':' pessoas')+' · '+esc(CONF.titulo)+' · '+fmt(new Date().toISOString().slice(0,10))+'</p>'+
   G.map(g=>'<h2>'+esc(lab(L.find(p=>p.r===g)))+'</h2><ul>'+L.filter(p=>p.r===g).map(row).join('')+'</ul>').join('')}
 document.getElementById('exprt').addEventListener('click',()=>{const ids=exRender(),P=document.getElementById('prx');P.innerHTML=prxHTML(ids);document.body.classList.add('prx');setTimeout(()=>print(),50)});
@@ -875,7 +887,7 @@ if(WHO)document.getElementById('acct').innerHTML=esc(WHO)+' · <a href="/cdn-cgi
 if(SHARE){document.querySelector('header h1').textContent=SHARE.label;document.title=SHARE.label;document.getElementById('shares').remove();document.querySelector('header .in>p').textContent='Uma parte da árvore da família, partilhada por link. Escolhe quem és, carrega numa pessoa ou procura-a pelo nome para ver os detalhes.'+(SHARE.exp?' '+expTxt(SHARE.exp).replace('Expira','O link expira')+'.':'');
  egoSel.innerHTML=people.filter(p=>p.n).sort((a,b)=>a.r-b.r||a.x-b.x).map(p=>'<option value="'+p.id+'">'+esc(p.sh)+'</option>').join('')}
 function api(path,opt){return fetch(path,Object.assign({credentials:'same-origin'},opt)).then(async r=>{if(!r.ok)throw new Error((await r.text())||r.status);return r.json()})}
-const FLD=[['n','Nome completo','text',120],['sh','Nome curto (aparece na caixa)','text',40],['b','Data de nascimento','date'],['bd','Aniversário, se não souber o ano (ex.: 12 de dezembro)','text',30],['pl','Onde nasceu (terra, freguesia, concelho)','text',80],['res','Onde vive ou viveu (a terra, não a morada)','text',80],['pf','Profissão; o ano ou os anos são opcionais (ex.: Professora (1990–2015), Diretora (2015), Pintora)','text',160],['d','Data de falecimento','date'],['dl','Onde morreu','text',80],['note','Notas','area',800]].filter(x=>x[0]!=='pf'||PERM.profissoes);
+const FLD=[['n','Nome completo','text',120],['sh','Nome curto (aparece na caixa)','text',40],['b','Data de nascimento','date'],['bd','Aniversário, se não souber o ano (ex.: 12 de dezembro)','text',30],['pl','Onde nasceu (terra, freguesia, concelho)','text',80],['res','Onde vive ou viveu (a terra, não a morada)','text',80],['pf','Profissão; o ano ou os anos são opcionais (ex.: Professora (1990–2015), Diretora (2015), Pintora)','text',160],['d','Data de falecimento','date'],['dl','Onde morreu','text',80],['bio','Biografia (um parágrafo curto, só com o que se sabe)','area',900],['note','Notas','area',800]].filter(x=>x[0]!=='pf'||PERM.profissoes);
 function editForm(id){const p=byId[id];
  openDlg('Editar '+(p.n||p.ph),'<form id="edf" class="edf"><p class="hint">As alterações ficam guardadas para toda a família. Deixa vazio para apagar um dado.</p>'+FLD.map(([k,l,t,mx])=>'<label>'+l+(t==='area'?'<textarea name="'+k+'" maxlength="'+mx+'" rows="4">'+esc(p[k]||'')+'</textarea>':'<input name="'+k+'" type="'+t+'"'+(mx?' maxlength="'+mx+'"':'')+' value="'+esc(p[k]||'')+'">')+'</label>').join('')+
   '<fieldset><legend>Fotografia</legend>'+(p.foto?'<img class="bigph" src="'+fotoURL(p)+'" alt="Fotografia atual"><label class="chk"><input type="checkbox" name="rmf"> Apagar a fotografia</label>':'')+'<label>Nova fotografia<input type="file" name="f" accept="image/*"></label></fieldset>'+

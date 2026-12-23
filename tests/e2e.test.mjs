@@ -602,6 +602,16 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     assert.match(await p.locator('#info').innerText(), new RegExp(x.n.split(' ')[0]));
   });
 
+  test('a ficha mostra a mini biografia, com as ligações a outras pessoas', async () => {
+    const x = TREE.people.find(q => q.bio && /\[\[/.test(q.bio)) || TREE.people.find(q => q.bio);
+    assert.ok(x, 'há pelo menos uma pessoa com bio');
+    const t = await card(p, x.id);
+    assert.match(t, /Biografia/);
+    const limpo = x.bio.replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, '$1');
+    assert.equal((await p.locator('#info .bio').innerText()).replace(/\s+/g, ' ').trim(), limpo.replace(/\s+/g, ' '));
+    if (/\[\[/.test(x.bio)) assert.ok((await p.locator('#info .bio [data-go], #info .bio button, #info .bio a').count()) > 0, 'os nomes ligados são clicáveis');
+  });
+
   test('tab Mapas: mapa de Portugal com zonas e um mapa para cada zona', async () => {
     await p.click('#t-map');
     const pins = await p.locator('#maps .map:first-of-type .pin').count();
@@ -638,6 +648,26 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     // Minimizada, um clique em qualquer sítio da linha abre-a.
     await p.click('#info h2');
     assert.ok(!(await p.locator('#info').evaluate(b => b.classList.contains('min'))));
+  });
+
+  test('tab Mapas: escolher onde nasceram, onde viveram, onde morreram ou todos os lugares', async () => {
+    await p.click('#t-map');
+    await p.selectOption('#mapw', '');
+    const n = async () => p.evaluate(() => [...document.querySelectorAll('#maps .map:first-of-type g.pin text')].reduce((a, t) => a + Number(t.textContent), 0));
+    assert.equal(await p.inputValue('#mapt'), 'n', 'abre em "onde nasceram"');
+    const c = {};
+    for (const [v, re] of [['n', /lugar de nascimento/], ['v', /lugar onde viveram/], ['m', /lugar de óbito/], ['t', /algum lugar/]]) {
+      await p.selectOption('#mapt', v);
+      c[v] = await n();
+      assert.ok(c[v] > 0, `${v}: há pessoas no mapa`);
+      assert.match(await p.locator('#map-sum').innerText(), re);
+    }
+    assert.ok(c.t >= Math.max(c.n, c.v, c.m), `todos os lugares (${c.t}) tem pelo menos tantas pessoas como cada um (${c.n}, ${c.v}, ${c.m})`);
+    assert.ok((await p.locator('#maps .map-k').count()) > 0, 'em "todos os lugares", cada nome diz se a pessoa nasceu, viveu ou morreu ali');
+    await p.selectOption('#mapt', 'n');
+    assert.equal(await p.locator('#maps .map-k').count(), 0);
+    assert.equal(await n(), c.n);
+    await p.click('#t-arvore');
   });
 
   test('a pesquisa encontra e mostra uma pessoa escondida', async () => {
@@ -698,7 +728,7 @@ describe('linha do tempo e referências na ficha', () => {
     assert.match(await p.locator('#info h2').innerText(), /Luís/);
     // nome curto ambíguo não vira ligação: na Helena, "mãe do Tiago e da Inês" (o Tiago não é o marido)
     await card(p, 'hel');
-    assert.equal(await p.locator('#info p [data-ref=tia]').count(), 0);
+    assert.equal(await p.locator('#info p:not(.bio) [data-ref=tia]').count(), 0);
     await done(p);
   });
 });
