@@ -307,10 +307,22 @@ function card(id,tl){
  return h+'</div>';
 }
 function paint(el,id,tl){const p=byId[id],k=kOf(id);el.style.setProperty('--c',k?'var(--k'+k+')':p.s==='m'?'var(--mside)':p.s==='k'?'var(--gold)':'var(--pside)');el.innerHTML=card(id,tl)}
+// Botões de janela na ficha: minimizar para uma linha e voltar ao normal. Como no sistema: à esquerda e redondos no Mac, à direita nos outros.
+const MAC=/Mac|iPhone|iPad/.test((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent);
+// No telemóvel começa minimizada (fica no fundo do ecrã, sempre à vista); a escolha de cada pessoa fica guardada.
+const FONE=matchMedia('(max-width:700px)');
+let infoMin=FONE.matches;try{const v=localStorage.getItem('arvore-ficha-min');if(v!==null)infoMin=v==='1'}catch(err){}
+function winCtl(){info.classList.toggle('min',infoMin);info.classList.toggle('wmac',MAC);info.classList.toggle('wwin',!MAC);
+ const b=infoMin?['max','Mostrar a ficha toda','Aumentar']:['min','Minimizar a ficha para uma linha','Minimizar'];
+ info.insertAdjacentHTML('afterbegin','<div class="wctl"><button type="button" class="wb '+b[0]+'" data-win aria-label="'+b[1]+'" title="'+b[2]+'" aria-expanded="'+!infoMin+'"></button></div>')}
+// Minimizada, um toque em qualquer sítio da linha abre a ficha (no telemóvel o botão é pequeno para o dedo).
+info.addEventListener('click',e=>{const b=e.target.closest('[data-win]');if(!b&&!(infoMin&&!e.target.closest('a,button,select,input')))return;infoMin=!infoMin;try{localStorage.setItem('arvore-ficha-min',infoMin?'1':'0')}catch(err){}
+ info.querySelector('.wctl')?.remove();winCtl();fitH();info.querySelector('[data-win]')?.focus({preventScroll:true});
+ if(!infoMin&&FONE.matches&&info.parentElement!==fsT)info.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
 function show(id){
  selId=id;
  document.querySelectorAll('.p').forEach(b=>b.classList.toggle('sel',b.dataset.id===id));
- paint(info,id);
+ paint(info,id);winCtl();
  hl(id);
  if(ESQ)esqSel(id);
  updHash();
@@ -445,6 +457,8 @@ function pubLinks(p){return[...(p.src||[]).filter(([,u])=>pubHost(u)&&!PUB_REG.t
  if(B){B.hidden=!L.length;B.addEventListener('click',()=>{const d=[...O.querySelectorAll('details')],op=!d.every(x=>x.open);d.forEach(x=>x.open=op);B.textContent=op?'Fechar todas':'Abrir todas'});
   O.addEventListener('toggle',()=>{const d=[...O.querySelectorAll('details')];B.textContent=d.length&&d.every(x=>x.open)?'Fechar todas':'Abrir todas'},true)}}}
 const q=document.getElementById('q'),res=document.getElementById('res');
+// No telemóvel o texto de ajuda é curto (sem o atalho de teclado), para caber ao lado do "Ir para…".
+if(FONE.matches)q.placeholder='Procurar pessoa';
 let hits=[],cur=0;
 function go(id){const p=byId[id];reveal(id);show(id);q.value='';res.innerHTML='';
  if(isList()){document.querySelector('#list [data-id='+id+']')?.scrollIntoView({block:'center'});return}
@@ -471,7 +485,7 @@ const gut=()=>gens.offsetWidth||0,vw=()=>Math.max(0,wrap.clientWidth-gut());
 function scrollToPt(x,y,beh,fy){wrap.scrollTo({left:x*sc-vw()/2,top:y*sc-wrap.clientHeight*(fy??.5),behavior:beh||'auto'})}
 /** Escala do desenho (k) com um desvio vertical (dy, só na impressão). Os nomes das gerações acompanham as linhas sem mudar de tamanho. */
 function scale(k,dy){stage.style.transform=(dy?'translate(0,'+dy+'px) ':'')+'scale('+k+')';sizer.style.width=gut()+stageW*k+'px';sizer.style.height=stageH*k+'px';
- gens.querySelectorAll('.rl').forEach(l=>{const r=+l.dataset.r,on=TOP[r]!==undefined;l.hidden=!on;if(on)l.style.top=((TOP[r]+ROWH[r]/2)*k+(dy||0))+'px'})}
+ gens.querySelectorAll('.rl').forEach(l=>{const r=+l.dataset.r,on=TOP[r]!==undefined;l.hidden=!on;if(on){l.style.top=((TOP[r]+ROWH[r]/2)*k+(dy||0))+'px';l.style.maxHeight=Math.max(18,(ROWH[r]+GAPMIN-10)*k)+'px'}})}
 function zoom(v){sc=Math.min(1.6,Math.max(.4,v));scale(sc);mmU()}
 const fit=()=>zoom(Math.max(.6,(vw()-16)/stageW));
 document.getElementById('zi').addEventListener('click',()=>ESQ?esqZoom(EZ+.15):zoom(sc+.15));
@@ -493,11 +507,21 @@ zoom(innerWidth>=1700?1.2:innerWidth>=1100?1.1:innerWidth<600?.85:1);
  let lw=0,lh=0;const back=()=>{busy=true;scrollToPt(mid[0],mid[1]);setTimeout(()=>{busy=false;keep()},60)};
  const re=()=>{const w=wrap.clientWidth,h=wrap.clientHeight;if(!mid||!w||(w===lw&&h===lh))return;lw=w;lh=h;back()};
  new ResizeObserver(re).observe(wrap);addEventListener('resize',re);
- const z0=zoom;zoom=v=>{const m=mid;z0(v);if(m&&wrap.clientWidth){mid=m;back()}}}
-// A caixa da árvore cabe no ecrã: vai até ao fundo da janela. Se o cabeçalho ocupar mais de metade do ecrã,
+ // Com `at` ([x, y] da árvore e [x, y] na caixa), esse ponto da árvore fica nesse sítio da caixa; sem ele, fica o que estava no meio.
+ const z0=zoom;zoom=(v,at)=>{const m=mid;z0(v);if(!wrap.clientWidth)return;if(at){wrap.scrollTo(at[0]*sc+gut()-at[2],at[1]*sc-at[3]);if(!busy)keep()}else if(m){mid=m;back()}}}
+// Dois dedos na árvore: afastar aumenta e juntar diminui, com o ponto entre os dedos sempre debaixo deles (o browser já não amplia a página toda).
+{let P=null;const md=t=>{const r=wrap.getBoundingClientRect();return{d:Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)||1,x:(t[0].clientX+t[1].clientX)/2-r.left,y:(t[0].clientY+t[1].clientY)/2-r.top}};
+ wrap.addEventListener('touchstart',e=>{if(e.touches.length!==2){P=null;return}const a=md(e.touches);P={d:a.d,z:sc,x:(wrap.scrollLeft+a.x-gut())/sc,y:(wrap.scrollTop+a.y)/sc}},{passive:true});
+ wrap.addEventListener('touchmove',e=>{if(!P||e.touches.length!==2)return;if(e.cancelable)e.preventDefault();const a=md(e.touches);zoom(P.z*a.d/P.d,[P.x,P.y,a.x,a.y])},{passive:false});
+ const fim=e=>{if(e.touches.length<2)P=null};wrap.addEventListener('touchend',fim);wrap.addEventListener('touchcancel',fim)}
+// A caixa da árvore cabe no ecrã: vai até ao fundo da janela. Se o cabeçalho ocupar mais de metade do ecrã (ou no telemóvel),
 // fica com a altura que cabe depois de descer a página até às ferramentas.
-function fitH(){const wrap=document.getElementById(ESQ?'esqV':'wrap');if(!wrap.offsetParent)return;{const T=wrap.parentElement;if(T.classList.contains('fsOn')||document.fullscreenElement===T){wrap.style.height=innerHeight+'px';return}}const sec=wrap.closest('section'),t=wrap.getBoundingClientRect().top+scrollY,above=wrap.getBoundingClientRect().top-sec.getBoundingClientRect().top;
- const h=t<innerHeight/2?innerHeight-t-16:innerHeight-above-16;wrap.style.height=Math.max(420,Math.round(h))+'px'}
+// No telemóvel descontam-se a faixa por baixo da árvore ("Ver como" e legendas) e a ficha minimizada, que ficam sempre à vista.
+function fitH(){const wrap=document.getElementById(ESQ?'esqV':'wrap');if(!wrap.offsetParent)return;const tb=document.querySelector('.tbar'),fx=getComputedStyle(tb).position==='absolute'?0:tb.offsetHeight;
+ {const T=wrap.parentElement;if(T.classList.contains('fsOn')||document.fullscreenElement===T){const c=info.parentElement===T?getComputedStyle(info):null;
+  wrap.style.height=innerHeight-fx-(c&&c.position==='relative'&&c.display!=='none'?info.offsetHeight+parseFloat(c.marginBottom):0)+'px';return}}
+ const ex=fx+(getComputedStyle(info).position==='sticky'?info.offsetHeight+28:0);const sec=wrap.closest('section'),t=wrap.getBoundingClientRect().top+scrollY,above=wrap.getBoundingClientRect().top-sec.getBoundingClientRect().top;
+ const h=t<innerHeight/2&&!FONE.matches?innerHeight-t-16:innerHeight-above-16;wrap.style.height=Math.max(ex?340:420,Math.round(h-ex))+'px'}
 addEventListener('resize',fitH);
 // Ecrã completo: a árvore ocupa o ecrã todo. Usa a API do browser; onde não houver (iPhone), a caixa fica fixa por cima da página.
 const fsB=document.getElementById('fsB'),fsT=wrap.parentElement;
@@ -953,7 +977,7 @@ function arruma(){const{A,PK,SB}=arrBase(),V=id=>!HID.has(id),vis=people.filter(
   mi.querySelector('#mmv').setAttribute('stroke-width',Math.round(3*stageW/220))}
  zoom(sc)}
 /** As legendas dos antepassados comuns só aparecem enquanto houver algum à vista. */
-function lgUpd(){const v=c=>!!stage.querySelector('.p.'+c+':not(.hid)'),lg=document.getElementById('meetLg'),bl=document.getElementById('bothLg');if(lg)lg.hidden=!v('meet');if(bl)bl.hidden=!v('both')}
+function lgUpd(){const v=c=>!!stage.querySelector('.p.'+c+':not(.hid)'),lg=document.getElementById('meetLg'),bl=document.getElementById('bothLg');if(lg)lg.hidden=!v('meet');if(bl)bl.hidden=!v('both');if(window.fitH)fitH()}
 /** "+N" por cima de quem tem os antepassados recolhidos: N é quantos estão escondidos; carregar abre esse ramo. */
 function pills(){stage.querySelectorAll('.pil').forEach(x=>x.remove());const B=ramos();let h='';
  for(const id of UP){const p=byId[id];if(!p||HID.has(id))continue;const n=ancOf(id).filter(x=>HID.has(x)).length;if(!n)continue;const t=(n===1?'Mostrar o antepassado':'Mostrar os '+n+' antepassados')+' '+de(p);

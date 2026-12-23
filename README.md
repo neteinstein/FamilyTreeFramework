@@ -286,6 +286,16 @@ geração (`r`) e a ordem de partida em cada linha (`x`).
   "Ver" tem "Realçar ligação", "Ajuda de cores", "Só incompletas" e "Árvore pequena". Os
   botões de tamanho, o mapa pequeno e as legendas ficam dentro da caixa da árvore; as
   legendas só aparecem enquanto se aplicam.
+- **Ficha minimizável**: um botão de janela reduz a ficha a uma linha (nome e parentesco);
+  um clique na linha volta a abri-la. A escolha fica guardada no browser.
+- **No telemóvel** (ecrãs até 700 px):
+  - Os controlos ficam em duas linhas e o botão dos atalhos de teclado desaparece nos ecrãs de toque.
+  - Por cima do desenho ficam só os botões de tamanho e o de ecrã completo. "Ver como", a
+    contagem de caixas realçadas e as legendas passam para uma faixa por baixo da árvore.
+  - A coluna das gerações fica estreita, com os nomes ao alto.
+  - Dois dedos aumentam e diminuem a árvore (só a árvore, não a página).
+  - A ficha começa minimizada e fica presa ao fundo do ecrã; um toque abre-a. Controlos,
+    árvore, faixa e ficha cabem num ecrã.
 
 **Cores.** Papel marfim, verde-floresta para um lado do casal central, bordeaux para o
 outro e latão para o que está escolhido. Os ramos de um lado usam tons frios e os do outro

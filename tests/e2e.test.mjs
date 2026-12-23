@@ -626,6 +626,20 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     await p.click('#t-arvore');
   });
 
+  test('a ficha minimiza para uma linha e volta ao normal', async () => {
+    await card(p, 'car');
+    const h0 = await p.locator('#info').evaluate(b => b.getBoundingClientRect().height);
+    await p.click('#info [data-win]');
+    assert.ok(await p.locator('#info').evaluate(b => b.classList.contains('min')));
+    const h1 = await p.locator('#info').evaluate(b => b.getBoundingClientRect().height);
+    assert.ok(h1 < 80 && h1 < h0, `minimizada: ${h1}px (antes ${h0}px)`);
+    await card(p, 'ana');
+    assert.ok(await p.locator('#info').evaluate(b => b.classList.contains('min')), 'continua minimizada noutra pessoa');
+    // Minimizada, um clique em qualquer sítio da linha abre-a.
+    await p.click('#info h2');
+    assert.ok(!(await p.locator('#info').evaluate(b => b.classList.contains('min'))));
+  });
+
   test('a pesquisa encontra e mostra uma pessoa escondida', async () => {
     await card(p, 'bea');
     await p.click('[data-col=bea]');
@@ -798,5 +812,103 @@ describe('com login', () => {
     await q.waitForSelector('#stage .p:not(.hid)');
     assert.equal(await q.locator('#stage .p.col').count(), 0, 'o que a pessoa abriu fica aberto na sessão');
     await done(q);
+  });
+});
+
+describe('no telemóvel (ecrã estreito e de toque)', () => {
+  let ctx, p;
+  before(async () => {
+    ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    p = await ctx.newPage();
+    p.errs = [];
+    p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(pathToFileURL(path.join(ROOT, 'dist/preview.html')).href);
+    await p.waitForSelector('#stage .p:not(.hid)');
+    await p.locator('.tools').evaluate(e => e.scrollIntoView());
+  });
+  after(async () => { assert.deepEqual(p.errs, [], 'erros de JavaScript'); await ctx.close(); });
+  /** Retângulo de um elemento no ecrã. */
+  const ret = sel => p.locator(sel).first().evaluate(e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; });
+  const escala = () => p.locator('#stage').evaluate(e => new DOMMatrix(getComputedStyle(e).transform).a);
+
+  test('controlos em duas linhas, sem o botão dos atalhos de teclado, e nada sai para fora do ecrã', async () => {
+    assert.equal(await p.locator('#keys').isVisible(), false, 'sem teclado não há botão de atalhos');
+    assert.equal(await p.locator('#q').getAttribute('placeholder'), 'Procurar pessoa');
+    const linhas = await p.locator('.tools > *:visible').evaluateAll(l => [...new Set(l.map(e => Math.round(e.getBoundingClientRect().top / 10)))].length);
+    assert.equal(linhas, 2, 'pesquisa e "Ir para…" numa linha, os botões na outra');
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390, 'a página não desliza para o lado');
+    await p.tap('#verM summary');
+    const m = await ret('#verM .vmb');
+    assert.ok(m.l >= 0 && m.r <= 390, `o menu "Ver" cabe no ecrã: ${m.l}–${m.r}`);
+    await p.keyboard.press('Escape');
+  });
+
+  test('por cima do desenho ficam só os botões: "Ver como", a contagem e as legendas ficam numa faixa por baixo da árvore', async () => {
+    const w = await ret('#wrap'), f = await ret('.tbar'), e = await ret('.ego'), z = await ret('.dock');
+    assert.ok(f.t >= w.b - 1, 'a faixa fica por baixo da caixa da árvore');
+    assert.ok(e.t >= w.b && e.r <= 390, '"Ver como" fica na faixa');
+    assert.ok(z.t >= w.t && z.b <= w.b && z.r <= w.r, 'os botões de tamanho ficam dentro da caixa');
+    assert.equal(await p.locator('.ego .vh').isVisible(), true, '"Ver como" está escrito ao lado da lista');
+    assert.equal(await p.locator('#mini').isVisible(), false);
+    // A contagem de caixas realçadas e a legenda da ajuda de cores: também por baixo, e sem sair do ecrã.
+    await p.locator('#stage .p:not(.me)').first().evaluate(b => b.click());
+    await p.tap('#verM summary');
+    await p.setChecked('#clT', true);
+    await p.keyboard.press('Escape');
+    for (const id of ['#clg', '#hlN']) {
+      const r = await ret(id), w2 = await ret('#wrap');
+      assert.equal(await p.locator(id).isVisible(), true, id);
+      assert.ok(r.t >= w2.b && r.l >= 0 && r.r <= 390, `${id} por baixo da árvore e dentro do ecrã: ${Math.round(r.l)}–${Math.round(r.r)}`);
+    }
+    // Coluna das gerações: estreita, com os nomes ao alto e sem passarem uns por cima dos outros.
+    assert.ok((await ret('#gens')).w <= 30, 'coluna das gerações estreita');
+    const nomes = await p.locator('#gens .rl:visible').evaluateAll(l => l.map(x => { const r = x.getBoundingClientRect(); return { t: r.top, b: r.bottom, w: r.width, h: r.height }; }).sort((a, b) => a.t - b.t));
+    assert.ok(nomes.length >= 4 && nomes.every(n => n.h > n.w), 'nomes ao alto');
+    nomes.forEach((n, i) => { if (i) assert.ok(n.t >= nomes[i - 1].b - 1, 'os nomes das gerações não se sobrepõem'); });
+    await p.tap('#verM summary');
+    await p.setChecked('#clT', false);
+    await p.keyboard.press('Escape');
+    await p.locator('#stage .p.me').evaluate(b => b.click());
+  });
+
+  test('a ficha começa minimizada e fica no fundo do ecrã: controlos, árvore, faixa e ficha cabem num ecrã, e um toque abre a ficha', async () => {
+    await p.locator('.tools').evaluate(e => e.scrollIntoView());
+    assert.equal(await p.locator('#info').evaluate(i => i.classList.contains('min')), true);
+    const t = await ret('.tools'), w = await ret('#wrap'), f = await ret('.tbar'), i = await ret('#info');
+    assert.ok(t.t >= -1 && i.b <= 844, `cabe tudo no ecrã: de ${Math.round(t.t)} a ${Math.round(i.b)}`);
+    assert.ok(f.b <= i.t, 'a ficha não tapa a faixa nem a árvore');
+    assert.ok(w.h >= 480, 'a árvore fica com a maior parte do ecrã: ' + w.h);
+    // Tocar numa caixa mostra logo quem é, sem sair da árvore.
+    const outro = await p.locator('#stage .p:not(.hid):not(.me)').first().evaluate(b => b.dataset.id);
+    await p.locator(`#stage .p[data-id="${outro}"]`).evaluate(b => b.click());
+    assert.ok((await p.locator('#info h2').innerText()).length > 2);
+    assert.ok((await ret('#info')).b <= 844, 'a ficha continua à vista');
+    // Um toque na linha abre a ficha e leva a página até ela; o botão volta a minimizá-la.
+    await p.tap('#info h2');
+    await p.waitForFunction(() => { const r = document.getElementById('info').getBoundingClientRect(); return !document.getElementById('info').classList.contains('min') && r.top < 200; });
+    assert.equal(await p.locator('#info dl').first().isVisible(), true, 'a ficha toda');
+    await p.tap('#info [data-win]');
+    assert.equal(await p.locator('#info').evaluate(x => x.classList.contains('min')), true);
+    await p.locator('#stage .p.me').evaluate(b => b.click());
+  });
+
+  test('dois dedos aumentam e diminuem a árvore, com o ponto entre os dedos sempre no mesmo sítio', async () => {
+    await p.locator('.tools').evaluate(e => e.scrollIntoView());
+    await p.evaluate(() => center(document.querySelector('#stage .p.me').dataset.id, false, true));
+    const eu = p.locator('#stage .p.me'), meio = async () => { const b = await eu.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+    const c0 = await meio(), z0 = await escala(), cdp = await ctx.newCDPSession(p);
+    const dedos = d => [{ x: c0.x - d, y: c0.y, id: 0 }, { x: c0.x + d, y: c0.y, id: 1 }];
+    const belisca = async ds => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: dedos(ds[0]) });
+      for (const d of ds.slice(1)) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: dedos(d) });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    await belisca([40, 46, 52, 60]);
+    const z1 = await escala(), c1 = await meio();
+    assert.ok(Math.abs(z1 - z0 * 1.5) < 0.02, `afastar os dedos aumenta: ${z0} → ${z1}`);
+    assert.ok(Math.abs(c1.x - c0.x) < 3 && Math.abs(c1.y - c0.y) < 3, `o ponto entre os dedos não foge: ${JSON.stringify(c0)} → ${JSON.stringify(c1)}`);
+    await belisca([60, 52, 46, 40]);
+    assert.ok(Math.abs((await escala()) - z0) < 0.02, 'juntar os dedos volta ao tamanho de antes');
+    assert.equal(await p.evaluate(() => document.documentElement.clientWidth === innerWidth && (window.visualViewport ? visualViewport.scale : 1)), 1, 'a página não é ampliada, só a árvore');
   });
 });
