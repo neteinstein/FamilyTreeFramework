@@ -112,7 +112,8 @@ Por ordem de preferência. O `docs/plano-pesquisa.md` tem a estratégia por fase
   - Os batismos têm muitas vezes à margem o casamento e o óbito (averbamentos).
   - `python3 scripts/digitarq.py` fala com a API pública do digitarq, sem browser: `ref`
     (código de referência → id), `kids` (séries de uma paróquia, livros de uma série),
-    `busca` (pesquisa livre: passaportes, processos e inventários descritos por pessoa),
+    `busca` (pesquisa livre: passaportes, processos e inventários descritos por pessoa; com o
+    código do arquivo no fim, por exemplo `ADVIS`, procura só nesse arquivo),
     `n` (número de imagens; 0 = não digitalizado) e `img` (descarrega uma imagem já sem a
     moldura preta, inteira ou em metades e quartos, para ler).
   - Nos livros da segunda metade do século XIX cada imagem são duas páginas abertas, com
