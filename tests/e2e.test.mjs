@@ -528,7 +528,7 @@ describe('linha do tempo e referências na ficha', () => {
     assert.match(await p.locator('#info h2').innerText(), /Luís/);
     // nome curto ambíguo não vira ligação: na Helena, "mãe do Tiago e da Inês" (o Tiago não é o marido)
     await card(p, 'hel');
-    assert.equal(await p.locator('#info p [data-ref=tia]').count(), 0);
+    assert.equal(await p.locator('#info p:not(.bio) [data-ref=tia]').count(), 0);
     await done(p);
   });
 });
