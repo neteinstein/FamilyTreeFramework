@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, TREE, buildWorker } from './helpers.mjs';
+import { biosARever } from '../scripts/biografias.mjs';
 
 const ids = new Set(TREE.people.map(p => p.id));
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -137,6 +138,13 @@ test('mini biografias (bio): um parágrafo curto, com ponto final, só em fichas
     assert.ok(!/\n/.test(p.bio) && p.bio === p.bio.trim(), `${p.id}: bio numa só linha, sem espaços nas pontas`);
     assert.ok(!/@|https?:|\b\d{9}\b/.test(p.bio), `${p.id}: a bio não leva emails, links nem números de identificação ou telefone`);
   }
+});
+
+test('toda a ficha com nome tem biografia, e a biografia bate com os campos', () => {
+  // Quem acrescenta uma pessoa ou muda uma data, um casamento ou um nome tem de escrever ou rever a `bio`
+  // (regras no AGENTS.md). A lista completa fica em docs/lacunas.md ("Biografias a rever").
+  const rever = biosARever(TREE).map(({ p, motivos }) => `${p.id} (${p.n}): ${motivos.join('; ')}`);
+  assert.deepEqual(rever, [], 'biografias a escrever ou a rever');
 });
 
 test('links explícitos [[id|Nome]] nos textos apontam para pessoas que existem', () => {

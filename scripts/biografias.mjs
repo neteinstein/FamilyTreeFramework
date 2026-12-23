@@ -1,7 +1,9 @@
 // Mini biografias e lacunas de pesquisa, a partir de src/data/tree.json:
 //   docs/biografias.md  a biografia de cada pessoa: a da ficha (`bio`) ou, se não houver, um rascunho
 //                       montado só com o que a árvore já tem
-//   docs/lacunas.md     o que falta a cada biografia e que fontes o podem dar
+//   docs/lacunas.md     o que falta a cada biografia e que fontes o podem dar; e as biografias a rever,
+//                       que deixaram de bater com os campos da ficha
+//   docs/perguntas-familia.md  o que só a família sabe, por ramo, pronto a enviar
 // Corre com:  npm run biografias   (ou node scripts/biografias.mjs)
 // Não lê privado.json: profissões e moradas de vivos nunca entram aqui.
 // As alterações feitas no site (KV `edits`) não estão no tree.json, por isso não aparecem.
@@ -208,6 +210,137 @@ export function lacunas(p, ix) {
   return { falta, fontes, vivo, ano: y, aprox, como };
 }
 
+// ---- Biografias a rever -----------------------------------------------------------
+
+const semAcento = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const PARTICULA = new Set(['dos', 'das', 'del']);
+const palavras = s => semAcento(s).split(/[^a-z]+/).filter(w => w.length >= 3 && !PARTICULA.has(w));
+const DATA_TXT = String.raw`\b(\d{1,2}) de (\p{L}+) de (\d{4})`;
+const RESSALVA = /por confirmar|prov[áa]vel|talvez|deve ser|deve ter|segundo a família|falta a prova|se for/i;
+
+/**
+ * Biografias que deixaram de bater com a ficha (quem mudou os campos não reviu a `bio`) e fichas
+ * com nome que ainda não têm biografia.
+ * @returns {{p: object, motivos: string[]}[]}
+ */
+export function biosARever(tree) {
+  const ix = indice(tree), out = [];
+  for (const p of tree.people) {
+    if (!p.n) continue;
+    const bio = p.bio, m = [];
+    if (!bio) { out.push({ p, motivos: ['não tem biografia'] }); continue; }
+    const falta = (rotulo, d) => { const y = ano(d); if (y && !bio.includes(String(y))) m.push(`${rotulo} (${y}) não aparece na biografia`); };
+    falta('o ano de nascimento', p.b);
+    falta('o ano do óbito', p.d);
+    for (const { conj } of ix.uniao.get(p.id) || []) falta(`o ano do casamento com ${nome(ix.byId.get(conj))}`, ix.cas(p.id, conj));
+    // Datas por extenso: a do nascimento na primeira frase, a do óbito numa frase começada por "Morreu".
+    const completa = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+    const txt = x => `${x[1]} de ${x[2]} de ${x[3]}`;
+    const n1 = new RegExp(`nasceu[^.]*?${DATA_TXT}`, 'u').exec(bio.split(/(?<=[.!?»]) /)[0]);
+    if (n1 && completa(p.b) && txt(n1) !== data(p.b)) m.push(`a biografia diz que nasceu a ${txt(n1)}, a ficha diz ${data(p.b)}`);
+    const o1 = new RegExp(`(?:^|[.!?»] )(?:Morreu|Faleceu)[^.]*?${DATA_TXT}`, 'u').exec(bio);
+    if (o1 && completa(p.d) && txt(o1) !== data(p.d)) m.push(`a biografia diz que morreu a ${txt(o1)}, a ficha diz ${data(p.d)}`);
+    // Nomes ligados: o texto de [[id|texto]] tem de ter pelo menos uma palavra do nome dessa pessoa.
+    for (const [, id, texto] of bio.matchAll(/\[\[([^|\]]+)\|([^\]]+)\]\]/g)) {
+      const q = ix.byId.get(id);
+      if (!q) { m.push(`liga a uma ficha que não existe (${id})`); continue; }
+      const nomes = new Set([q.n, q.sh, q.alc].flatMap(palavras));
+      if (!palavras(texto).some(w => nomes.has(w))) m.push(`chama "${texto}" a ${nome(q)}`);
+    }
+    if (/ligação por confirmar/i.test(p.note || '') && !RESSALVA.test(bio)) m.push('a nota diz "Ligação por confirmar" e a biografia não leva a dúvida');
+    if (m.length) out.push({ p, motivos: m });
+  }
+  return out;
+}
+
+// ---- Perguntas para a família --------------------------------------------------------
+
+/** Até quantos anos atrás a família ainda se pode lembrar de alguém (avós e bisavós de quem é vivo). */
+const MEMORIA = 150;
+
+/**
+ * O que perguntar à família sobre a pessoa: só o que a regra dos vivos e dos menores deixa escrever.
+ * As dúvidas da pesquisa entram por `look`: cada frase começada por "Perguntar à família" passa a pergunta.
+ * `feitos` guarda os casamentos já perguntados, para não se repetirem na ficha do outro cônjuge.
+ */
+export function perguntas(p, ix, l = lacunas(p, ix), feitos = new Set()) {
+  const agora = new Date().getFullYear(), q = [];
+  const tem = f => l.falta.includes(f);
+  if (l.vivo || l.ano >= agora - MEMORIA) {
+    if (!p.n) q.push('Como se chama?');
+    const nasc = tem('nascimento'), terra = tem('terra de nascimento');
+    if (agora - l.ano < 18) { if (nasc) q.push('Em que ano nasceu?'); }
+    else {
+      if (nasc || terra) q.push(nasc && terra ? 'Quando e em que terra nasceu?' : nasc ? 'Quando nasceu?' : 'Em que terra nasceu?');
+      if (tem('casamento')) for (const { conj } of ix.uniao.get(p.id) || []) {
+        const casal = [p.id, conj].sort().join('|'), c = ix.byId.get(conj);
+        if (ix.cas(p.id, conj) || feitos.has(casal)) continue;
+        feitos.add(casal);
+        q.push(c?.n ? `Quando e onde casou com ${c.n}?` : 'Quando e onde casou?');
+      }
+      if (l.vivo && l.ano <= agora - 75) q.push(`Ainda é ${gen(p, 'vivo', 'viva')}? Se já morreu, quando e onde?`);
+      if (!l.vivo) {
+        const viveu = tem('onde viveu'), oficio = tem('ofício');
+        if (viveu || oficio) q.push(viveu && oficio ? 'Em que terra viveu e que ofício tinha?' : viveu ? 'Em que terra viveu?' : 'Que ofício tinha?');
+        if (tem('óbito')) q.push('Quando e onde morreu, e em que cemitério está?');
+        if (tem('história (alcunha, curiosidade, notícia)')) q.push(`Tinha alcunha? Que histórias se contam ${gen(p, 'dele', 'dela')}? Há fotografias?`);
+      }
+    }
+  }
+  for (const pista of p.look || []) for (const [, f] of limpa(pista).matchAll(/Perguntar à família,? ([^.?!]*)[.?!]/g)) {
+    const t = f.replace(/^se /, '');
+    q.push(t[0].toUpperCase() + t.slice(1) + '?');
+  }
+  return q;
+}
+
+/** Texto de docs/perguntas-familia.md: o que só a família sabe, por ramo (cada casal mais antigo com os descendentes). */
+export function docPerguntas(tree) {
+  const ix = indice(tree), agora = new Date().getFullYear();
+  const todos = new Map(), feitos = new Set();
+  for (const p of [...tree.people].sort((a, b) => a.r - b.r || a.x - b.x)) {
+    const l = lacunas(p, ix);
+    if (!(l.vivo || l.ano >= agora - MEMORIA || (p.look || []).some(x => /Perguntar à família/.test(x)))) continue;
+    todos.set(p.id, { p, q: perguntas(p, ix, l, feitos), vivo: l.vivo });
+  }
+  // Ramo: sobe pelos pais que estão na lista (primeiro o que também tem pais na lista) até ao casal mais antigo.
+  const paisDe = id => (ix.pais.get(id) || []).filter(x => todos.has(x));
+  const topo = (id, visto = new Set()) => {
+    for (let cur = id; ;) {
+      if (visto.has(cur)) return cur;
+      visto.add(cur);
+      const ps = paisDe(cur);
+      if (ps.length) { cur = ps.find(x => paisDe(x).length) || ps[0]; continue; }
+      // Sem pais na lista: quem casou para dentro de um ramo fica no ramo do cônjuge.
+      const c = (ix.uniao.get(cur) || []).map(u => u.conj).find(x => todos.has(x) && paisDe(x).length && !visto.has(x));
+      if (!c) return cur;
+      cur = c;
+    }
+  };
+  const ramos = new Map();
+  for (const id of todos.keys()) {
+    const t = topo(id), c = (ix.uniao.get(t) || []).map(u => u.conj).find(x => todos.has(x));
+    const chave = [t, c].filter(Boolean).sort((a, b) => ix.byId.get(a).x - ix.byId.get(b).x || (a < b ? -1 : 1)).join('+');
+    if (!ramos.has(chave)) ramos.set(chave, []);
+    ramos.get(chave).push(todos.get(id));
+  }
+  const com = [...todos.values()].filter(x => x.q.length);
+  const out = [cabecalho('Perguntas para a família', `O que falta às fichas das gerações de que a família ainda se lembra e que nenhum arquivo dá: ${com.length} pessoas, ${com.reduce((s, x) => s + x.q.length, 0)} perguntas, por ramo. De pessoas vivas pergunta-se só o nascimento (data e terra) e o casamento; de menores, só o ano; de quem já morreu, também onde viveu, o ofício, o óbito e as histórias. No fim de cada pessoa vêm as dúvidas da pesquisa (as frases "Perguntar à família…" das pistas da ficha). Não se escrevem moradas, telefones, emails, profissões nem saúde de pessoas vivas. As respostas entram na ficha com "(informação da família, ainda sem registo)" e a pergunta deixa de aparecer aqui.`)];
+  const titulo = ids => ids.split('+').map(id => nome(ix.byId.get(id))).join(' e ');
+  const lado = k => { const p = ix.byId.get(k.split('+')[0]); return p ? p.s : ''; };
+  const chaves = [...ramos.keys()].sort((a, b) => 'pmk'.indexOf(lado(a)) - 'pmk'.indexOf(lado(b)) || ix.byId.get(a.split('+')[0]).r - ix.byId.get(b.split('+')[0]).r || ix.byId.get(a.split('+')[0]).x - ix.byId.get(b.split('+')[0]).x);
+  for (const k of chaves) {
+    const gente = ramos.get(k).filter(x => x.q.length).sort((a, b) => a.p.r - b.p.r || a.p.x - b.p.x);
+    if (!gente.length) continue;
+    out.push(`\n## Ramo de ${titulo(k)}${lados(tree)[lado(k)] ? ` (${lados(tree)[lado(k)]})` : ''}\n\n`);
+    for (const { p, q, vivo } of gente) {
+      out.push(`- **${nome(p)}** — ${limpa(p.rel)}${vivo ? '' : gen(p, ', já falecido', ', já falecida')}\n`);
+      for (const x of q) out.push(`  - ${x}\n`);
+    }
+  }
+  return out.join('');
+}
+
 // ---- Documentos ----------------------------------------------------------------
 
 /** Títulos dos lados da árvore; `config.lados` no tree.json substitui-os. */
@@ -255,6 +388,13 @@ export function docLacunas(tree) {
   for (const t of todos) for (const f of t.l.fontes) cont.set(f, (cont.get(f) || 0) + 1);
   out.push('\n## Fontes que mais adiantam\n\nQuantas pessoas cada fonte pode ajudar (pela época e pelo distrito).\n\n');
   for (const [f, c] of [...cont].sort((a, b) => b[1] - a[1]).slice(0, 25)) out.push(`- ${c} — ${f}\n`);
+  const rever = biosARever(tree);
+  out.push('\n## Biografias a rever\n\n');
+  if (!rever.length) out.push('Nenhuma: todas as fichas com nome têm biografia e ela bate com os campos.\n');
+  else {
+    out.push('A biografia (`bio`) destas pessoas falta ou deixou de bater com a ficha. Revê-a antes do commit: há um teste que falha enquanto esta lista não estiver vazia.\n\n');
+    for (const { p, motivos } of rever) out.push(`- **${nome(p)}** (\`${p.id}\`): ${motivos.join('; ')}.\n`);
+  }
   for (const s of ['p', 'm', 'k']) {
     const t = todos.filter(x => x.p.s === s && x.l.falta.length).sort((a, b) => ordem(a.p, b.p));
     if (!t.length) continue;
@@ -279,5 +419,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
   fs.writeFileSync(path.join(root, 'docs/biografias.md'), docBiografias(tree));
   fs.writeFileSync(path.join(root, 'docs/lacunas.md'), docLacunas(tree));
-  console.log(`docs/biografias.md e docs/lacunas.md: ${tree.people.length} pessoas.`);
+  fs.writeFileSync(path.join(root, 'docs/perguntas-familia.md'), docPerguntas(tree));
+  const rever = biosARever(tree).length;
+  console.log(`docs/biografias.md, docs/lacunas.md e docs/perguntas-familia.md: ${tree.people.length} pessoas${rever ? `; ${rever} biografias a rever (ver docs/lacunas.md)` : ''}.`);
 }

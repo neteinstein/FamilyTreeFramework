@@ -96,7 +96,8 @@
       "ofi": [
         "carpinteiro (1955)"
       ],
-      "esc": true
+      "esc": true,
+      "bio": "Tiago nasceu em Braga a 5 de fevereiro de 1930 e foi carpinteiro. Casou com a [[hel|Helena Leal]] a 8 de setembro de 1956 e tiveram a [[sil|Sílvia]]. Viveu em Braga e morreu a 30 de junho de 2009."
     },
     {
       "id": "hel",
@@ -116,7 +117,8 @@
       "note": "Mãe da [[sil|Sílvia]]. Bordadeira, conhecida na terra pelos lenços de namorados.",
       "look": [
         "Data de casamento por confirmar (Braga, anos 1950)."
-      ]
+      ],
+      "bio": "Helena nasceu em Vila Verde a 11 de outubro de 1934. Era bordadeira, conhecida na terra pelos lenços de namorados. Casou com o [[tia|Tiago Pacheco]] a 8 de setembro de 1956, viveu em Braga e foi mãe da [[sil|Sílvia]]. Morreu a 17 de abril de 2020."
     },
     {
       "id": "fer",
@@ -134,7 +136,8 @@
       "dl": "Évora",
       "ofi": [
         "ferroviário (1960)"
-      ]
+      ],
+      "bio": "Fernando nasceu em Évora a 3 de maio de 1929 e era ferroviário em 1960. Casou com a [[lur|Lurdes Batista]] e foi pai do [[luis|Luís]]. Viveu em Évora e morreu a 21 de agosto de 2001."
     },
     {
       "id": "lur",
@@ -149,7 +152,8 @@
       "d": "2018-03-12",
       "pl": "Estremoz",
       "res": "Évora",
-      "dl": "Évora"
+      "dl": "Évora",
+      "bio": "Lurdes nasceu em Estremoz a 8 de dezembro de 1932. Casou com o [[fer|Fernando Rocha]], viveu em Évora e foi mãe do [[luis|Luís]]. Morreu a 12 de março de 2018."
     },
     {
       "id": "ama",
@@ -184,7 +188,8 @@
       "d": "2011-10-05",
       "pl": "Sintra",
       "res": "Lisboa; depois Sintra",
-      "dl": "Sintra"
+      "dl": "Sintra",
+      "bio": "Adelaide nasceu em Sintra a 27 de abril de 1933. Casou com o [[ama|Amadeu Freitas]] e tiveram quatro filhos: a [[ine|Inês]], o [[rob|Roberto]], a [[cla|Clara]] e o [[nuno|Nuno]]. Viveu em Lisboa e depois em Sintra. Morreu a 5 de outubro de 2011."
     },
     {
       "id": "rog",
@@ -196,7 +201,8 @@
       "sh": "Rogério Aguiar",
       "g": "m",
       "b": "1955-06-01",
-      "pl": "Braga"
+      "pl": "Braga",
+      "bio": "Rogério nasceu em Braga a 1 de junho de 1955. Casou com a [[bea|Beatriz Magalhães]] a 19 de abril de 1980 e são pais do [[dua|Duarte]] e da [[rit|Rita]]."
     },
     {
       "id": "bea",
@@ -209,7 +215,8 @@
       "g": "f",
       "b": "1957-09-15",
       "pl": "Guimarães",
-      "note": "Irmã mais velha do Carlos. Casou com o Rogério Aguiar."
+      "note": "Irmã mais velha do Carlos. Casou com o Rogério Aguiar.",
+      "bio": "Beatriz nasceu em Guimarães a 15 de setembro de 1957, filha do [[man|Manuel]] e da [[gra|Maria da Graça]], e é a irmã mais velha do [[car|Carlos]]. Casou com o [[rog|Rogério Aguiar]] a 19 de abril de 1980 e têm dois filhos, o [[dua|Duarte]] e a [[rit|Rita]]."
     },
     {
       "id": "car",
@@ -228,7 +235,8 @@
           "Tese de doutoramento \"Os moinhos de água do rio Exemplo\" (fictícia, só para exemplo)",
           "https://example.org/tese-carlos"
         ]
-      ]
+      ],
+      "bio": "Carlos nasceu em Guimarães a 20 de janeiro de 1959, filho do [[man|Manuel]] e da [[gra|Maria da Graça]]. Casou com a [[sil|Sílvia Pacheco]] a 20 de julho de 1985, na Sé de Braga, e é pai da [[ana|Ana]]."
     },
     {
       "id": "sil",
@@ -240,7 +248,8 @@
       "sh": "Sílvia Pacheco",
       "g": "f",
       "b": "1961-03-30",
-      "pl": "Braga"
+      "pl": "Braga",
+      "bio": "Sílvia nasceu em Braga a 30 de março de 1961, filha do [[tia|Tiago]] e da [[hel|Helena]]. Casou com o [[car|Carlos Magalhães]] a 20 de julho de 1985, na Sé de Braga, e é mãe da [[ana|Ana]]."
     },
     {
       "id": "luis",
@@ -253,7 +262,8 @@
       "g": "m",
       "b": "1956-11-11",
       "pl": "Évora",
-      "note": "Pai do Rui, do Gonçalo e da Marta."
+      "note": "Pai do Rui, do Gonçalo e da Marta.",
+      "bio": "Luís nasceu em Évora a 11 de novembro de 1956, filho do [[fer|Fernando]] e da [[lur|Lurdes]]. Casou com a [[ine|Inês Freitas]] a 5 de maio de 1984 e têm três filhos: o [[rui|Rui]], o [[gon|Gonçalo]] e a [[marta|Marta]]."
     },
     {
       "id": "ine",
@@ -265,7 +275,8 @@
       "sh": "Inês Rocha",
       "g": "f",
       "b": "1958-02-25",
-      "pl": "Lisboa"
+      "pl": "Lisboa",
+      "bio": "Inês nasceu em Lisboa a 25 de fevereiro de 1958, filha do [[ama|Amadeu]] e da [[ade|Adelaide]]. Casou com o [[luis|Luís Rocha]] a 5 de maio de 1984 e é mãe do [[rui|Rui]], do [[gon|Gonçalo]] e da [[marta|Marta]]."
     },
     {
       "id": "rob",
@@ -277,7 +288,8 @@
       "sh": "Roberto Freitas",
       "g": "m",
       "b": "1960-07-07",
-      "pl": "Lisboa"
+      "pl": "Lisboa",
+      "bio": "Roberto nasceu em Lisboa a 7 de julho de 1960, filho do [[ama|Amadeu]] e da [[ade|Adelaide]]. Casou com a [[lou|Lourdes Seixas]] e têm três filhos: a [[c1|Joana]], o [[c2|André]] e o [[c3|Miguel]]."
     },
     {
       "id": "lou",
@@ -289,7 +301,8 @@
       "sh": "Lourdes Freitas",
       "g": "f",
       "b": "1962-05-19",
-      "pl": "Sintra"
+      "pl": "Sintra",
+      "bio": "Lourdes nasceu em Sintra a 19 de maio de 1962. Casou com o [[rob|Roberto Freitas]] e é mãe da [[c1|Joana]], do [[c2|André]] e do [[c3|Miguel]]."
     },
     {
       "id": "cla",
@@ -301,7 +314,8 @@
       "sh": "Clara Freitas",
       "g": "f",
       "b": "1963-08-02",
-      "pl": "Lisboa"
+      "pl": "Lisboa",
+      "bio": "Clara nasceu em Lisboa a 2 de agosto de 1963, filha do [[ama|Amadeu]] e da [[ade|Adelaide]]."
     },
     {
       "id": "nuno",
@@ -313,7 +327,8 @@
       "sh": "Nuno Freitas",
       "g": "m",
       "b": "1966-12-24",
-      "pl": "Sintra"
+      "pl": "Sintra",
+      "bio": "Nuno nasceu em Sintra a 24 de dezembro de 1966 e é o mais novo dos quatro filhos do [[ama|Amadeu]] e da [[ade|Adelaide]]. Casou com a [[sar|Sara Lima]] e é pai da [[pri|Leonor]]."
     },
     {
       "id": "sar",
@@ -325,7 +340,8 @@
       "sh": "Sara Lima",
       "g": "f",
       "b": "1968-04-04",
-      "pl": "Lisboa"
+      "pl": "Lisboa",
+      "bio": "Sara nasceu em Lisboa a 4 de abril de 1968. Casou com o [[nuno|Nuno Freitas]] e é mãe da [[pri|Leonor]]."
     },
     {
       "id": "dua",
@@ -337,7 +353,8 @@
       "sh": "Duarte Aguiar",
       "g": "m",
       "b": "1982-02-12",
-      "pl": "Braga"
+      "pl": "Braga",
+      "bio": "Duarte nasceu em Braga a 12 de fevereiro de 1982, filho do [[rog|Rogério]] e da [[bea|Beatriz]]."
     },
     {
       "id": "rit",
@@ -349,7 +366,8 @@
       "sh": "Rita Aguiar",
       "g": "f",
       "b": "1985-10-30",
-      "pl": "Braga"
+      "pl": "Braga",
+      "bio": "Rita nasceu em Braga a 30 de outubro de 1985, filha do [[rog|Rogério]] e da [[bea|Beatriz]]. É mãe da [[lia|Lia]] e do [[ped|Pedro]]."
     },
     {
       "id": "ana",
@@ -387,7 +405,8 @@
           "Facebook",
           "https://example.org/perfil-rui"
         ]
-      ]
+      ],
+      "bio": "Rui nasceu em Évora a 3 de setembro de 1986, filho do [[luis|Luís]] e da [[ine|Inês]]. Casou com a [[ana|Ana Magalhães]] a 13 de setembro de 2014, na igreja de São Francisco, em Évora, e são pais do [[tom|Tomás]] e da [[sof|Sofia]]."
     },
     {
       "id": "gon",
@@ -399,7 +418,8 @@
       "sh": "Gonçalo Rocha",
       "g": "m",
       "b": "1989-06-21",
-      "pl": "Évora"
+      "pl": "Évora",
+      "bio": "Gonçalo nasceu em Évora a 21 de junho de 1989, filho do [[luis|Luís]] e da [[ine|Inês]]. Foi testemunha do casamento do irmão [[rui|Rui]], em 2014."
     },
     {
       "id": "marta",
@@ -412,7 +432,8 @@
       "g": "f",
       "b": "1991-01-08",
       "pl": "Évora",
-      "note": "Irmã mais nova do Rui. Casada com o Hugo Lobo."
+      "note": "Irmã mais nova do Rui. Casada com o Hugo Lobo.",
+      "bio": "Marta nasceu em Évora a 8 de janeiro de 1991 e é a mais nova dos três filhos do [[luis|Luís]] e da [[ine|Inês]]. Casou com o [[hug|Hugo Lobo]] a 1 de junho de 2019 e é mãe do [[mat|Mateus]]."
     },
     {
       "id": "hug",
@@ -425,7 +446,8 @@
       "g": "m",
       "b": "1990-03-15",
       "pl": "Lisboa",
-      "note": "Casado com a Marta. Conheceram-se na universidade, em Lisboa."
+      "note": "Casado com a Marta. Conheceram-se na universidade, em Lisboa.",
+      "bio": "Hugo nasceu em Lisboa a 15 de março de 1990. Conheceu a [[marta|Marta]] na universidade, em Lisboa, casaram a 1 de junho de 2019 e são pais do [[mat|Mateus]]."
     },
     {
       "id": "c1",
@@ -437,7 +459,8 @@
       "sh": "Joana Freitas",
       "g": "f",
       "b": "1987-11-02",
-      "pl": "Sintra"
+      "pl": "Sintra",
+      "bio": "Joana nasceu em Sintra a 2 de novembro de 1987 e é a mais velha dos três filhos do [[rob|Roberto]] e da [[lou|Lourdes]]."
     },
     {
       "id": "c2",
@@ -449,7 +472,8 @@
       "sh": "André Freitas",
       "g": "m",
       "b": "1990-08-14",
-      "pl": "Sintra"
+      "pl": "Sintra",
+      "bio": "André nasceu em Sintra a 14 de agosto de 1990, filho do [[rob|Roberto]] e da [[lou|Lourdes]]."
     },
     {
       "id": "c3",
@@ -461,7 +485,8 @@
       "sh": "Miguel Freitas",
       "g": "m",
       "b": "1994-12-01",
-      "pl": "Sintra"
+      "pl": "Sintra",
+      "bio": "Miguel nasceu em Sintra a 1 de dezembro de 1994, filho do [[rob|Roberto]] e da [[lou|Lourdes]]."
     },
     {
       "id": "pri",
@@ -473,7 +498,8 @@
       "sh": "Leonor Freitas",
       "g": "f",
       "b": "1997-07-25",
-      "pl": "Lisboa"
+      "pl": "Lisboa",
+      "bio": "Leonor nasceu em Lisboa a 25 de julho de 1997, filha do [[nuno|Nuno]] e da [[sar|Sara]]."
     },
     {
       "id": "tom",
@@ -498,7 +524,8 @@
       "sh": "Sofia Rocha",
       "g": "f",
       "b": "2019-10-22",
-      "pl": "Évora"
+      "pl": "Évora",
+      "bio": "Sofia nasceu em 2019 e é filha da [[ana|Ana]] e do [[rui|Rui]]."
     },
     {
       "id": "mat",
@@ -510,7 +537,8 @@
       "sh": "Mateus Lobo",
       "g": "m",
       "b": "2021-02-02",
-      "pl": "Lisboa"
+      "pl": "Lisboa",
+      "bio": "Mateus nasceu em 2021 e é filho da [[marta|Marta]] e do [[hug|Hugo]]."
     },
     {
       "id": "lia",
@@ -522,7 +550,8 @@
       "sh": "Lia Rebelo",
       "g": "f",
       "b": "2014-06-18",
-      "pl": "Braga"
+      "pl": "Braga",
+      "bio": "Lia nasceu em 2014 e é filha da [[rit|Rita]]."
     },
     {
       "id": "ped",
@@ -534,7 +563,8 @@
       "sh": "Pedro Rebelo",
       "g": "m",
       "b": "2017-09-05",
-      "pl": "Braga"
+      "pl": "Braga",
+      "bio": "Pedro nasceu em 2017 e é filho da [[rit|Rita]]."
     },
     {
       "id": "cos",
@@ -556,7 +586,8 @@
       "g": "f",
       "b": "1936-04-02",
       "pl": "Lisboa",
-      "note": "Irmã do Amadeu. Pessoa fictícia, para exemplo."
+      "note": "Irmã do Amadeu. Pessoa fictícia, para exemplo.",
+      "bio": "Irene nasceu em Lisboa a 2 de abril de 1936 e é irmã do [[ama|Amadeu]]."
     }
   ],
   "couples": [

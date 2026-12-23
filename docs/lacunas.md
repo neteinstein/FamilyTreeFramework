@@ -36,6 +36,10 @@ Quantas pessoas cada fonte pode ajudar (pela época e pelo distrito).
 - 1 — família (quem sabe o nome?)
 - 1 — família; nascimento com menos de 100 anos não é público
 
+## Biografias a rever
+
+Nenhuma: todas as fichas com nome têm biografia e ela bate com os campos.
+
 ## Lado da Ana
 
 ### Geração 6

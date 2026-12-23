@@ -110,6 +110,16 @@ Por ordem de preferência. O `docs/plano-pesquisa.md` tem a estratégia por fase
   - No visualizador, escolhe "Imagem" no filtro; se o número da página não mudar a
     imagem, carrega na seta seguinte.
   - Os batismos têm muitas vezes à margem o casamento e o óbito (averbamentos).
+  - `python3 scripts/digitarq.py` fala com a API pública do digitarq, sem browser: `ref`
+    (código de referência → id), `kids` (séries de uma paróquia, livros de uma série),
+    `busca` (pesquisa livre: passaportes, processos e inventários descritos por pessoa),
+    `n` (número de imagens; 0 = não digitalizado) e `img` (descarrega uma imagem já sem a
+    moldura preta, inteira ou em metades e quartos, para ler).
+  - Nos livros da segunda metade do século XIX cada imagem são duas páginas abertas, com
+    3 a 5 assentos; o número, o lugar e o nome de cada assento estão à margem e leem-se
+    na imagem inteira: é assim que se percorre um livro de óbitos. Para ler um assento,
+    pede as duas metades; para os averbamentos à margem, os quartos. Se os algarismos
+    não forem claros, escreve a dúvida.
 - **Arquivo da Universidade de Coimbra** (<https://pesquisa.auc.uc.pt/>): é o arquivo distrital de Coimbra, com
   catálogo próprio.
 - **Civil Online** (`civilonline.mj.pt`, pago): certidões pedidas online. Nascimentos
@@ -151,11 +161,19 @@ Por ordem de preferência. O `docs/plano-pesquisa.md` tem a estratégia por fase
 
 ### Biografias e lacunas
 
-- `npm run biografias` gera `docs/biografias.md` (um rascunho de mini biografia por
-  pessoa, só com o que a ficha tem) e `docs/lacunas.md` (o que falta a cada uma e que
-  fontes o podem dar, pela época e pelo distrito). Usa-o para escolher o que pesquisar a
-  seguir e corre-o outra vez depois de mudar a árvore. Os títulos dos lados vêm de
-  `config.lados`; os concelhos e arquivos conhecidos estão no início do script.
+- `npm run biografias` gera `docs/biografias.md` (a biografia de cada pessoa: a da ficha
+  ou, se ainda não houver, um rascunho só com o que a ficha tem), `docs/lacunas.md` (o que
+  falta a cada uma e que fontes o podem dar, pela época e pelo distrito, e as biografias a
+  rever) e `docs/perguntas-familia.md` (o que só a família sabe, por ramo, pronto a
+  enviar). Usa-o para escolher o que pesquisar a seguir e corre-o outra vez depois de mudar
+  a árvore. Os títulos dos lados vêm de `config.lados`; os concelhos e arquivos conhecidos
+  estão no início do script.
+- As perguntas à família respeitam a regra dos vivos: de vivos, só o nascimento e o
+  casamento; de menores, só o ano; de quem já morreu, também onde viveu, o ofício, o óbito
+  e as histórias. Uma dúvida que só a família resolve escreve-se em `look` numa frase
+  começada por "Perguntar à família" e que se perceba sozinha ("Perguntar à família se a
+  Beatriz é mais velha ou mais nova que o Carlos."): o documento apanha-a como pergunta.
+  Quando a resposta chegar, tira a frase de `look`.
 - `npm run prioridades` gera `docs/prioridades.md`: as pessoas por ordem da probabilidade de
   uma pesquisa online dar informação nova (época, quão distinto é o nome, terra e data, ofício
   com rasto público, emigração, o que já foi pesquisado), com a fonte mais provável e as
@@ -191,6 +209,12 @@ Para cada pessoa nova ou atualizada, preenche tudo o que os registos derem:
   notas e fontes); o que é duvidoso leva a dúvida ("talvez", "segundo a família", "por
   confirmar"). Datas por extenso ("12 de março de 1901") e `[[id|Nome]]` para os parentes.
   Quando mudares os campos de alguém (uma data, um casamento, um óbito novo), revê a `bio`.
+  Toda a ficha com nome tem de ter `bio`: quando acrescentares uma pessoa, escreve-a logo, e
+  quando mudares um nome, revê as biografias que o citam. Há um teste que falha se faltar uma
+  biografia, se o ano de `b`, `d` ou do casamento não aparecer nela, se a data por extenso não
+  bater com a ficha, se um `[[id|Nome]]` já não tiver nada do nome dessa pessoa ou se a `note`
+  disser "Ligação por confirmar" e a biografia não levar a dúvida. A lista fica em
+  `docs/lacunas.md`, na secção "Biografias a rever" (`npm run biografias`).
   De pessoas vivas diz só o que é público e neutro (nascimento, pais, casamento, filhos, o
   que foi publicado); nunca profissão, morada, saúde nem nada de `privado.json`. Menores: só
   o nome próprio, o ano e os pais.
