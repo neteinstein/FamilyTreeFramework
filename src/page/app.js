@@ -786,18 +786,53 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
 function renderAll(){renderList();renderBD();renderTL();renderTR();esqRender()}
 
 // --- GEDCOM export and print
-function gedcom(ids,file){const MM=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],gd=s=>{const{y,m,d}=pd(s);return d+' '+MM[m-1]+' '+y};
- const L=['0 HEAD','1 SOUR ARVORE-FAMILIA','1 GEDC','2 VERS 5.5.1','2 FORM LINEAGE-LINKED','1 CHAR UTF-8'],note=(t,lv)=>{const c=[];for(let i=0;i<t.length;i+=200)c.push(t.slice(i,i+200));return c.map((x,i)=>(i?lv+1+' CONC ':lv+' NOTE ')+x)};
+// Com pub ('fora' ou 'anon') o ficheiro é para pôr num site de genealogia: passa tudo por pubP e sai sem casamentos de vivos nem textos livres.
+function gedcom(ids,file,pub){const MM=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],gd=s=>{const{y,m,d}=pd(s);return d+' '+MM[m-1]+' '+y};
+ const L=['0 HEAD','1 SOUR ARVORE-FAMILIA','1 SUBM @U1@','1 GEDC','2 VERS 5.5.1','2 FORM LINEAGE-LINKED','1 CHAR UTF-8'],note=(t,lv)=>{const c=[];for(let i=0;i<t.length;i+=200)c.push(t.slice(i,i+200));return c.map((x,i)=>(i?lv+1+' CONC ':lv+' NOTE ')+x)};
  const S=ids?new Set(ids):null,inS=x=>!!x&&!!byId[x]&&(!S||S.has(x));
  const F=couples.map(c=>[inS(c[0])?c[0]:null,inS(c[1])?c[1]:null,c[2].filter(inS)]).map(c=>c[0]?c:[c[1],null,c[2]]).filter(c=>c[0]&&(c[1]||c[2].length)).map((c,i)=>({id:'@F'+(i+1)+'@',c}));
- for(const p of people){if(!inS(p.id))continue;L.push('0 @I'+p.id+'@ INDI');L.push('1 NAME '+(p.n?givenOf(p)+' /'+surOf(p).join(' ')+'/':'('+p.ph+') //'));if(p.alc)L.push('2 NICK '+p.alc);L.push('1 SEX '+(p.g==='f'?'F':'M'));
-  if(p.pf)L.push('1 OCCU '+p.pf);(p.ofi||[]).forEach(o=>{const r=ofP(o);L.push('1 OCCU '+r.o);if(r.de)L.push('2 DATE '+(r.ate?'FROM '+r.de+' TO '+r.ate:({'c.':'ABT ','antes de':'BEF ','depois de':'AFT '}[r.q]||'')+r.de));if(r.nota)L.push('2 NOTE '+r.nota)});if(p.res){L.push('1 RESI');L.push('2 PLAC '+p.res)}(p.mor||[]).forEach(m=>{L.push('1 RESI');L.push(...note(m,2))});if(p.fis)L.push(...note(plainT(p.fis),1).map(x=>x.replace(/^1 NOTE/,'1 DSCR')));(p.emi||[]).forEach(m=>{L.push('1 EMIG');L.push(...note(plainT(m),2))});(p.mil||[]).forEach(m=>{L.push('1 EVEN');L.push('2 TYPE Serviço militar');L.push(...note(plainT(m),2))});if(p.bap){L.push('1 BAPM');L.push('2 DATE '+gd(p.bap));if(p.bapl)L.push('2 PLAC '+p.bapl)}if(p.b||p.pl||p.cg){L.push('1 BIRT');if(p.b)L.push('2 DATE '+gd(p.b));else if(p.cg)L.push('2 DATE '+p.cg);if(p.pl)L.push('2 PLAC '+p.pl)}
+ for(const p0 of people){if(!inS(p0.id))continue;const p=pub?pubP(p0):p0;L.push('0 @I'+p.id+'@ INDI');L.push('1 NAME '+(p.n?givenOf(p)+' /'+p.n.slice(givenOf(p).length).trim()+'/':(p.viva?'Pessoa viva':'('+p.ph+')')+' //'));if(p.alc)L.push('2 NICK '+p.alc);L.push('1 SEX '+(p.g==='f'?'F':'M'));
+  if(p.pf)L.push('1 OCCU '+p.pf);(p.ofi||[]).forEach(o=>{const r=ofP(o);L.push('1 OCCU '+r.o);if(r.de)L.push('2 DATE '+(r.ate?'FROM '+r.de+' TO '+r.ate:({'c.':'ABT ','antes de':'BEF ','depois de':'AFT '}[r.q]||'')+r.de));if(r.nota&&!pub)L.push('2 NOTE '+r.nota)});if(p.res){L.push('1 RESI');L.push('2 PLAC '+p.res)}(p.mor||[]).forEach(m=>{L.push('1 RESI');L.push(...note(m,2))});if(p.fis)L.push(...note(plainT(p.fis),1).map(x=>x.replace(/^1 NOTE/,'1 DSCR')));(p.emi||[]).forEach(m=>{L.push('1 EMIG');L.push(...note(plainT(m),2))});(p.mil||[]).forEach(m=>{L.push('1 EVEN');L.push('2 TYPE Serviço militar');L.push(...note(plainT(m),2))});if(p.bap){L.push('1 BAPM');L.push('2 DATE '+gd(p.bap));if(p.bapl)L.push('2 PLAC '+p.bapl)}if(p.b||p.pl||p.cg){L.push('1 BIRT');if(p.b)L.push('2 DATE '+gd(p.b));else if(p.cg)L.push('2 DATE '+p.cg);if(p.pl)L.push('2 PLAC '+p.pl)}
   if(p.dec){L.push('1 DEAT'+(p.d||p.dl?'':' Y'));if(p.d)L.push('2 DATE '+gd(p.d));if(p.dl)L.push('2 PLAC '+p.dl);if(p.cm)L.push('2 CAUS '+plainT(p.cm))}if(p.sep){L.push('1 BURI');L.push(...note(plainT(p.sep),2))}
   F.filter(f=>f.c[2].includes(p.id)).forEach(f=>L.push('1 FAMC '+f.id));F.filter(f=>f.c[0]===p.id||f.c[1]===p.id).forEach(f=>L.push('1 FAMS '+f.id));
   const nt=plainT([p.bio,p.note,p.bd&&'Aniversário: '+p.bd,p.mae&&'Mãe: '+p.mae,p.bh&&'Hora de nascimento: '+p.bh,p.pad&&'Padrinhos: '+p.pad,p.esc!==undefined&&(p.esc?'Sabia escrever.':'Não sabia escrever.'),p.ob&&'Óbito: '+p.ob,p.ofil&&'Outros filhos: '+p.ofil,p.sib&&'Irmãos: '+p.sib].filter(Boolean).join(' '));if(nt)L.push(...note(nt,1))}
- for(const f of F){const[a,b,k]=f.c;L.push('0 '+f.id+' FAM');{const cd=b&&casOf(a,b),cn=b&&casnOf(a,b);if(cd||cn){L.push('1 MARR');if(cd)L.push('2 DATE '+gd(cd));if(cn)L.push(...note(cn,2))}}[a,b].filter(Boolean).forEach(x=>L.push('1 '+(byId[x].g==='f'?'WIFE':'HUSB')+' @I'+x+'@'));k.forEach(x=>L.push('1 CHIL @I'+x+'@'))}
- L.push('0 TRLR');const u=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=file||CONF.ficheiro+'.ged';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+ for(const f of F){const[a,b,k]=f.c;L.push('0 '+f.id+' FAM');if(!pub||(faleceu(a)&&(!b||faleceu(b)))){const cd=b&&casOf(a,b),cn=!pub&&b&&casnOf(a,b);if(cd||cn){L.push('1 MARR');if(cd)L.push('2 DATE '+gd(cd));if(cn)L.push(...note(cn,2))}}[a,b].filter(Boolean).forEach(x=>L.push('1 '+(byId[x].g==='f'?'WIFE':'HUSB')+' @I'+x+'@'));k.forEach(x=>L.push('1 CHIL @I'+x+'@'))}
+ L.push('0 @U1@ SUBM','1 NAME Árvore da família','0 TRLR');const u=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=file||CONF.ficheiro+'.ged';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 document.getElementById('ged').addEventListener('click',()=>tab(document.getElementById('t-ex')));
+// --- Publicar noutros sites: quem se pode dar como falecido e o que se pode dizer dessa pessoa
+// Aqui não chega p.dec (na página, todas as gerações antigas contam como falecidas): é preciso um óbito, ou ter nascido há 110 anos ou mais.
+// Sem data de nascimento, conta-se pelo casamento e pelos filhos, com 12 anos no mínimo entre pais e filhos. Na dúvida, a pessoa está viva.
+const VIDA=110,PAIMIN=12;
+/** O último ano em que a pessoa pode ter nascido; Infinity se nada o disser. */
+function nasceuAte(id,seen=new Set()){const p=byId[id];if(!p||seen.has(id))return Infinity;seen=new Set(seen).add(id);
+ const own=[p.b,p.bap,p.cg,p.ca,p.cy].map(x=>{const y=String(x||'').match(/\d{4}/g);return y?Math.max(...y.map(Number)):0}).find(Boolean);if(own)return own;
+ return Math.min(Infinity,...(sp[id]||[]).map(x=>casOf(id,x)).filter(Boolean).map(c=>pd(c).y-PAIMIN),...childrenOf(id).map(k=>nasceuAte(k,seen)-PAIMIN))}
+function faleceu(id){const p=byId[id];return !!(p.d||p.dl||(p.dec&&p.gen>2))||nasceuAte(id)<=new Date().getFullYear()-VIDA}
+/** Cópia da ficha só com o que pode ser publicado. De vivos, nada além do género; dos outros, os campos desta lista
+ *  (sem profissões atuais, moradas, causas de morte nem textos livres, que podem falar de pessoas vivas). */
+function pubP(p){if(!faleceu(p.id))return{id:p.id,g:p.g,viva:true};
+ const o={dec:true};for(const k of['id','g','ph','alc','ofi','res','bap','bapl','b','pl','cg','d','dl'])if(p[k])o[k]=p[k];
+ if(p.n)o.n=p.n.replace(/\s*\([^)]*\)/g,'').trim();
+ if(/liga[cç][aã]o [^.]*por confirmar/i.test(p.note||''))o.note='Ligação por confirmar.';return o}
+// Os endereços e os limites vêm da ajuda de cada site (ver "Publicar noutros sites" no README, com a data em que foram vistos).
+const SITES=[
+ ['FamilySearch','https://www.familysearch.org/tree/import/files','https://www.familysearch.org/en/help/helpcenter/article/how-do-i-upload-my-gedcom-file','Entra na conta e carrega em "Upload GEDCOM". O ficheiro fica em Genealogies, onde outros o podem ver. Passar pessoas para a árvore comum é outro passo, uma a uma: vê primeiro se já lá estão.'],
+ ['Ancestry','https://www.ancestry.com/family-tree/pt/uploadfile.aspx','https://help.ancestry.com/hc/en-us/articles/53933352542867-Uploading-and-Downloading-Trees','Em "Trees", "Create & Manage Trees", escolhe "Upload a GEDCOM file" e dá um nome à árvore. Fica pública se não tirares o visto de "Make my family tree public".'],
+ ['MyHeritage','https://www.myheritage.com/import-family-tree','https://www.myheritage.com/help/en/articles/12852096-how-do-i-upload-import-a-gedcom-file-to-my-family-site-on-myheritage','No menu da árvore, escolhe "Import GEDCOM" e carrega o ficheiro. Recebes um email quando a árvore estiver pronta.'],
+ ['Geni','https://www.geni.com/gedcom/import','https://www.geni.com/gedcom','É uma árvore única, partilhada por todos. Começa por alguém nascido depois de 1800; o Geni não importa os ramos de quem nasceu antes de 1600 e para em quem já lá estiver, para juntares os perfis.'],
+ ['Geneanet','https://en.geneanet.org/create-your-family-tree/gedcom','https://en.geneanet.org/help/how-to-import-a-gedcom-file-to-geneanet','No menu "Family tree", escolhe "Import your Family Tree (GEDCOM)". Na primeira vez pergunta o nível de privacidade. Se já tens lá uma árvore, "Add a Branch" acrescenta sem apagar.'],
+ ['Findmypast','https://www.findmypast.co.uk/','https://www.findmypast.co.uk/help/articles/115004853909-how-do-i-upload-my-family-tree-to-findmypast-with-a-gedcom-file','Entra na conta e, no menu "Family Tree", escolhe "Import a tree" e depois o ficheiro.'],
+ ['WikiTree','https://www.wikitree.com/wiki/Special:UploadGedcom','https://www.wikitree.com/wiki/Help:GEDCOM','Também é uma árvore única. O ficheiro (até 5000 pessoas) não entra sozinho: o GEDCOMpare compara cada pessoa com as que lá estão, e para criar perfis é preciso assinar o Honor Code. Começa por um ramo pequeno.']];
+/** As pessoas que vão no ficheiro para publicar, conforme as duas escolhas, e quantas são dadas como vivas. */
+function pubIds(){const todos=document.getElementById('pubQ').value==='ramos'?exRender():people.map(p=>p.id),mortos=todos.filter(faleceu),viv=document.getElementById('pubV').value;
+ return{viv,ids:viv==='anon'?todos:mortos,mortos:mortos.length,vivos:todos.length-mortos.length}}
+function pubRender(){if(!document.getElementById('pubgo'))return;const{viv,mortos,vivos}=pubIds(),q=n=>n+(n===1?' pessoa':' pessoas');
+ document.getElementById('pubct').textContent=mortos?'No ficheiro: '+q(mortos)+' com nome e datas. '+(!vivos?'Nenhuma pessoa viva.':q(vivos)+(vivos===1?' viva, ou que pode estar viva, ':' vivas, ou que podem estar vivas, ')+(viv==='anon'?(vivos===1?'vai':'vão')+' só como "Pessoa viva".':(vivos===1?'fica':'ficam')+' de fora.')):'Nesta escolha só há pessoas vivas, ou que podem estar vivas: não há nada para publicar.';
+ document.getElementById('pubgo').disabled=!mortos}
+if(document.getElementById('pubgo')){
+ document.getElementById('pubs').innerHTML=SITES.map(([n,u,h,t])=>'<div><h3>'+n+'</h3><p>'+esc(t)+'</p><p><a href="'+u+'" target="_blank" rel="noopener noreferrer">Abrir '+n+'</a> · <a href="'+h+'" target="_blank" rel="noopener noreferrer">Ajuda do site</a></p></div>').join('');
+ ['pubQ','pubV'].forEach(i=>document.getElementById(i).addEventListener('change',pubRender));
+ document.getElementById('pubgo').addEventListener('click',()=>{const{ids,viv}=pubIds();gedcom(ids,viv==='anon'?'arvore-vivos-sem-nome.ged':'arvore-sem-vivos.ged',viv)})}
 // --- Exportar: ramos escolhidos a partir da pessoa que se está a ver
 const EXG=[['pais','Pais'],['conj','Cônjuges'],['filhos','Filhos'],['irmaos','Irmãos']];
 function exRel(x,g){const ok=y=>y!==x&&!!byId[y];
@@ -810,8 +845,9 @@ function exRender(){const el=document.getElementById('ex');if(!el)return [];cons
  el.innerHTML='<li>'+node(root)+'</li>';for(const k in EXP)if(!used.has(k))delete EXP[k];
  const n=seen.size;document.getElementById('exroot').innerHTML='A partir de <strong>'+nm(root)+'</strong>. Para começar noutra pessoa, escolhe-a na árvore e volta aqui.';
  document.getElementById('exgo').textContent='Exportar GEDCOM ('+n+(n===1?' pessoa':' pessoas')+')';return[...seen]}
-document.getElementById('ex').addEventListener('change',e=>{const b=e.target.closest('[data-ex]');if(!b)return;if(b.checked)EXP[b.dataset.ex]=1;else delete EXP[b.dataset.ex];exRender();const n=document.querySelector('#ex [data-ex="'+CSS.escape(b.dataset.ex)+'"]');if(n)n.focus()});
-document.getElementById('exclr').addEventListener('click',()=>{EXP={};exRender()});
+tabs.forEach(t=>t.addEventListener('click',()=>{if(t.id==='t-ex')pubRender()}));
+document.getElementById('ex').addEventListener('change',e=>{const b=e.target.closest('[data-ex]');if(!b)return;if(b.checked)EXP[b.dataset.ex]=1;else delete EXP[b.dataset.ex];exRender();pubRender();const n=document.querySelector('#ex [data-ex="'+CSS.escape(b.dataset.ex)+'"]');if(n)n.focus()});
+document.getElementById('exclr').addEventListener('click',()=>{EXP={};exRender();pubRender()});
 // PDF do ramo: as mesmas pessoas do GEDCOM, por geração, com os dados da ficha (sem emails nem moradas).
 function prxHTML(ids){const S=new Set(ids),r=byId[exRoot],L=[...ids].map(i=>byId[i]).sort((a,b)=>a.r-b.r||a.x-b.x),G=[...new Set(L.map(p=>p.r))];
  const lab=p=>{const l=stage.querySelector('.rl[data-r="'+p.r+'"]');return(l&&l.textContent)||rows[p.r]||''};

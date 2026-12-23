@@ -84,6 +84,101 @@ test('app.js não declara a mesma função duas vezes (a segunda substituía a p
   assert.deepEqual(rep, []);
 });
 
+/** Linhas de um GEDCOM descarregado, e os registos: { '@Iid@': [linhas] }. */
+const lerGed = async d => {
+  const fs = await import('node:fs');
+  const txt = fs.readFileSync(await d.path(), 'utf8'), reg = {};
+  let k = '';
+  for (const l of txt.split('\r\n')) { if (l[0] === '0') { k = l.split(' ')[1]; reg[k] = []; } reg[k].push(l); }
+  return { txt, reg };
+};
+const baixa = async (p, sel) => { const [d] = await Promise.all([p.waitForEvent('download'), p.click(sel)]); return { nome: d.suggestedFilename(), ...(await lerGed(d)) }; };
+
+describe('publicar noutros sites (Configurações)', () => {
+  const ANO = new Date().getFullYear(), porId = Object.fromEntries(TREE.people.map(q => [q.id, q]));
+  // Vivos sem dúvida: nasceram há menos de 110 anos e não há nada sobre o óbito.
+  const vivos = TREE.people.filter(q => q.b && ANO - +q.b.slice(0, 4) < 100 && !q.d && !q.dl && !q.ob && q.r >= 4);
+  let p, ged;
+  before(async () => {
+    p = await open(ADMIN);
+    await p.getByRole('tab', { name: 'Configurações' }).click();
+    ged = await baixa(p, '#pubgo');
+  });
+  after(async () => done(p));
+
+  test('fica no fundo das Configurações, com aviso, e nada é enviado', async () => {
+    assert.equal(await p.locator('#p-ex .in > :last-child').getAttribute('id'), 'pubx');
+    assert.match(await p.locator('#pubx .pubw').innerText(), /é publicá-la/);
+    assert.equal(await p.locator('#pubs > div').count(), 7);
+    for (const n of ['FamilySearch', 'Ancestry', 'MyHeritage', 'Geni', 'Geneanet', 'Findmypast', 'WikiTree']) assert.equal(await p.locator('#pubs h3', { hasText: n }).count(), 1, n);
+    for (const a of await p.locator('#pubs a').evaluateAll(l => l.map(x => [x.href, x.target, x.rel]))) {
+      assert.match(a[0], /^https:\/\//);
+      assert.deepEqual(a.slice(1), ['_blank', 'noopener noreferrer']);
+    }
+    assert.equal(await p.locator('#pubx form, #pubx input[type=file]').count(), 0);
+  });
+
+  test('por omissão não leva vivos, nem menores, nem quem pode estar vivo', async () => {
+    assert.equal(ged.nome, 'arvore-sem-vivos.ged');
+    assert.ok(vivos.length > 3);
+    for (const q of vivos) {
+      assert.ok(!ged.reg['@I' + q.id + '@'], q.id + ' ficou de fora');
+      if (q.n && q.n.split(' ').length > 2) assert.ok(!ged.txt.includes(q.n), 'nome de ' + q.id);
+    }
+    // Sem data nem óbito nas gerações recentes: na dúvida, conta como viva.
+    for (const q of TREE.people.filter(x => x.r >= 4 && !x.d && !x.dl)) assert.ok(!ged.reg['@I' + q.id + '@'], q.id);
+    // Cada pessoa do ficheiro tem óbito registado, ou é antiga.
+    const ids = Object.keys(ged.reg).filter(k => k.startsWith('@I'));
+    assert.ok(ids.length > 0);
+    for (const k of ids) {
+      const q = porId[k.slice(2, -1)];
+      assert.ok(ged.reg[k].some(l => l.startsWith('1 DEAT')), k + ' vai como falecida');
+      assert.ok(q.d || q.dl || !q.b || q.r === 3 || ANO - +q.b.slice(0, 4) >= 110, k);
+    }
+    assert.match(await p.locator('#pubct').innerText(), new RegExp('^No ficheiro: ' + ids.length + ' pessoas? '));
+  });
+
+  test('não leva nada de privado nem textos livres', async () => {
+    for (const s of ['@example.test', ...Object.values(FIXTURE.moradas), ...Object.values(FIXTURE.profissoes)]) assert.ok(!ged.txt.includes(s), 'fuga: ' + s);
+    assert.deepEqual([...new Set(ged.txt.split('\r\n').filter(l => /^\d (NOTE|CONC|CAUS|DSCR|EVEN|EMIG|BURI)/.test(l)))].filter(l => l !== '1 NOTE Ligação por confirmar.'), []);
+  });
+
+  test('é um GEDCOM 5.5.1 em UTF-8 com as ligações certas', async () => {
+    assert.ok(ged.txt.startsWith('0 HEAD\r\n'));
+    assert.ok(ged.txt.endsWith('0 TRLR'));
+    for (const l of ['2 VERS 5.5.1', '2 FORM LINEAGE-LINKED', '1 CHAR UTF-8', '1 SUBM @U1@', '0 @U1@ SUBM']) assert.ok(ged.txt.includes('\r\n' + l + '\r\n'), l);
+    for (const l of ged.txt.split('\r\n')) {
+      assert.match(l, /^\d (@\w+@ )?[A-Z]+( |$)/);
+      assert.ok(Buffer.byteLength(l) <= 255, l);
+    }
+    for (const [, x] of ged.txt.matchAll(/^\d (?:HUSB|WIFE|CHIL|FAMC|FAMS) (@\w+@)/gm)) assert.ok(ged.reg[x], x + ' existe');
+  });
+
+  test('"Pessoa viva": mantém as ligações, sem nome, datas nem casamento', async () => {
+    await p.selectOption('#pubV', 'anon');
+    const g = await baixa(p, '#pubgo');
+    assert.equal(g.nome, 'arvore-vivos-sem-nome.ged');
+    assert.equal(Object.keys(g.reg).filter(k => k.startsWith('@I')).length, TREE.people.length);
+    const anon = Object.entries(g.reg).filter(([, l]) => l.includes('1 NAME Pessoa viva //'));
+    for (const q of vivos) assert.ok(anon.some(([k]) => k === '@I' + q.id + '@'), q.id);
+    for (const [k, l] of anon) for (const x of l) assert.match(x, /^(0 @I\w+@ INDI|1 NAME Pessoa viva \/\/|1 SEX [MF]|1 FAM[CS] @F\d+@)$/, k);
+    const ids = new Set(anon.map(x => x[0]));
+    for (const [k, l] of Object.entries(g.reg)) if (k.startsWith('@F') && l.some(x => /^1 (HUSB|WIFE)/.test(x) && ids.has(x.split(' ')[2]))) assert.ok(!l.includes('1 MARR'), k);
+    await p.selectOption('#pubV', 'fora');
+  });
+
+  test('só os ramos marcados: sem falecidos não há nada para publicar', async () => {
+    await p.selectOption('#pubQ', 'ramos');
+    await p.click('#exclr');
+    assert.equal(await p.locator('#pubgo').isDisabled(), true);
+    assert.match(await p.locator('#pubct').innerText(), /não há nada para publicar/);
+    await p.locator('#ex [data-ex$="|pais"]').first().check();
+    assert.match(await p.locator('#pubct').innerText(), /./);
+    await p.selectOption('#pubQ', '');
+    assert.equal(await p.locator('#pubgo').isDisabled(), false);
+  });
+});
+
 describe('página aberta diretamente (dist/preview.html)', () => {
   let p;
   before(async () => { p = await open(null, pathToFileURL(path.join(ROOT, 'dist/preview.html')).href, { width: 1500, height: 1000 }); });
