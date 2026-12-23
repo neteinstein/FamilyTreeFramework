@@ -103,13 +103,21 @@
 <p id="exroot"></p>
 <ul class="ext" id="ex"></ul>
 <div class="keep"><button type="button" class="mk" id="exgo">Exportar GEDCOM</button><button type="button" class="mk2" id="exprt">Imprimir ou guardar em PDF</button><button type="button" class="mk2" id="exclr">Só esta pessoa</button></div>
-<p class="hint">Para PDF, escolhe "Guardar como PDF" na janela de impressão. O PDF leva os mesmos dados que o GEDCOM, também sem emails nem moradas. O ficheiro GEDCOM abre no FamilySearch, MyHeritage, Ancestry e noutros programas de genealogia.</p>
+<p class="hint">Para PDF, escolhe "Guardar como PDF" na janela de impressão. O PDF leva os mesmos dados que o GEDCOM, também sem emails nem moradas. O ficheiro GEDCOM leva também as pessoas vivas: serve para guardar ou para abrir num programa de genealogia teu.<!--PRIV--> Para pôr a árvore no FamilySearch, no MyHeritage ou noutro site, usa "Publicar noutros sites", no fundo desta página.<!--/PRIV--></p>
 <h3 style="margin-top:28px">Imprimir a árvore</h3>
 <p>A árvore desenhada, toda ou só uma parte. Numa folha A0 (119 × 84 cm) cabe tudo, mas com uma árvore grande as letras ficam pequenas; "À medida da árvore" faz uma folha do tamanho que for preciso, com as letras como no ecrã, boa para enviar em PDF e ver ampliada. Para PDF, escolhe "Guardar como PDF" na janela de impressão.</p>
 <div class="keep prtopt"><label>Que parte <select id="prtPart"><option value="">A árvore toda</option><option value="p">Só um lado</option><option value="m">Só o outro lado</option><option value="sel">Antepassados e descendentes da pessoa aberta</option></select></label>
 <label>Tamanho <select id="prtTam"><option value="a0">Folha A0 (119 × 84 cm)</option><option value="real">À medida da árvore (para enviar em PDF)</option></select></label>
 <label>Cores <select id="prtCor"><option value="lado">Os dois lados da família (verde e castanho)</option><option value="lig">Pela ligação a quem está a ver (como a Ajuda de cores)</option><option value="pb">Preto e branco</option></select></label>
 <button type="button" class="mk" id="prt">Imprimir ou guardar em PDF</button></div>
+<!--PRIV--><div id="pubx"><h3 style="margin-top:28px">Publicar noutros sites</h3>
+<p>Para pôr a árvore no FamilySearch, no Ancestry e noutros sites de genealogia: descarrega o ficheiro, abre o site e carrega-o lá. Esta página não envia nada.</p>
+<p class="pubw" role="note"><b>Carregar a árvore num destes sites é publicá-la:</b> outras pessoas podem vê-la e copiá-la, e apagá-la depois pode não chegar. Por isso, este ficheiro não leva o nome nem os dados de pessoas vivas e de menores, nem de quem não se sabe se já morreu. Dos falecidos leva nomes, datas, terras e ofícios, sem biografias, notas nem moradas. Fala com a família antes de publicar.</p>
+<div class="keep prtopt"><label>Que parte <select id="pubQ"><option value="">A árvore toda</option><option value="ramos">Só os ramos marcados em "Exportar"</option></select></label>
+<label>Pessoas vivas <select id="pubV"><option value="fora">Ficam de fora</option><option value="anon">Só como "Pessoa viva", para não partir os ramos</option></select></label>
+<button type="button" class="mk" id="pubgo">Descarregar ficheiro para publicar</button></div>
+<p class="hint" id="pubct" role="status"></p>
+<div class="steps" id="pubs"></div></div><!--/PRIV-->
 </div></section>
 <dialog id="dlg" aria-labelledby="dlgt"><div class="dh"><h2 id="dlgt"></h2><button type="button" id="dlgx" aria-label="Fechar">×</button></div><div id="dlgb"></div></dialog>
 

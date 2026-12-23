@@ -34,6 +34,7 @@ Rui). Todas as pessoas, datas e notas do exemplo são inventadas.
   **Mapas** com os lugares de nascimento.
 - **Continuar**: o que falta saber em cada pessoa, para orientar a pesquisa.
 - **Exportar** um ramo para GEDCOM (FamilySearch, MyHeritage, Ancestry…) ou PDF.
+- **Publicar noutros sites** (FamilySearch, Ancestry, MyHeritage, Geni…): um GEDCOM sem pessoas vivas e o link para a página de importação de cada um.
 - No modo fechado: **login**, edição no site, fotografias, links partilhados com
   validade, e permissões por pessoa (moradas, emails, profissões).
 
@@ -302,6 +303,30 @@ geração (`r`) e a ordem de partida em cada linha (`x`).
 outro e latão para o que está escolhido. Os ramos de um lado usam tons frios e os do outro
 tons quentes. Os nomes usam Fraunces (com serifa) e o resto Inter. Está tudo nas variáveis
 do início do `style.css`, com par claro/escuro.
+
+### Publicar noutros sites
+
+No fundo das Configurações. A página gera um GEDCOM 5.5.1 e abre a página de importação de cada
+site; **nunca envia nada**, quem carrega o ficheiro é a pessoa. Não aparece nos links partilhados.
+
+- Usa o mesmo gerador do "Exportar" (`gedcom()`), mas cada ficha passa primeiro por `pubP()`, que só
+  deixa seguir uma lista fechada de campos (nome, alcunha, datas, terras, ofícios dos registos). Um
+  campo novo na árvore não sai para fora enquanto não for acrescentado a essa lista.
+- `faleceu()` só dá por falecido quem tem óbito, quem nasceu há 110 anos ou mais (`VIDA`; sem data de
+  nascimento, conta-se pelo casamento e pelos filhos) ou quem está em `falecidos` no `config` da
+  árvore. Na dúvida, a pessoa conta como viva: fica de fora ou vai como "Pessoa viva".
+
+O que cada site aceita, segundo a ajuda de cada um (visto a 23/12/2026):
+
+| Site | Limite | Notas |
+|---|---|---|
+| FamilySearch | 300 MB | Fica em Genealogies; copiar para a árvore comum é pessoa a pessoa. |
+| Ancestry | 500 MB | A árvore nasce pública. |
+| MyHeritage | não indicado | Importação grátis. |
+| Geni | não indicado | Começa por alguém nascido depois de 1800; não segue ramos de antes de 1600. |
+| Geneanet | 250 MB | Pergunta a privacidade na primeira importação. |
+| Findmypast | 140 MB e 120 000 pessoas | O endereço direto da importação não está na ajuda: o botão abre a entrada do site. |
+| WikiTree | 5000 pessoas | Não importa: compara (GEDCOMpare) e cria perfis um a um. |
 
 ### Dados guardados no KV (`DATA`)
 
