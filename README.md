@@ -213,7 +213,13 @@ preencher.
 | `res` | Lugar onde vive ou viveu (a terra, nunca a morada de pessoas vivas). |
 | `dl` | Lugar onde morreu. |
 | `esc` | `true` se assinou um registo, `false` se o registo diz que não sabia escrever. |
-| `ob` | Circunstâncias do óbito: hora, causa, sacramentos, testamento, sepultura. |
+| `ob` | Circunstâncias do óbito: hora, sacramentos, testamento, quem ficou. |
+| `cm` | Causa da morte, como o registo a escreve ("febre tifoide", "de repente"). No GEDCOM vai em `DEAT`/`CAUS`. |
+| `sep` | Sepultura: data do enterro e lugar (igreja, adro, cemitério, jazigo). No GEDCOM vai em `BURI`. |
+| `fis` | Descrição física, dos passaportes, do recenseamento militar ou de bilhetes de identidade antigos: altura, cabelo, olhos, sinais. |
+| `mor` | Moradas ao longo do tempo, uma por registo, com o ano: `["Lugar A (1858)", "Lugar B (1872)"]`. `res` continua a ser o lugar principal. |
+| `emi` | Emigração: lista de textos a começar pelo ano, com o destino, o passaporte ou o cartão de imigração e quem foi junto. Aparece também nas Curiosidades. |
+| `mil` | Serviço militar: lista de textos com o ano (recenseamento, sorteio, unidade, posto). Aparece também nas Curiosidades. |
 | `sib` | Irmãos (texto). |
 | `ofil` | Filhos que não estão na árvore como caixas. |
 | `note`, `tip` | Notas (apelidos e outras). |
@@ -225,7 +231,7 @@ preencher.
 `cas` e `casn` usam a chave `"id1|id2"`: `cas` tem a data do casamento e `casn`
 um texto com o local, as idades e as testemunhas.
 
-Nos textos (`note`, `tip`, `sib`, `ofil`, `pad`, `ob`, `look`, `casn`), os nomes de
+Nos textos (`note`, `tip`, `sib`, `ofil`, `pad`, `ob`, `cm`, `sep`, `fis`, `emi`, `mil`, `look`, `casn`), os nomes de
 pessoas da árvore viram links automaticamente. Um nome curto ("Maria") liga à
 pessoa que cumpre a relação escrita antes dele ("avô da Maria", "filhos: Maria").
 Quando isso não chega, escreve `[[id|texto]]`, por exemplo `[[hel|a avó materna]]`:
