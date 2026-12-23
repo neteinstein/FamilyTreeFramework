@@ -207,12 +207,14 @@ Para cada pessoa nova ou atualizada, preenche tudo o que os registos derem:
 - `r` é a geração (5 = o casal central, 6 = filhos, 4 = pais, 3 = avós, 0 =
   tetravós; mais antigas com números negativos). Um filho fica sempre em `r` =
   `r` dos pais + 1.
-- `x` é a coluna. Os pais de alguém ficam por cima dele, lado a lado, com no
-  máximo uma coluna vazia entre os dois membros do casal (há um teste). Um lado da
-  família fica à esquerda da coluna 4 (`s: "p"`) e o outro à direita (`s: "m"`);
-  os filhos do casal central têm `s: "k"`.
-- Evita sobrepor caixas da mesma linha (há um teste). Se não houver espaço para os
-  pais de alguém, afasta para fora todo o ramo de cima desse lado.
+- `x` é a coluna, mas só dá a **ordem** dentro da linha: a posição no ecrã é calculada
+  pela página (cada casal junto, cada filho por baixo dos pais). Mesmo assim, põe os pais
+  de alguém por cima dele, lado a lado, com no máximo uma coluna vazia entre os dois
+  membros do casal (há um teste). Um lado da família fica à esquerda da coluna 4
+  (`s: "p"`) e o outro à direita (`s: "m"`); os filhos do casal central têm `s: "k"`.
+- Não repitas a coluna de outra pessoa da mesma linha (há um teste): é essa ordem que
+  decide quem fica à esquerda de quem. Se não houver espaço para os pais de alguém,
+  afasta para fora todo o ramo de cima desse lado.
 - Os ids são curtos (`[a-z0-9_]`, até 16 caracteres) e únicos: confirma que o id
   novo não existe antes de o usar.
 - `rel` diz a relação com o casal central ("Avô paterno", "Tia do Rui"…).

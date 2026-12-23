@@ -1,6 +1,7 @@
 // A página no browser (Playwright), servida pelo Worker com dados fictícios.
 import { describe, test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
@@ -22,11 +23,49 @@ async function open(user, url = '/', viewport = { width: 1300, height: 950 }) {
   p.on('pageerror', e => p.errs.push(e.message));
   p.on('dialog', d => d.accept());
   await p.goto(url.startsWith('/') ? server.url + url : url);
-  await p.waitForSelector('#stage .p');
+  await p.waitForSelector('#stage .p:not(.hid)');
   return p;
 }
 const done = async p => { assert.deepEqual(p.errs, [], 'erros de JavaScript'); await p.close(); };
-const card = async (p, id) => { await p.click(`#stage .p[data-id=${id}]`, { force: true }); return p.locator('#info').innerText(); };
+// Clique direto na caixa: depois de esconder ou mostrar ramos, as caixas deslizam e um clique por posição pode acertar noutra pessoa.
+const card = async (p, id) => { await p.locator(`#stage .p[data-id=${id}]`).evaluate(b => b.click()); return p.locator('#info').innerText(); };
+/** Liga ou desliga uma opção do menu "Ver" (abre o menu, muda a opção e fecha-o com Esc). */
+const ver = async (p, id, on) => {
+  if (!(await p.locator('#verM').evaluate(m => m.open))) await p.click('#verM summary');
+  await p.setChecked('#' + id, on);
+  await p.keyboard.press('Escape');
+  assert.equal(await p.locator('#verM').evaluate(m => m.open), false, 'Esc fecha o menu');
+};
+/** Caixas à vista: id, posição no palco (px) e tamanho. */
+const caixas = p => p.locator('#stage .p:not(.hid)').evaluateAll(l => l.map(b => ({ id: b.dataset.id, l: parseFloat(b.style.left), t: parseFloat(b.style.top), w: b.offsetWidth, h: b.offsetHeight })));
+/** Antepassados de id numa árvore, até max gerações, da mais próxima para a mais antiga. */
+const ancsDe = (tree, id, max = 99) => {
+  const pais = x => (tree.couples.find(c => c[2].includes(x)) || []).slice(0, 2).filter(Boolean);
+  const out = new Set(); let nivel = [id];
+  for (let g = 0; g < max && nivel.length; g++) { nivel = [...new Set(nivel.flatMap(pais))]; nivel.forEach(x => out.add(x)); }
+  return [...out];
+};
+/** A família de exemplo com mais três gerações inventadas por cima dos avós (bisavós, trisavós e tetravós): uma árvore
+ *  grande o bastante para abrir recolhida e ter os três tamanhos de caixa. Devolve a árvore e o endereço da página. */
+function arvoreFunda() {
+  const tree = structuredClone(TREE), avos = ancsDe(TREE, 'ana', 2).concat(ancsDe(TREE, 'rui', 2)).filter(id => TREE.people.find(q => q.id === id).r === 3);
+  let n = 0, linha = avos.map(id => tree.people.find(q => q.id === id)).sort((a, b) => a.x - b.x);
+  for (let r = 2; r >= 0; r--) {
+    const nova = [];
+    for (const f of linha) {
+      const pai = { id: 'z' + ++n, r, x: 0, s: f.s, rel: '', n: 'Antepassado ' + n, sh: 'Antepassado ' + n, g: 'm' };
+      const mae = { id: 'z' + ++n, r, x: 0, s: f.s, rel: '', n: 'Antepassada ' + n, sh: 'Antepassada ' + n, g: 'f' };
+      nova.push(pai, mae); tree.couples.push([pai.id, mae.id, [f.id]]);
+    }
+    nova.forEach((q, i) => { q.x = i - nova.length / 2; });
+    tree.people.push(...nova); linha = nova;
+  }
+  const dir = path.join(ROOT, 'tests/.tmp'), file = path.join(dir, 'arvore-funda.html');
+  const safe = o => JSON.stringify(o).replace(/</g, '\\u003c');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(file, fs.readFileSync(path.join(ROOT, 'dist/page.html'), 'utf8').replace('/*TREE*/null', () => safe(tree)));
+  return { tree, url: pathToFileURL(file).href };
+}
 const field = (text, label) => (text.match(new RegExp(label + '\\n+(.*)')) || [])[1] || null;
 const tabs = p => p.locator('[role=tab]').allInnerTexts();
 // Configurações aparece a todos (tem o Exportar), mas a parte do administrador (título, acessos, links) só a ele.
@@ -49,6 +88,158 @@ describe('página aberta diretamente (dist/preview.html)', () => {
   let p;
   before(async () => { p = await open(null, pathToFileURL(path.join(ROOT, 'dist/preview.html')).href, { width: 1500, height: 1000 }); });
   after(async () => done(p));
+  const ancs = (id, max = 99) => ancsDe(TREE, id, max);
+
+  test('árvore pequena: abre toda à vista, sem "+N" nem botões de recolher', async () => {
+    assert.equal(await p.locator('#stage .p:not(.hid)').count(), TREE.people.length);
+    assert.equal(await p.locator('#stage .pil').count(), 0);
+    assert.equal(await p.locator('#xall').isVisible(), false);
+    assert.equal(await p.locator('#rec').isVisible(), false);
+  });
+
+  test('árvore grande: abre recolhida nos bisavós, "+N" abre um ramo por cima da caixa, "Recolher" volta atrás e "Expandir tudo" mostra toda a gente', async () => {
+    const { tree, url } = arvoreFunda();
+    const q = await open(null, url, { width: 1500, height: 1000 });
+    const ger = Object.fromEntries(tree.people.map(x => [x.id, x.r]));
+    const ids = () => q.locator('#stage .p:not(.hid)').evaluateAll(l => l.map(b => b.dataset.id));
+    const i0 = await ids();
+    assert.ok(i0.length < tree.people.length / 2, 'a maior parte da árvore começa recolhida: ' + i0.length);
+    assert.deepEqual(i0.filter(id => ger[id] < 2), [], 'acima dos bisavós não se vê ninguém');
+    for (const id of ['ana', 'rui', ...ancsDe(tree, 'ana', 3), ...ancsDe(tree, 'rui', 3)]) assert.ok(i0.includes(id), id + ' à vista');
+    assert.equal(await q.locator('#xall').isVisible(), true);
+    assert.equal(await q.locator('#rec').isVisible(), false);
+    // Cada bisavô com antepassados tem um "+N" por cima, centrado na caixa.
+    const pil = await q.locator('#stage .pil').evaluateAll(l => l.map(b => ({ id: b.dataset.open, n: Number(b.textContent.slice(1)), x: parseFloat(b.style.left), y: parseFloat(b.style.top) })));
+    const cx = Object.fromEntries((await caixas(q)).map(c => [c.id, c]));
+    assert.equal(pil.length, 16, 'um "+N" por bisavô');
+    for (const b of pil) {
+      assert.equal(ger[b.id], 2, b.id + ' é bisavô');
+      assert.equal(b.n, 6, 'dois pais e quatro avós escondidos');
+      assert.ok(Math.abs(b.x - (cx[b.id].l + cx[b.id].w / 2)) < 1 && b.y < cx[b.id].t, 'o "+N" fica por cima de ' + b.id);
+    }
+    // Abrir um ramo: aparecem os antepassados dessa pessoa, por cima da caixa, que não sai do sítio no ecrã.
+    const um = pil[0], box = q.locator(`#stage .p[data-id="${um.id}"]`);
+    await q.evaluate(id => center(id, false, true), um.id);
+    await q.waitForTimeout(100);
+    const b0 = await box.boundingBox();
+    await q.locator(`#stage .pil[data-open="${um.id}"]`).click();
+    const i1 = await ids();
+    assert.deepEqual(i1.filter(id => !i0.includes(id)).sort(), ancsDe(tree, um.id).sort(), 'aparecem os antepassados desse bisavô, e só eles');
+    assert.equal(await q.locator(`#stage .pil[data-open="${um.id}"]`).count(), 0, 'o "+N" desse ramo desaparece');
+    assert.equal(await q.locator('#stage .pil').count(), pil.length - 1, 'os outros ramos continuam recolhidos');
+    await q.waitForTimeout(350);
+    const b1 = await box.boundingBox();
+    assert.ok(Math.abs(b1.x - b0.x) < 3, `a caixa não foge para o lado: ${b0.x} → ${b1.x}`);
+    assert.ok(b1.y >= b0.y - 3, 'os antepassados abrem por cima');
+    // A escolha fica guardada na sessão.
+    await q.reload();
+    await q.waitForSelector('#stage .p:not(.hid)');
+    assert.deepEqual((await ids()).sort(), i1.slice().sort(), 'depois de recarregar fica como estava');
+    // Expandir tudo e voltar a recolher.
+    await q.click('#xall');
+    assert.equal(await q.locator('#stage .p:not(.hid)').count(), tree.people.length);
+    assert.equal(await q.locator('#stage .pil').count(), 0);
+    assert.equal(await q.locator('#xall').isVisible(), false);
+    // As caixas encolhem com a geração: três tamanhos, e todas as de uma geração têm o mesmo.
+    const c = Object.fromEntries((await caixas(q)).map(x => [x.id, x])), tam = {};
+    for (const x of tree.people) (tam[x.r] ||= new Set()).add(c[x.id].w + 'x' + c[x.id].h);
+    for (const [r, t] of Object.entries(tam)) assert.equal(t.size, 1, 'geração ' + r + ': ' + [...t]);
+    assert.equal(new Set(Object.values(tam).map(t => [...t][0])).size, 3, 'três tamanhos de caixa');
+    assert.ok(c.ana.w > c[ancsDe(tree, 'ana', 9).at(-1)].w, 'os mais antigos têm caixas mais pequenas');
+    await q.click('#rec');
+    assert.deepEqual((await ids()).sort(), i0.slice().sort(), '"Recolher" volta ao que se vê ao abrir');
+    // Procurar alguém escondido abre o ramo dele.
+    const longe = ancsDe(tree, 'rui', 9).at(-1);
+    assert.ok(!i0.includes(longe));
+    await q.evaluate(id => center(id), longe);
+    assert.ok((await ids()).includes(longe), 'ir para uma pessoa recolhida mostra-a');
+    await done(q);
+  });
+
+  test('desenho da árvore: casais lado a lado, cada filho por baixo dos pais e poucas linhas entre duas gerações', async () => {
+    const c = Object.fromEntries((await caixas(p)).map(x => [x.id, x]));
+    assert.equal(Object.keys(c).length, TREE.people.length);
+    // Casais: na mesma linha, encostados (sem ninguém no meio), salvo quem casou mais de uma vez.
+    const vezes = {};
+    for (const [a, b] of TREE.couples) if (a && b) { vezes[a] = (vezes[a] || 0) + 1; vezes[b] = (vezes[b] || 0) + 1; }
+    const longe = [];
+    for (const [a, b] of TREE.couples) {
+      if (!a || !b) continue;
+      assert.equal(c[a].t, c[b].t, a + ' e ' + b + ' na mesma linha');
+      const [e, d] = c[a].l < c[b].l ? [c[a], c[b]] : [c[b], c[a]];
+      if (vezes[a] === 1 && vezes[b] === 1 && d.l - (e.l + e.w) > 20) longe.push(a + '+' + b);
+    }
+    assert.deepEqual(longe, []);
+    // Filhos: sempre na linha de baixo; o casal central fica mesmo por baixo dos pais.
+    for (const [a, , ks] of TREE.couples) for (const k of ks) assert.ok(c[k].t > c[a].t, k + ' por baixo de ' + a);
+    for (const id of ['ana', 'rui']) {
+      const pais = ancs(id, 1).map(x => c[x]), meio = (Math.min(...pais.map(x => x.l)) + Math.max(...pais.map(x => x.l + x.w))) / 2;
+      const d = Math.round(c[id].l + c[id].w / 2 - meio);
+      assert.ok(Math.abs(d) < 200, id + ' por baixo dos pais: ' + d + 'px');
+    }
+    // Linhas: entre duas gerações nunca passam mais de 10 faixas.
+    const n = await p.evaluate(() => LNS.map(x => x ? x.n : 0));
+    assert.ok(Math.max(...n) <= 10, 'faixas por intervalo: ' + n);
+  });
+
+  test('em cada geração um lado fica à esquerda do outro, com o casal central ao meio', async () => {
+    const side = Object.fromEntries(TREE.people.map(q => [q.id, q.s]));
+    const bs = await caixas(p), linhas = {};
+    for (const c of bs) (linhas[c.t] ||= []).push(c);
+    const bad = [];
+    for (const l of Object.values(linhas)) {
+      const P = l.filter(c => side[c.id] === 'p'), M = l.filter(c => side[c.id] === 'm');
+      if (!P.length || !M.length) continue;
+      const fim = Math.max(...P.map(c => c.l + c.w)), ini = Math.min(...M.map(c => c.l));
+      if (fim > ini) bad.push(P.find(c => c.l + c.w === fim).id + ' > ' + M.find(c => c.l === ini).id);
+    }
+    assert.deepEqual(bad, []);
+    const c = Object.fromEntries(bs.map(x => [x.id, x])), d = c.rui.l - (c.ana.l + c.ana.w);
+    assert.ok(d >= 0 && d <= 20, 'a Ana e o Rui lado a lado: ' + d);
+    assert.equal(await p.locator('#lsP').textContent(), TREE.config.lados.p, 'o nome de cada lado vem do config');
+    assert.equal(await p.locator('#lsM').textContent(), TREE.config.lados.m);
+    assert.ok(await p.locator('#lsP').isVisible() && await p.locator('#lsM').isVisible(), 'os dois lados têm nome por cima');
+  });
+
+  test('colunas das gerações: os nomes ficam sempre à esquerda, mesmo depois de deslizar a árvore para o lado', async () => {
+    const x = () => p.locator('#gens .rl').first().evaluate(e => e.getBoundingClientRect().left);
+    const x0 = await x();
+    const andou = await p.evaluate(() => { const w = document.getElementById('wrap'), a = w.scrollLeft; w.scrollLeft = a > 200 ? 0 : w.scrollWidth; return Math.abs(w.scrollLeft - a); });
+    assert.ok(andou > 100, 'a árvore deslizou para o lado: ' + andou);
+    await p.waitForTimeout(100);
+    assert.ok(Math.abs((await x()) - x0) < 1, 'a coluna das gerações não desliza');
+    const nomes = await p.locator('#gens .rl').allInnerTexts();
+    assert.ok(nomes.some(t => /avós/i.test(t)) && nomes.some(t => /pais/i.test(t)), nomes.join(', '));
+    await p.evaluate(() => center('ana', false, true));
+  });
+
+  test('controlos numa linha: as opções estão no menu "Ver", o tamanho dentro da caixa da árvore e as legendas só quando se aplicam', async () => {
+    assert.equal(await p.locator('#hlT').isVisible(), false, 'as opções começam dentro do menu');
+    await p.click('#verM summary');
+    for (const id of ['hlT', 'clT', 'incT', 'verT']) assert.equal(await p.locator('#' + id).isVisible(), true, id);
+    await p.mouse.click(5, 5);
+    assert.equal(await p.locator('#verM').evaluate(m => m.open), false, 'carregar fora fecha o menu');
+    const t = await p.locator('.tools > *:visible').evaluateAll(l => l.map(e => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2)));
+    assert.ok(Math.max(...t) - Math.min(...t) < 8, 'tudo na mesma linha: ' + t);
+    for (const id of ['zi', 'zo', 'fit', 'mini']) assert.ok(await p.locator('.tw #' + id).isVisible(), id + ' dentro da caixa da árvore');
+    const esc = () => p.locator('#stage').evaluate(e => Math.round(new DOMMatrix(getComputedStyle(e).transform).a * 1000) / 1000);
+    const z0 = await esc();
+    await p.click('#zo');
+    assert.ok((await esc()) < z0);
+    await p.click('#zi');
+    assert.equal(await esc(), z0);
+    // Ajuda de cores: a legenda só aparece com a opção ligada.
+    assert.equal(await p.locator('#clg').isVisible(), false);
+    await ver(p, 'clT', true);
+    assert.equal(await p.locator('.tw #clg').isVisible(), true);
+    await ver(p, 'clT', false);
+    assert.equal(await p.locator('#clg').isVisible(), false);
+    // Árvore pequena: encolhe tudo e volta ao tamanho de antes.
+    await ver(p, 'verT', true);
+    assert.ok((await esc()) < z0);
+    await ver(p, 'verT', false);
+    assert.equal(await esc(), z0);
+  });
 
   test('aniversários: "Só vivos" esconde quem já morreu e volta a mostrar', async () => {
     await p.click('#t-bd');
@@ -107,12 +298,6 @@ describe('página aberta diretamente (dist/preview.html)', () => {
 
   // Esquemas: a escolha no topo da página muda só o desenho; a árvore completa continua a ser a de partida.
   const eqs = () => p.locator('#esqC .eq').evaluateAll(l => l.map(b => b.dataset.id));
-  const ancs = (id, max = 99) => {
-    const pais = x => (TREE.couples.find(c => c[2].includes(x)) || []).slice(0, 2).filter(Boolean);
-    const out = new Set(); let nivel = [id];
-    for (let g = 0; g < max && nivel.length; g++) { nivel = [...new Set(nivel.flatMap(pais))]; nivel.forEach(x => out.add(x)); }
-    return [...out];
-  };
   /** Cruzamentos entre linhas verticais e horizontais de ligações diferentes. */
   const cruzam = () => p.evaluate(() => {
     const H = [], V = [];
@@ -223,13 +408,13 @@ describe('página aberta diretamente (dist/preview.html)', () => {
   test('realçar ligação: mostra quantas caixas ficaram realçadas ao lado do "Ver como"', async () => {
     const velho = TREE.people.reduce((a, b) => (b.r < a.r ? b : a));
     await card(p, velho.id);
-    const n = await p.locator('#stage .p.onp').count();
+    const n = await p.locator('#stage .p.onp:not(.hid)').count();
     assert.ok(n > 1, 'há caixas realçadas');
     assert.equal(await p.locator('#hlN').isVisible(), true);
     assert.equal(await p.locator('#hlN').innerText(), n + ' caixas realçadas');
-    await p.uncheck('#hlT');
+    await ver(p, 'hlT', false);
     assert.equal(await p.locator('#hlN').isVisible(), false);
-    await p.check('#hlT');
+    await ver(p, 'hlT', true);
     assert.equal(await p.locator('#hlN').innerText(), n + ' caixas realçadas');
   });
 
@@ -252,7 +437,7 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     assert.ok(x0 < 200, 'encostado à esquerda: ' + x0);
     await p.evaluate(() => dispatchEvent(new Event('afterprint')));
     assert.equal(await vis(), antes);
-    // Com os ascendentes da Ana escondidos, a árvore toda numa A0: o que se vê encosta-se à esquerda, sem gerações vazias, e é ampliado.
+    // Com os ascendentes da Ana escondidos, a árvore toda numa A0: o que se vê encosta-se à esquerda e ao cimo, sem gerações vazias.
     await p.click('#stage .p[data-id=ana]');
     await p.click('#info [data-up]');
     const visUp = await vis();
@@ -262,8 +447,10 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     await p.click('#prt');
     await p.waitForFunction(() => window.__printed === 2);
     await p.evaluate(() => dispatchEvent(new Event('beforeprint')));
-    const box = await p.evaluate(() => { const t = getComputedStyle(document.getElementById('stage')).transform; const z = document.getElementById('sizer').getBoundingClientRect(); return { t, h: z.height, w: z.width }; });
-    assert.match(box.t, /matrix\([\d.]+, 0, 0, [\d.]+, 0, -[\d.]+\)/, 'subido para cortar as gerações vazias: ' + box.t);
+    const y1 = await p.locator('#stage .p:not(.hid)').evaluateAll(l => Math.min(...l.map(b => parseFloat(b.style.top))));
+    assert.ok(y1 < 120, 'sem gerações vazias por cima: ' + y1);
+    const gs = await p.locator('#gens .rl:visible').count();
+    assert.equal(gs, new Set((await caixas(p)).map(c => c.t)).size, 'um nome de geração por cada linha à vista');
     const x1 = await p.locator('#stage .p:not(.hid)').evaluateAll(l => Math.min(...l.map(b => parseFloat(b.style.left))));
     assert.ok(x1 < 200, 'encostado à esquerda: ' + x1);
     await p.evaluate(() => dispatchEvent(new Event('afterprint')));
@@ -277,13 +464,11 @@ describe('página aberta diretamente (dist/preview.html)', () => {
 
   test('mostra toda a gente, sem caixas sobrepostas', async () => {
     assert.equal(await p.locator('#stage .p').count(), TREE.people.length);
-    const overlaps = await p.evaluate(() => {
-      const bs = [...document.querySelectorAll('#stage .p:not(.hid)')].map(b => ({ id: b.dataset.id, l: parseFloat(b.style.left), t: b.style.top }));
-      const o = [];
-      bs.forEach((a, i) => bs.slice(i + 1).forEach(c => { if (a.t === c.t && Math.abs(c.l - a.l) < 156) o.push(a.id + '/' + c.id); }));
-      return o;
-    });
-    assert.deepEqual(overlaps, []);
+    const bs = await caixas(p);
+    assert.equal(bs.length, TREE.people.length);
+    const o = [];
+    bs.forEach((a, i) => bs.slice(i + 1).forEach(c => { if (a.t === c.t && a.l < c.l + c.w + 4 && c.l < a.l + a.w + 4) o.push(a.id + '/' + c.id); }));
+    assert.deepEqual(o, []);
   });
 
   test('com ascendentes escondidos, a árvore encosta-se à esquerda', async () => {
@@ -451,6 +636,20 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     await p.click('#t-arvore');
   });
 
+  test('a ficha minimiza para uma linha e volta ao normal', async () => {
+    await card(p, 'car');
+    const h0 = await p.locator('#info').evaluate(b => b.getBoundingClientRect().height);
+    await p.click('#info [data-win]');
+    assert.ok(await p.locator('#info').evaluate(b => b.classList.contains('min')));
+    const h1 = await p.locator('#info').evaluate(b => b.getBoundingClientRect().height);
+    assert.ok(h1 < 80 && h1 < h0, `minimizada: ${h1}px (antes ${h0}px)`);
+    await card(p, 'ana');
+    assert.ok(await p.locator('#info').evaluate(b => b.classList.contains('min')), 'continua minimizada noutra pessoa');
+    // Minimizada, um clique em qualquer sítio da linha abre-a.
+    await p.click('#info h2');
+    assert.ok(!(await p.locator('#info').evaluate(b => b.classList.contains('min'))));
+  });
+
   test('tab Mapas: escolher onde nasceram, onde viveram, onde morreram ou todos os lugares', async () => {
     await p.click('#t-map');
     await p.selectOption('#mapw', '');
@@ -564,7 +763,7 @@ describe('com login', () => {
     await p.waitForFunction(() => document.getElementById('cfgTs').textContent === 'Guardado.');
     assert.equal(await p.locator('header h1').innerText(), 'Família de Teste');
     assert.equal(await p.title(), 'Família de Teste');
-    await p.reload(); await p.waitForSelector('#stage .p');
+    await p.reload(); await p.waitForSelector('#stage .p:not(.hid)');
     assert.equal(await p.locator('header h1').innerText(), 'Família de Teste');
     await p.getByRole('tab', { name: 'Configurações' }).click();
     await p.fill('#cfgTi', '');
@@ -640,8 +839,106 @@ describe('com login', () => {
     assert.deepEqual(await q.locator('#stage .p.col').evaluateAll(l => l.map(b => b.dataset.id)), ['bea']);
     await q.locator('#stage .p[data-id=bea]').click();
     await q.reload();
-    await q.waitForSelector('#stage .p');
+    await q.waitForSelector('#stage .p:not(.hid)');
     assert.equal(await q.locator('#stage .p.col').count(), 0, 'o que a pessoa abriu fica aberto na sessão');
     await done(q);
+  });
+});
+
+describe('no telemóvel (ecrã estreito e de toque)', () => {
+  let ctx, p;
+  before(async () => {
+    ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    p = await ctx.newPage();
+    p.errs = [];
+    p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(pathToFileURL(path.join(ROOT, 'dist/preview.html')).href);
+    await p.waitForSelector('#stage .p:not(.hid)');
+    await p.locator('.tools').evaluate(e => e.scrollIntoView());
+  });
+  after(async () => { assert.deepEqual(p.errs, [], 'erros de JavaScript'); await ctx.close(); });
+  /** Retângulo de um elemento no ecrã. */
+  const ret = sel => p.locator(sel).first().evaluate(e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; });
+  const escala = () => p.locator('#stage').evaluate(e => new DOMMatrix(getComputedStyle(e).transform).a);
+
+  test('controlos em duas linhas, sem o botão dos atalhos de teclado, e nada sai para fora do ecrã', async () => {
+    assert.equal(await p.locator('#keys').isVisible(), false, 'sem teclado não há botão de atalhos');
+    assert.equal(await p.locator('#q').getAttribute('placeholder'), 'Procurar pessoa');
+    const linhas = await p.locator('.tools > *:visible').evaluateAll(l => [...new Set(l.map(e => Math.round(e.getBoundingClientRect().top / 10)))].length);
+    assert.equal(linhas, 2, 'pesquisa e "Ir para…" numa linha, os botões na outra');
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390, 'a página não desliza para o lado');
+    await p.tap('#verM summary');
+    const m = await ret('#verM .vmb');
+    assert.ok(m.l >= 0 && m.r <= 390, `o menu "Ver" cabe no ecrã: ${m.l}–${m.r}`);
+    await p.keyboard.press('Escape');
+  });
+
+  test('por cima do desenho ficam só os botões: "Ver como", a contagem e as legendas ficam numa faixa por baixo da árvore', async () => {
+    const w = await ret('#wrap'), f = await ret('.tbar'), e = await ret('.ego'), z = await ret('.dock');
+    assert.ok(f.t >= w.b - 1, 'a faixa fica por baixo da caixa da árvore');
+    assert.ok(e.t >= w.b && e.r <= 390, '"Ver como" fica na faixa');
+    assert.ok(z.t >= w.t && z.b <= w.b && z.r <= w.r, 'os botões de tamanho ficam dentro da caixa');
+    assert.equal(await p.locator('.ego .vh').isVisible(), true, '"Ver como" está escrito ao lado da lista');
+    assert.equal(await p.locator('#mini').isVisible(), false);
+    // A contagem de caixas realçadas e a legenda da ajuda de cores: também por baixo, e sem sair do ecrã.
+    await p.locator('#stage .p:not(.me)').first().evaluate(b => b.click());
+    await p.tap('#verM summary');
+    await p.setChecked('#clT', true);
+    await p.keyboard.press('Escape');
+    for (const id of ['#clg', '#hlN']) {
+      const r = await ret(id), w2 = await ret('#wrap');
+      assert.equal(await p.locator(id).isVisible(), true, id);
+      assert.ok(r.t >= w2.b && r.l >= 0 && r.r <= 390, `${id} por baixo da árvore e dentro do ecrã: ${Math.round(r.l)}–${Math.round(r.r)}`);
+    }
+    // Coluna das gerações: estreita, com os nomes ao alto e sem passarem uns por cima dos outros.
+    assert.ok((await ret('#gens')).w <= 30, 'coluna das gerações estreita');
+    const nomes = await p.locator('#gens .rl:visible').evaluateAll(l => l.map(x => { const r = x.getBoundingClientRect(); return { t: r.top, b: r.bottom, w: r.width, h: r.height }; }).sort((a, b) => a.t - b.t));
+    assert.ok(nomes.length >= 4 && nomes.every(n => n.h > n.w), 'nomes ao alto');
+    nomes.forEach((n, i) => { if (i) assert.ok(n.t >= nomes[i - 1].b - 1, 'os nomes das gerações não se sobrepõem'); });
+    await p.tap('#verM summary');
+    await p.setChecked('#clT', false);
+    await p.keyboard.press('Escape');
+    await p.locator('#stage .p.me').evaluate(b => b.click());
+  });
+
+  test('a ficha começa minimizada e fica no fundo do ecrã: controlos, árvore, faixa e ficha cabem num ecrã, e um toque abre a ficha', async () => {
+    await p.locator('.tools').evaluate(e => e.scrollIntoView());
+    assert.equal(await p.locator('#info').evaluate(i => i.classList.contains('min')), true);
+    const t = await ret('.tools'), w = await ret('#wrap'), f = await ret('.tbar'), i = await ret('#info');
+    assert.ok(t.t >= -1 && i.b <= 844, `cabe tudo no ecrã: de ${Math.round(t.t)} a ${Math.round(i.b)}`);
+    assert.ok(f.b <= i.t, 'a ficha não tapa a faixa nem a árvore');
+    assert.ok(w.h >= 480, 'a árvore fica com a maior parte do ecrã: ' + w.h);
+    // Tocar numa caixa mostra logo quem é, sem sair da árvore.
+    const outro = await p.locator('#stage .p:not(.hid):not(.me)').first().evaluate(b => b.dataset.id);
+    await p.locator(`#stage .p[data-id="${outro}"]`).evaluate(b => b.click());
+    assert.ok((await p.locator('#info h2').innerText()).length > 2);
+    assert.ok((await ret('#info')).b <= 844, 'a ficha continua à vista');
+    // Um toque na linha abre a ficha e leva a página até ela; o botão volta a minimizá-la.
+    await p.tap('#info h2');
+    await p.waitForFunction(() => { const r = document.getElementById('info').getBoundingClientRect(); return !document.getElementById('info').classList.contains('min') && r.top < 200; });
+    assert.equal(await p.locator('#info dl').first().isVisible(), true, 'a ficha toda');
+    await p.tap('#info [data-win]');
+    assert.equal(await p.locator('#info').evaluate(x => x.classList.contains('min')), true);
+    await p.locator('#stage .p.me').evaluate(b => b.click());
+  });
+
+  test('dois dedos aumentam e diminuem a árvore, com o ponto entre os dedos sempre no mesmo sítio', async () => {
+    await p.locator('.tools').evaluate(e => e.scrollIntoView());
+    await p.evaluate(() => center(document.querySelector('#stage .p.me').dataset.id, false, true));
+    const eu = p.locator('#stage .p.me'), meio = async () => { const b = await eu.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+    const c0 = await meio(), z0 = await escala(), cdp = await ctx.newCDPSession(p);
+    const dedos = d => [{ x: c0.x - d, y: c0.y, id: 0 }, { x: c0.x + d, y: c0.y, id: 1 }];
+    const belisca = async ds => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: dedos(ds[0]) });
+      for (const d of ds.slice(1)) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: dedos(d) });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    await belisca([40, 46, 52, 60]);
+    const z1 = await escala(), c1 = await meio();
+    assert.ok(Math.abs(z1 - z0 * 1.5) < 0.02, `afastar os dedos aumenta: ${z0} → ${z1}`);
+    assert.ok(Math.abs(c1.x - c0.x) < 3 && Math.abs(c1.y - c0.y) < 3, `o ponto entre os dedos não foge: ${JSON.stringify(c0)} → ${JSON.stringify(c1)}`);
+    await belisca([60, 52, 46, 40]);
+    assert.ok(Math.abs((await escala()) - z0) < 0.02, 'juntar os dedos volta ao tamanho de antes');
+    assert.equal(await p.evaluate(() => document.documentElement.clientWidth === innerWidth && (window.visualViewport ? visualViewport.scale : 1)), 1, 'a página não é ampliada, só a árvore');
   });
 });
