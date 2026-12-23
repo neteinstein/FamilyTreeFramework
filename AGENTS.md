@@ -134,7 +134,9 @@ Por ordem de preferência. O `docs/plano-pesquisa.md` tem a estratégia por fase
   pesquisas a fazer. Começa pelas gerações mais recentes e segue a ordem. Quando pesquisares
   alguém sem resultado, regista-o em `look` com a data ("Pesquisa na web pelo nome completo
   (23/12/2026): sem notícias nem referências que se possam atribuir com segurança."): é assim
-  que o motor sabe e baixa essa pessoa na lista. Menores ficam de fora.
+  que o motor sabe e baixa essa pessoa na lista. Se a pesquisa deu resultado, regista-a
+  também ("Pesquisa na web pelo nome completo (23/12/2026): o que apareceu está nas fontes e
+  nas curiosidades."), para não se repetir logo a seguir. Menores ficam de fora.
 
 ## O que acrescentar — toda a informação possível
 

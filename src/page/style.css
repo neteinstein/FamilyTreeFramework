@@ -1,7 +1,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0e1813);--ink:light-dark(#14201a,#e8efe9);--mute:light-dark(#5a6a61,#9fb2a6);
 --forest:#173f2f;--card:light-dark(#ffffff,#16241d);--line:light-dark(#9db3a6,#3f5a4b);
---pside:light-dark(#2f7a55,#5fbf8d);--mside:light-dark(#9a5b23,#d99a5c);--gold:#e9a919;--meet:light-dark(#c4452b,#f2957a);--both:light-dark(#0b7fa3,#5cc3e6);
+--pside:light-dark(#2f7a55,#5fbf8d);--mside:light-dark(#9a5b23,#d99a5c);--gold:#e9a919;--meet:light-dark(#c62828,#f07a7a);--both:light-dark(#c62828,#f07a7a);
 --soft:light-dark(#eef4f0,#132019);--kpais:light-dark(#173f8a,#a9c8ff);--kavos:light-dark(#2f6fc0,#6fa0ea);--kante:light-dark(#7fa3d1,#4a6f9e);--kfilhos:light-dark(#a86f00,#f0b429);--knetos:light-dark(#d9a640,#b98a2a);--kirm:light-dark(#6a35a8,#c6a6f0);--ksob:light-dark(#a47fd0,#8a66bb);--ktios:light-dark(#0b6e66,#5fd0c4);--kprimos:light-dark(#3fae8f,#3a9a80);--kafp:light-dark(#b8476b,#e58aa8);--kafim:light-dark(#6b7570,#98a39e);--empty:light-dark(#f7f9f8,#111c16)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -143,10 +143,10 @@ footer{color:var(--mute);font-size:14px}
 #hl{pointer-events:none}
 #wrap.hl-on .p:not(.onp){opacity:.4}
 .p.onp{box-shadow:0 0 0 2px var(--gold)}
-.p.meet{background:color-mix(in srgb,var(--meet) 16%,var(--card));border-color:var(--meet);border-left-color:var(--c)}
+.p.meet{background:color-mix(in srgb,var(--meet) 15%,var(--card));border-color:var(--meet);border-left-color:var(--c)}
 .meetlg:not([hidden]){display:flex;align-items:center;gap:8px;font-size:14px;margin:4px 0 8px}
-.p.both{background:color-mix(in srgb,var(--both) 14%,var(--card));border-color:var(--both);border-left-color:var(--c)}
-.bothlg i{border-color:var(--both)!important;background:color-mix(in srgb,var(--both) 14%,var(--card))!important}
+.p.both{border-color:var(--both);border-left-color:var(--c);box-shadow:inset 0 0 0 1px var(--both)}
+.bothlg i{border:2px solid var(--both)!important;background:var(--card)!important}
 .meetlg i{flex:none;width:22px;height:14px;border-radius:3px;border:1px solid var(--meet);background:color-mix(in srgb,var(--meet) 16%,var(--card))}
 .p .ph{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
 .p:has(.ph) b,.p:has(.ph) small{padding-right:38px}
@@ -248,6 +248,7 @@ kbd{font:600 13px/1 Inter,system-ui,sans-serif;border:1px solid var(--line);bord
 .m-pt{fill:var(--soft);stroke:var(--line);stroke-width:1.2}.m-cc{fill:color-mix(in srgb,var(--gold) 30%,transparent);stroke:var(--line);stroke-width:.6}.m-cz{fill:var(--soft);stroke:var(--line);stroke-width:1.5}
 .m-cn{fill:var(--mute);font-size:15px;font-style:italic}.ml{fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
 .pin circle{fill:var(--gold);stroke:var(--card);stroke-width:2;fill-opacity:.92}.pin text{fill:#14201a;font-weight:700;pointer-events:none}.pin[data-zone]{cursor:pointer}.pin[data-zone]:hover circle,.pin[data-zone]:focus-visible circle{stroke:var(--ink);stroke-width:3}.pin:focus{outline:none}
+.map-ins{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}.map-in{margin:0;flex:1 1 180px;max-width:300px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px}.map-in figcaption{font-weight:600;font-size:14px;margin-bottom:4px}.map-in figcaption small{color:var(--mute);font-weight:400}.map-in svg{display:block;width:100%;height:auto;max-height:260px}
 .map-list ul{list-style:none;margin:0;padding:0}.map-list li{padding:8px 0;border-bottom:1px solid var(--line)}.map-list li:last-child{border-bottom:0}.map-list h3{margin:0 0 4px}
 .map-k{color:var(--mute);white-space:nowrap}.map-z{margin-top:28px;scroll-margin-top:16px}.map-z h3 small{color:var(--mute);font-weight:400}.map-src{margin-top:18px}
 .map-f{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 16px}.map-f label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.map-f label[hidden]{display:none}.map-f select{max-width:min(100%,420px);min-height:40px;font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
@@ -284,10 +285,10 @@ body[data-esq=ramo] :is(#zi,#zo,#fit){display:none}
 .eq,.epl{cursor:pointer;outline:none}
 .eq.cx rect,.eq.cx circle{fill:var(--card);stroke:var(--c);stroke-width:2}
 .eq.meet{--c:var(--meet)!important}.eq.both{--c:var(--both)!important}
-.eq.cx:is(.meet,.both) rect{fill:color-mix(in srgb,var(--c) 14%,var(--card))}
+.eq.cx.meet rect{fill:color-mix(in srgb,var(--c) 15%,var(--card))}.eq.cx.both rect{stroke-width:3}
 .eq.empty rect{stroke-dasharray:5 4}.eq.irm rect,.eq.dup rect{stroke-dasharray:4 3;fill:var(--soft)}
 .mini .eq.cx rect{fill:var(--c);stroke:none}.mini .eq.dup circle{fill:var(--soft)}
-.eq.ft path{fill:color-mix(in srgb,var(--c) 26%,var(--card));stroke:var(--soft);stroke-width:1.5}.eq.ft:is(.meet,.both) path{fill:color-mix(in srgb,var(--c) 48%,var(--card))}
+.eq.ft path{fill:color-mix(in srgb,var(--c) 26%,var(--card));stroke:var(--soft);stroke-width:1.5}.eq.ft.meet path{fill:color-mix(in srgb,var(--c) 40%,var(--card))}.eq.ft.both path{stroke:var(--both);stroke-width:2.5}
 .eq:hover :is(rect,circle){stroke-width:3}.eq.ft:hover path{fill:color-mix(in srgb,var(--c) 58%,var(--card))}
 #esqC .eq.sel :is(rect,circle,path),#esqC .eq:focus-visible :is(rect,circle,path){stroke:var(--gold);stroke-width:3.5}
 .epl rect{fill:var(--card);stroke:var(--line)}.epl text{font-weight:600}.epl.cor rect{fill:var(--c);stroke:none}#esqC .epl.cor text{fill:light-dark(#fff,#0e1813);font-weight:700}

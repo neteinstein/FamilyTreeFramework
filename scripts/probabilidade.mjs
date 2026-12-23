@@ -48,14 +48,14 @@ const txt = p => [p.note, p.tip, p.ob, (p.ofi || []).join(' '), (p.emi || []).jo
 /** Só o que a ficha diz da própria pessoa: os ofícios, o serviço militar e a nota de curiosidades (a `note` fala muito de terceiros). */
 const proprio = p => [(p.ofi || []).join(' '), (p.mil || []).join(' '), p.tip].filter(Boolean).join(' ');
 const dmy = s => { const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; };
-/** Data da última pesquisa na web sem resultado, se a ficha a regista em `look`. */
+/** Data da última pesquisa na web (com ou sem resultado), se a ficha a regista em `look`. */
 export function jaPesquisado(p, re = /pesquisa na web|procurad[oa] na web|necrologias? online pesquisad|necrologia de \d{4} procurada/i) {
   let ult = null;
   for (const l of p.look || []) if (re.test(l)) { const d = dmy(l) || new Date(ANO - 1, 0, 1); if (!ult || d > ult) ult = d; }
   return ult;
 }
 const meses = d => (HOJE - d) / (30.44 * 864e5);
-/** Uma busca recente sem resultado baixa muito a probabilidade; com o tempo volta a subir (aparecem coisas novas). */
+/** Uma busca recente baixa muito a probabilidade de achar mais; com o tempo volta a subir (aparecem coisas novas). */
 const desconto = d => (d ? clamp(0.1 + 0.9 * Math.min(1, meses(d) / 36)) : 1);
 
 /** O que a árvore sabe de cada pessoa que interessa ao motor. */
@@ -99,7 +99,7 @@ export const FONTES = [
       const porque = [`nasceu ${s.aprox ? 'c. ' : 'em '}${s.ano}`, `nome ${s.d >= 0.75 ? 'muito distinto' : s.d >= 0.4 ? 'distinto' : 'comum'}`];
       if (s.notavel) { v = junta([v, s.ano >= 1850 ? 0.35 : 0.1]); porque.push('ofício ou cargo com rasto público'); }
       if (s.links) { v *= 0.6; porque.push(`já tem ${s.links} link${s.links > 1 ? 's' : ''} (o que falta é menos)`); }
-      if (s.web) { v *= desconto(s.web); porque.push(`pesquisado sem resultado em ${s.web.toLocaleDateString('pt-PT')}`); }
+      if (s.web) { v *= desconto(s.web); porque.push(`já pesquisado na web em ${s.web.toLocaleDateString('pt-PT')}`); }
       return [v, porque.join('; ')];
     },
     pesquisa(p, s) {
@@ -120,7 +120,7 @@ export const FONTES = [
       else if (s.ano >= ANO - 110 && s.ano <= ANO - 75) { base = 0.18; porque = `nasceu ${s.aprox ? 'c. ' : 'em '}${s.ano} e não se sabe a data do óbito: pode ter aviso online`; }
       if (!base) return [0, ''];
       let v = base * (0.35 + 0.65 * s.d) * (s.lugar ? 1 : 0.8);
-      if (s.web) { v *= desconto(s.web); porque += `; procurado sem resultado em ${s.web.toLocaleDateString('pt-PT')}`; }
+      if (s.web) { v *= desconto(s.web); porque += `; já procurado em ${s.web.toLocaleDateString('pt-PT')}`; }
       return [v, porque];
     },
     pesquisa: p => [`"${p.n}" (faleceu OR necrologia OR funeral)${p.res || p.pl ? ' ' + (p.res || p.pl).split(',')[0].trim() : ''}`],
@@ -233,7 +233,7 @@ export function docPrioridades(tree, { top = 40 } = {}) {
 
 Quem pesquisar primeiro: para cada pessoa, a probabilidade de uma pesquisa online dar informação que a ficha ainda não tem. Começa-se pelas gerações mais recentes e, dentro de cada uma, por quem tem a probabilidade mais alta.
 
-Gerado por \`npm run prioridades\` a partir de \`src/data/tree.json\`. Não editar à mão: corre o script outra vez depois de cada leva de pesquisas (quem foi pesquisado sem resultado desce na lista).
+Gerado por \`npm run prioridades\` a partir de \`src/data/tree.json\`. Não editar à mão: corre o script outra vez depois de cada leva de pesquisas (quem já foi pesquisado desce na lista).
 
 ## Como se calcula
 
@@ -244,7 +244,7 @@ Cada fonte dá uma probabilidade, e juntam-se todas: P = 1 − (1 − p₁)(1 �
 - **Terra e data.** Servem para confirmar que o resultado é da pessoa certa.
 - **Ofício ou cargo com rasto público** (advogado, militar, professor, jornalista, padre…): jornais antigos e Diário do Governo.
 - **Emigração** dita na ficha, sem passaporte: os livros de passaportes do Governo Civil pesquisam-se por nome no digitarq.
-- **O que já se fez.** Uma pesquisa registada em \`look\` sem resultado baixa a probabilidade a um décimo, e ela volta a subir ao longo de três anos. Quem já tem links tem menos por achar.
+- **O que já se fez.** Uma pesquisa registada em \`look\`, com ou sem resultado, baixa a probabilidade a um décimo, e ela volta a subir ao longo de três anos. Quem já tem links tem menos por achar.
 - **Acesso.** Cada fonte tem um peso pelo que um agente consegue consultar sem sessão iniciada: a pesquisa na web e as necrologias contam por inteiro; o digitarq quase; o FamilySearch (que pede conta) conta um quarto.
 
 Menores não entram: não se pesquisam. Redes sociais só para quem nasceu a partir de 1950.

@@ -427,12 +427,13 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     if (/\[\[/.test(x.bio)) assert.ok((await p.locator('#info .bio [data-go], #info .bio button, #info .bio a').count()) > 0, 'os nomes ligados são clicáveis');
   });
 
-  test('tab Mapas: mapa de Portugal com zonas e mapas das zonas com mais de 5 pessoas', async () => {
+  test('tab Mapas: mapa de Portugal com zonas e um mapa para cada zona', async () => {
     await p.click('#t-map');
     const pins = await p.locator('#maps .map:first-of-type .pin').count();
     assert.ok(pins > 0, 'há zonas no mapa de Portugal');
     const zonas = await p.locator('#maps .map-z').count();
-    assert.equal(zonas, await p.locator('#maps g.pin[data-zone]').count(), 'um mapa por zona com mais de 5 pessoas');
+    assert.equal(zonas, await p.locator('#maps g.pin[data-zone]').count(), 'um mapa por zona, seja qual for o número de pessoas');
+    assert.equal(await p.locator('#maps g.pin:not([data-zone])').count(), await p.locator('#maps .map-z .pin').count(), 'todos os círculos dos mapas gerais abrem uma zona');
     assert.ok((await p.locator('#maps .map-z .pin').count()) >= zonas);
     await p.click('#t-arvore');
   });

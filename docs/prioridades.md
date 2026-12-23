@@ -2,7 +2,7 @@
 
 Quem pesquisar primeiro: para cada pessoa, a probabilidade de uma pesquisa online dar informação que a ficha ainda não tem. Começa-se pelas gerações mais recentes e, dentro de cada uma, por quem tem a probabilidade mais alta.
 
-Gerado por `npm run prioridades` a partir de `src/data/tree.json`. Não editar à mão: corre o script outra vez depois de cada leva de pesquisas (quem foi pesquisado sem resultado desce na lista).
+Gerado por `npm run prioridades` a partir de `src/data/tree.json`. Não editar à mão: corre o script outra vez depois de cada leva de pesquisas (quem já foi pesquisado desce na lista).
 
 ## Como se calcula
 
@@ -13,7 +13,7 @@ Cada fonte dá uma probabilidade, e juntam-se todas: P = 1 − (1 − p₁)(1 �
 - **Terra e data.** Servem para confirmar que o resultado é da pessoa certa.
 - **Ofício ou cargo com rasto público** (advogado, militar, professor, jornalista, padre…): jornais antigos e Diário do Governo.
 - **Emigração** dita na ficha, sem passaporte: os livros de passaportes do Governo Civil pesquisam-se por nome no digitarq.
-- **O que já se fez.** Uma pesquisa registada em `look` sem resultado baixa a probabilidade a um décimo, e ela volta a subir ao longo de três anos. Quem já tem links tem menos por achar.
+- **O que já se fez.** Uma pesquisa registada em `look`, com ou sem resultado, baixa a probabilidade a um décimo, e ela volta a subir ao longo de três anos. Quem já tem links tem menos por achar.
 - **Acesso.** Cada fonte tem um peso pelo que um agente consegue consultar sem sessão iniciada: a pesquisa na web e as necrologias contam por inteiro; o digitarq quase; o FamilySearch (que pede conta) conta um quarto.
 
 Menores não entram: não se pesquisam. Redes sociais só para quem nasceu a partir de 1950.

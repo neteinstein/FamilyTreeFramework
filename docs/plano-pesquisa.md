@@ -62,7 +62,7 @@ onde viveu, ofício, morte e pelo menos uma curiosidade), e não só ligações.
 `docs/lacunas.md` (o que falta e onde procurar). `npm run prioridades` gera
 `docs/prioridades.md`: quem pesquisar primeiro na internet, pela probabilidade de se achar
 informação nova (ver "Como se calcula" no próprio documento); regista em `look` as pesquisas
-sem resultado, com a data, para o motor as contar. Depois dos índices e dos livros
+feitas, com ou sem resultado, com a data, para o motor as contar. Depois dos índices e dos livros
 paroquiais, estas são as fontes que mais acrescentam à história de cada pessoa:
 
 1. **Ler os assentos por inteiro na imagem**, sobretudo os óbitos: ofício, testemunhas,

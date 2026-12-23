@@ -175,13 +175,21 @@ test('o build gera a página com cada marcador uma vez e sem emails', async () =
   assert.ok(!page.includes('<script src="./app.js">'), 'JS não foi embutido');
 });
 
-test('mapas: cada lugar tem coordenadas em Portugal e o concelho tem contorno', () => {
+test('mapas: cada lugar tem coordenadas; no continente o concelho tem contorno, fora dele a ilha ou o país', () => {
   const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/lugares.json'), 'utf8'));
   const M = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/mapas.json'), 'utf8'));
   assert.ok(M.portugal?.[0]?.length > 50, 'contorno de Portugal');
+  assert.ok(M.ilhas?.['Açores']?.length && M.ilhas?.Madeira?.length, 'contornos dos Açores e da Madeira');
   for (const [k, l] of Object.entries(L)) {
-    assert.ok(l.lat > 36.9 && l.lat < 42.2 && l.lon > -9.6 && l.lon < -6.1, `${k}: fora de Portugal continental`);
-    assert.ok(M.concelhos[l.concelho]?.[0]?.length > 3, `${k}: concelho ${l.concelho} sem contorno em mapas.json`);
+    assert.ok(Number.isFinite(l.lat) && Number.isFinite(l.lon), `${k}: sem coordenadas`);
+    if (l.pais) {
+      assert.ok(M.paises?.[l.pais]?.[0]?.length > 3, `${k}: país ${l.pais} sem contorno em mapas.json`);
+    } else if (l.lon < -20 || l.lat < 34) {
+      assert.ok(l.lat > 32 && l.lat < 40 && l.lon > -32 && l.lon < -16, `${k}: fora dos Açores e da Madeira`);
+    } else {
+      assert.ok(l.lat > 36.9 && l.lat < 42.2 && l.lon > -9.6 && l.lon < -6.1, `${k}: fora de Portugal continental`);
+      assert.ok(M.concelhos[l.concelho]?.[0]?.length > 3, `${k}: concelho ${l.concelho} sem contorno em mapas.json`);
+    }
   }
 });
 
