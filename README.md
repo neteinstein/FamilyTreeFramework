@@ -20,6 +20,9 @@ Rui). Todas as pessoas, datas e notas do exemplo são inventadas.
 
 - **Árvore** dos dois lados da família, dos antepassados mais antigos aos filhos,
   com tios e primos. Parentescos calculados a partir de quem está a ver ("Ver como").
+  As posições são calculadas pela página: cada casal junto, cada filho por baixo dos
+  pais, caixas mais pequenas nas gerações antigas. Uma árvore grande abre recolhida
+  nos bisavós, com um "+N" por cima de cada um para abrir esse ramo.
 - **Esquema** (no topo da página): a árvore completa ou outra maneira de a desenhar a
   partir da pessoa central, sem linhas cruzadas: **Foco** (4 gerações que se abrem),
   **Leque**, **Corredores por ramo** e **Um ramo de cada vez**.
@@ -61,7 +64,8 @@ Tudo o que se vê está em `src/data/tree.json`:
   menu "Ver como" (`egos`: as duas primeiras são o casal central) e os nomes dos
   dois lados (`lados`, `ramos`).
 - `people`: as pessoas (campos mais abaixo). O casal central fica na linha `r: 5`,
-  um à esquerda da coluna 4 (`s: "p"`) e o outro à direita (`s: "m"`).
+  um à esquerda da coluna 4 (`s: "p"`) e o outro à direita (`s: "m"`). A coluna (`x`)
+  só dá a ordem em cada linha: a posição no ecrã é a página que a calcula.
 - `couples`: `[pai, mãe, [filhos]]`; `cas` e `casn`: datas e notas dos casamentos;
   `jump`: atalhos do menu "Ir para".
 
@@ -199,7 +203,7 @@ separador **Acessos**, onde dá ou tira permissões e vê os links partilhados.
 
 Obrigatórios: `id`, `r` (geração: 5 = o casal central, 6 = os filhos, 0 = tetravós; as
 gerações mais antigas usam números negativos, e a página acrescenta as linhas
-sozinha), `x` (posição na linha), `s` (`p` um lado, `m` o outro lado, `k`
+sozinha), `x` (ordem na linha: a posição no ecrã é a página que a calcula), `s` (`p` um lado, `m` o outro lado, `k`
 filhos do casal central) e `rel`. Com nome: `n` e `sh` (nome curto). `g` (`f`/`m`) indica o género;
 sem `g`, conta como masculino. Sem nome, `ph` e `hint` mostram uma caixa por
 preencher.
@@ -256,6 +260,37 @@ para quem não tem permissão e nas páginas partilhadas. Nos links partilhados
 Para ver a página sem Worker, corre `npm run build` e abre `dist/preview.html`
 no browser: funciona em modo só de leitura, sem login, edição, partilha nem
 moradas.
+
+### Como a árvore completa é desenhada
+
+As posições são calculadas pela página (`arruma()` no `app.js`); do `tree.json` só vêm a
+geração (`r`) e a ordem de partida em cada linha (`x`).
+
+- Cada casal é um bloco. Em cada linha, a linha direta do casal central fica ao meio, pela
+  ordem da árvore de costados (pai à esquerda, mãe à direita); tios, primos e famílias por
+  casamento ficam por fora, pela ordem dos pais. Os dois lados nunca se misturam.
+- Cada filho fica o mais possível por baixo do meio dos pais (mínimos quadrados, linha a
+  linha). Dos bisavós para baixo as ligações pesam mais, para a família próxima ficar junta.
+- As caixas têm três tamanhos: grandes dos avós para baixo, médias nos bisavós e trisavós,
+  pequenas daí para cima. A altura entre duas gerações cresce com o número de linhas que lá passam.
+- As linhas têm cantos redondos. A linha direta do casal central é mais grossa; dos avós
+  para cima, a linha e a caixa de cada antepassado têm a cor do seu ramo (`--r0`…`--r7`,
+  as mesmas dos esquemas).
+- **Uma árvore grande abre recolhida nos bisavós.** Por cima de cada bisavô, um "+N" abre os
+  antepassados desse ramo. "Expandir tudo" mostra toda a gente e "Recolher" volta ao início.
+  Só acontece com `FOLDMIN` pessoas ou mais acima dos bisavós (a família de exemplo abre toda
+  à vista), nunca nos links partilhados, e a impressão ignora-o. O que cada pessoa abriu fica
+  guardado na sessão.
+- Os nomes das gerações ficam numa coluna fixa à esquerda (`#gens`).
+- Controlos: uma só linha (pesquisa, "Ir para…", Árvore/Lista, menu "Ver", atalhos). O menu
+  "Ver" tem "Realçar ligação", "Ajuda de cores", "Só incompletas" e "Árvore pequena". Os
+  botões de tamanho, o mapa pequeno e as legendas ficam dentro da caixa da árvore; as
+  legendas só aparecem enquanto se aplicam.
+
+**Cores.** Papel marfim, verde-floresta para um lado do casal central, bordeaux para o
+outro e latão para o que está escolhido. Os ramos de um lado usam tons frios e os do outro
+tons quentes. Os nomes usam Fraunces (com serifa) e o resto Inter. Está tudo nas variáveis
+do início do `style.css`, com par claro/escuro.
 
 ### Dados guardados no KV (`DATA`)
 

@@ -18,75 +18,92 @@ function casOf(a,b){return CAS[a+'|'+b]||CAS[b+'|'+a]||null}
 function casnOf(a,b){return CASN[a+'|'+b]||CASN[b+'|'+a]||null}
 function WED(){return Object.entries(CAS).map(([k,t])=>{const[a,b]=k.split('|');if(!byId[a]||!byId[b])return null;const{y,m,d}=pd(t);return{A:byId[a],B:byId[b],t,x:{y,m,d}}}).filter(Boolean)}
 {const S=new Set(people.map(p=>p.id));for(let i=couples.length-1;i>=0;i--){const c=couples[i];if(!S.has(c[0])){c[0]=c[1];c[1]=null}if(c[1]&&!S.has(c[1]))c[1]=null;c[2]=c[2].filter(x=>S.has(x));if(!c[0]||!S.has(c[0])||(!c[1]&&!c[2].length))couples.splice(i,1)}for(let i=sibl.length-1;i>=0;i--)if(!S.has(sibl[i][0])||!S.has(sibl[i][1]))sibl.splice(i,1);if(SHARE){const r0=Math.min(...people.map(p=>p.r));people.forEach(p=>p.r-=r0);rows.splice(0,r0);rows.length=Math.max(...people.map(p=>p.r))+1}}
-const W=172,CW=156,CH=96,RH=150,PADX=96-Math.min(...people.map(p=>p.x))*W,PADY=40;
-let stageW=PADX+(Math.max(...people.map(p=>p.x))+1)*W+8;const stageH=PADY+(rows.length-1)*RH+CH+20;
+// Tamanho do cartão por geração: dos avós para baixo o normal (l); bisavós e trisavós médio (m); os mais antigos pequeno (s).
+// GREF é a geração do casal central (5); numa página partilhada só com gerações antigas, é a mais nova que lá estiver.
+const GREF=Math.min(5,Math.max(...people.map(p=>p.gen))),szOf=p=>p.gen>=GREF-2?'l':p.gen>=GREF-4?'m':'s';
+const CWS={l:156,m:132,s:104},CHS={l:96,m:72,s:58},cw=p=>CWS[szOf(p)],ch=p=>CHS[szOf(p)];
+// As posições são calculadas pela página em arruma(): p.L é a esquerda do cartão e TOP[r] o topo de cada linha (px).
+// O x do tree.json só dá a ordem de partida em cada linha.
+let stageW=1200,stageH=600;const TOP=[],ROWH=[],PADL=28,PADT=62,PADR=60,PADB=72;
+// O casal ao centro do desenho: os lados (s: p/m) e a linha direta contam-se a partir dele.
+const CEN=CONF.egos.slice(0,2).map(e=>e.id);
 const byId=Object.fromEntries(people.map(p=>[p.id,p]));
-const XP=p=>p.X??p.x,cx=p=>PADX+XP(p)*W+CW/2,top=p=>PADY+p.r*RH;
-// Tamanho de cada geração (1 = normal): as mais antigas do que a que está no meio da vista encolhem e ficam mais juntas (ver rsUpd).
-// FX (quando ativo): xc, o meio da vista na horizontal, e y(), que leva cada altura para a posição já comprimida.
-// dcx/dcy: centro do cartão no ecrã; tE/bE/hw: topo, fundo e meia largura do cartão já encolhido.
-let FX=null;const RS=[],fR=r=>RS[r]||1,fOf=p=>fR(p.r),xD=(x,r)=>FX?FX.xc+(x-FX.xc)*fR(r):x,yD=y=>FX?FX.y(y):y,
- dcx=p=>xD(cx(p),p.r),dcy=p=>yD(top(p)+CH/2),tE=p=>dcy(p)-CH*fOf(p)/2,bE=p=>dcy(p)+CH*fOf(p)/2,hw=p=>CW*fOf(p)/2;
+const cx=p=>p.L+cw(p)/2,top=p=>TOP[p.r]||0,cy=p=>top(p)+ch(p)/2;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return{y,m,d}};
 const fmt=s=>{const{y,m,d}=pd(s);return String(d).padStart(2,'0')+'/'+String(m).padStart(2,'0')+'/'+y};
 const age=s=>{const{y,m,d}=pd(s),t=new Date();let a=t.getFullYear()-y;if(t.getMonth()+1<m||(t.getMonth()+1===m&&t.getDate()<d))a--;return a};
 
-const stage=document.getElementById('stage'),svg=document.getElementById('lines'),sizer=document.getElementById('sizer'),wrap=document.getElementById('wrap'),info=document.getElementById('info');
-stage.style.width=stageW+'px';stage.style.height=stageH+'px';
-svg.setAttribute('width',stageW);svg.setAttribute('height',stageH);
+const stage=document.getElementById('stage'),svg=document.getElementById('lines'),sizer=document.getElementById('sizer'),wrap=document.getElementById('wrap'),info=document.getElementById('info'),gens=document.getElementById('gens');
 
 const known=people.filter(p=>p.n).length;
 document.getElementById('prog').style.width=(known/people.length*100)+'%';
 document.getElementById('progt').innerHTML='<b>'+known+' de '+people.length+'</b> pessoas preenchidas';
 
-let html=rows.map((r,i)=>'<div class="lbl rl" role="button" tabindex="0" aria-pressed="false" title="Realçar esta geração" data-r="'+i+'" style="left:0;width:80px;top:'+(PADY+i*RH+CH/2-10)+'px">'+r+'</div>').join('');
-html+='<div class="lbl" id="lsP" style="left:96px;width:'+(PADX-96+4*W-16)+'px;top:6px">'+esc(CONF.lados.p)+'<i style="background:var(--pside)"></i></div>';
-html+='<div class="lbl" id="lsM" style="left:'+(PADX+4*W)+'px;width:'+(stageW-PADX-4*W-24)+'px;top:6px">'+esc(CONF.lados.m)+'<i style="background:var(--mside)"></i></div>';
-html+=people.map(p=>{
- const l=PADX+p.x*W,t=top(p),e=!p.n;
- const sub=e?(p.hint?'Apelido provável: '+p.hint:'Por preencher'):([p.b&&'n. '+pd(p.b).y,p.cy&&'n. '+p.cy,p.bd&&'aniv. '+p.bd.replace(/ de (\S{3})\S*/,' $1.'),p.d&&'f. '+pd(p.d).y,p.pl].filter(Boolean).join(' · ')||'Data por saber');
- return '<button class="p'+(e?' empty':'')+(p.ex?' ex':'')+'" data-id="'+p.id+'" data-s="'+p.s+'" data-r="'+p.r+'" style="left:'+l+'px;top:'+t+'px">'+
- (p.foto?'<img class="ph" src="'+fotoURL(p)+'" alt="" loading="lazy">':'')+'<b>'+(p.dec?'† ':'')+esc(e?p.ph:p.sh)+'</b><small>'+esc(sub)+'</small><em></em></button>'}).join('');
+// Nomes das gerações: numa coluna fixa à esquerda da caixa da árvore (#gens), sempre à vista ao andar para os lados.
+gens.innerHTML=rows.map((r,i)=>'<div class="rl" role="button" tabindex="0" aria-pressed="false" title="Realçar esta geração" data-r="'+i+'">'+r+'</div>').join('');
+// Anos de vida como "1931 – 2017"; só um deles conhecido: "n. 1931" ou "f. 2017".
+const anos=p=>{const b=p.b?pd(p.b).y:p.cy||'',d=p.d?pd(p.d).y:'';return b&&d?b+' – '+d:b?'n. '+b:d?'f. '+d:''};
+// Por baixo do nome: os anos e a terra, cada um na sua linha. Se o nome ocupar duas linhas, a terra deixa de caber e não aparece
+// (ver ".p small" no CSS). Nos cartões médios e pequenos a terra vai sem a freguesia e o concelho.
+function subOf(p){if(!p.n)return[p.hint?'Apelido provável: '+p.hint:'Por preencher'];
+ const y=anos(p),bd=!p.b&&p.bd?'aniv. '+p.bd.replace(/ de (\S{3})\S*/,' $1.'):'',pl=p.pl?(szOf(p)==='l'?p.pl:p.pl.split(',')[0]):'',l=[y||bd,pl].filter(Boolean);
+ return l.length?l:['Data por saber']}
+let html='<div class="lbl ls" id="lsP">'+esc(CONF.lados.p)+'<i style="background:var(--pside)"></i></div><div class="lbl ls" id="lsM">'+esc(CONF.lados.m)+'<i style="background:var(--mside)"></i></div>';
+html+=people.map(p=>{const e=!p.n;
+ return '<button class="p'+(e?' empty':'')+(p.ex?' ex':'')+'" data-id="'+p.id+'" data-s="'+p.s+'" data-r="'+p.r+'" data-sz="'+szOf(p)+'">'+
+ (p.foto?'<img class="ph" src="'+fotoURL(p)+'" alt="" loading="lazy">':'')+'<b>'+(p.dec&&szOf(p)==='l'?'† ':'')+esc(e?p.ph:p.sh)+'</b><small>'+subOf(p).map(t=>'<span>'+esc(t)+'</span>').join('')+'</small><em></em></button>'}).join('');
 stage.insertAdjacentHTML('beforeend',html);
 // Carregar no título de uma geração realça essa linha e esbate as outras; carregar outra vez volta ao normal.
 // A geração realçada também se vê no minimapa e fica no endereço da página.
 var rowSel=null;
 function setRowTo(r){rowSel=r;document.getElementById('wrap').classList.toggle('row-on',rowSel!==null);
- stage.querySelectorAll('.rl').forEach(l=>{const on=l.dataset.r===rowSel;l.classList.toggle('on',on);l.setAttribute('aria-pressed',on)});
+ gens.querySelectorAll('.rl').forEach(l=>{const on=l.dataset.r===rowSel;l.classList.toggle('on',on);l.setAttribute('aria-pressed',on)});
  stage.querySelectorAll('.p[data-r]').forEach(b=>b.classList.toggle('onr',b.dataset.r===rowSel));
  const M=document.getElementById('mini');if(M){M.classList.toggle('row-on',rowSel!==null);M.querySelectorAll('rect[data-r]').forEach(x=>x.classList.toggle('onr',x.dataset.r===rowSel))}
  if(typeof updHash==='function')updHash()}
 {const setRow=r=>setRowTo(rowSel===r?null:r);
- stage.addEventListener('click',e=>{const l=e.target.closest('.rl');if(l)setRow(l.dataset.r)});
- stage.addEventListener('keydown',e=>{const l=e.target.closest('.rl');if(l&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setRow(l.dataset.r)}})}
+ gens.addEventListener('click',e=>{const l=e.target.closest('.rl');if(l)setRow(l.dataset.r)});
+ gens.addEventListener('keydown',e=>{const l=e.target.closest('.rl');if(l&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setRow(l.dataset.r)}})}
 
-var COL=new Set(),UP=new Set(),HID=new Set(),CFG='',LN=new Map();
-let PRTPACK=false;
-/** Faixas das linhas pais→filhos: na mesma geração, ligações que se cruzam ou tocam passam a alturas diferentes. */
-function lanes(V){const L=new Map(),rows={};
- couples.forEach(([a,b,k0],i)=>{const kids=k0.filter(V);if(!kids.length||(!V(a)&&!(b&&V(b))))return;const A=byId[a],mx=b?(dcx(A)+dcx(byId[b]))/2:dcx(A),xs=kids.map(k=>dcx(byId[k]));(rows[A.r]=rows[A.r]||[]).push([i,Math.min(mx,...xs),Math.max(mx,...xs)])});
- for(const r in rows){const iv=rows[r].sort((p,q)=>p[1]-q[1]),ends=[],k={};
-  for(const[i,lo,hi]of iv){let j=ends.findIndex(e=>e<lo-24);if(j<0){j=ends.length;ends.push(hi)}else ends[j]=hi;k[i]=j}
-  const n=ends.length,st=n>1?Math.min(10,44/(n-1)):0;for(const[i]of iv)L.set(i,(k[i]-(n-1)/2)*st)}
- return L}
-function drawLines(){const V=x=>!HID.has(x);let d='',dx='';LN=lanes(V);
-for(const[ci,[a,b,k0,dy0]]of couples.entries()){const kids=k0.filter(V),dy=(dy0||0)+(LN.get(ci)||0);
- if(!b){if(!V(a)||!kids.length)continue;const A=byId[a],x=dcx(A),mY=yD(top(A)+CH+(RH-CH)/2+(dy||0));d+='M'+x+' '+bE(A)+'V'+mY;for(const k of kids)d+='M'+x+' '+mY+'H'+dcx(byId[k])+'V'+tE(byId[k]);continue}
- const A=byId[a],B=byId[b],y=dcy(A),x1=dcx(A)+hw(A),x2=dcx(B)-hw(B),mx=(dcx(A)+dcx(B))/2;
- if(V(a)&&V(b)){if(isEx(a,b))dx+='M'+x1+' '+y+'H'+x2;else d+='M'+x1+' '+y+'H'+x2}
- if(!kids.length||(!V(a)&&!V(b)))continue;
- const midY=yD(top(A)+CH+(RH-CH)/2+(dy||0));
- d+='M'+mx+' '+y+'V'+midY;
- const xs=kids.map(k=>dcx(byId[k]));
- d+='M'+Math.min(mx,...xs)+' '+midY+'H'+Math.max(mx,...xs);
- for(const k of kids)d+='M'+dcx(byId[k])+' '+midY+'V'+tE(byId[k]);
-}
-// Irmãos sem pais desenhados: linha tracejada por cima. Se estiverem em gerações diferentes, a linha sai do de baixo e chega ao fundo da caixa do de cima.
-const ds=sibl.map(([a,b],i)=>{if(!V(a)||!V(b))return'';let A=byId[a],B=byId[b];if(A.r<B.r)[A,B]=[B,A];const y=yD(top(A)-12-8*i);return 'M'+dcx(A)+' '+tE(A)+'V'+y+'H'+dcx(B)+'V'+(B.r<A.r?bE(B):tE(B))}).join('')+dx;
-svg.innerHTML='<path d="'+d+'" fill="none" stroke="var(--line)" stroke-width="2"/><path d="'+ds+'" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 5"/>'+
-couples.filter(c=>c[1]&&V(c[0])&&V(c[1])).map(([a,b])=>{const A=byId[a],B=byId[b];return '<circle cx="'+(dcx(A)+dcx(B))/2+'" cy="'+dcy(A)+'" r="'+(5*fOf(A))+'" fill="var(--gold)"/>'}).join('')+'<path id="hl" fill="none" stroke="var(--gold)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'}
-drawLines();
+// COL: ramos fechados (descendentes); UP: pessoas com os ascendentes escondidos; AUTO: as de UP que a página recolheu sozinha ao abrir;
+// HID: quem está escondido agora; LN: altura (y) da faixa de cada casal, pelo índice em couples; LNS: as faixas de cada linha.
+var COL=new Set(),UP=new Set(),AUTO=new Set(),HID=new Set(),CFG='',LN=new Map(),LNS=[];
+// Espaço entre duas gerações: LANE0 por cima e por baixo das faixas, LANES entre faixas; nunca menos de GAPMIN.
+const LANE0=17,LANES=6,GAPMIN=54;
+/** Faixas das linhas pais→filhos da linha r: cada casal com filhos à vista tem a sua altura entre as duas gerações.
+ *  A ordem evita cruzamentos: quem desce dos pais dentro do vão de outra ligação passa por cima dela, quem chega aos filhos
+ *  dentro do vão de outra passa por baixo; sem razão para escolher, a mais curta fica por cima. lv é o nível (0 = em cima). */
+function lanes(r,V){const cons=[];
+ couples.forEach((c,ci)=>{if(byId[c[0]].r!==r)return;const ps=[c[0],c[1]].filter(x=>x&&V(x)),kids=c[2].filter(V);if(!ps.length||!kids.length)return;
+  const m=ps.reduce((t,x)=>t+cx(byId[x]),0)/ps.length,ks=kids.map(k=>cx(byId[k]));cons.push({ci,c,ps,kids,m,ks,lo:Math.min(m,...ks),hi:Math.max(m,...ks),lv:0})});
+ const n=cons.length,up=cons.map(()=>[]),ins=(x,o)=>x>o.lo+3&&x<o.hi-3;
+ for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const A=cons[i],B=cons[j];if(A.hi<B.lo-10||B.hi<A.lo-10)continue;let t=0;
+  if(ins(B.m,A))t--;for(const k of B.ks)if(ins(k,A))t++;if(ins(A.m,B))t++;for(const k of A.ks)if(ins(k,B))t--;
+  if(t>0||(t===0&&A.hi-A.lo<=B.hi-B.lo))up[j].push(i);else up[i].push(j)}
+ // O nível é o caminho mais comprido de quem tem de ficar por cima (os ciclos, raros, cortam-se).
+ const lv=new Array(n).fill(-1),st=new Array(n).fill(0),f=i=>{if(lv[i]>=0)return lv[i];if(st[i])return 0;st[i]=1;let m=0;for(const j of up[i])m=Math.max(m,f(j)+1);st[i]=0;return lv[i]=m};
+ for(let i=0;i<n;i++)cons[i].lv=f(i);return{cons,n:n?Math.max(...lv)+1:0}}
+/** Caminho em esquadria pelos pontos dados, com os cantos arredondados (raio q). */
+function rpath(pts,q){const F=n=>+n.toFixed(1);let d='M'+F(pts[0][0])+' '+F(pts[0][1]);
+ for(let i=1;i<pts.length-1;i++){const a=pts[i-1],b=pts[i],c=pts[i+1],l1=Math.hypot(b[0]-a[0],b[1]-a[1]),l2=Math.hypot(c[0]-b[0],c[1]-b[1]),k=Math.min(q,l1/2,l2/2);
+  if(k<1){d+='L'+F(b[0])+' '+F(b[1]);continue}
+  d+='L'+F(b[0]+(a[0]-b[0])/l1*k)+' '+F(b[1]+(a[1]-b[1])/l1*k)+'Q'+F(b[0])+' '+F(b[1])+' '+F(b[0]+(c[0]-b[0])/l2*k)+' '+F(b[1]+(c[1]-b[1])/l2*k)}
+ const e=pts[pts.length-1];return d+'L'+F(e[0])+' '+F(e[1])}
+/** Ramo de cada antepassado da pessoa central (0–3, um por avô) e do cônjuge (4–7), como nos esquemas; -1 para os dois e os pais. */
+let RAM=null;
+function ramos(){if(RAM&&RAM.e===ego)return RAM.B;const B=esqBr(ego,0);esqConj().forEach(x=>esqBr(x,4).forEach((v,k)=>{if(!B.has(k))B.set(k,v)}));RAM={e:ego,B};return B}
+/** Desenha as linhas: casais, pais→filhos (finas; a linha direta da pessoa central mais forte, e dos avós para cima com a cor do ramo) e irmãos sem pais. */
+function drawLines(){const V=x=>!HID.has(x),B=ramos();let dl='',dc='',dx='',dots='';const dd={},db={};LN=new Map();
+ for(const L of LNS)if(L)for(const o of L.cons){const A=byId[o.c[0]],y0=top(A)+ch(A),ly=y0+LANE0+o.lv*LANES,ys=o.ps.length>1?cy(A):y0;LN.set(o.ci,ly);
+  o.kids.forEach((k,i)=>{const K=byId[k],kx=o.ks[i],d=Math.abs(kx-o.m)<1.5?rpath([[o.m,ys],[o.m,top(K)]],0):rpath([[o.m,ys],[o.m,ly],[kx,ly],[kx,top(K)]],7),br=B.has(k)?B.get(k):null;
+   if(br!==null&&br>=0)db[br]=(db[br]||'')+d;else if(br!==null&&o.ps.some(x=>B.has(x))){const c=sideOf(o.ps[0]);dd[c]=(dd[c]||'')+d}else dl+=d})}
+ for(const[a,b]of couples){if(!b||!V(a)||!V(b))continue;const A=byId[a],Bq=byId[b],y=cy(A),x1=Math.min(A.L,Bq.L)+cw(A),x2=Math.max(A.L,Bq.L),d='M'+x1+' '+y+'H'+x2;
+  if(isEx(a,b))dx+=d;else dc+=d;dots+='<circle cx="'+(x1+x2)/2+'" cy="'+y+'" r="'+(szOf(A)==='l'?4:3)+'"/>'}
+ // Irmãos sem pais desenhados: linha tracejada por cima. Se estiverem em gerações diferentes, a linha sai do de baixo e chega ao fundo da caixa do de cima.
+ const ds=sibl.map(([a,b],i)=>{if(!V(a)||!V(b))return'';let A=byId[a],Bq=byId[b];if(A.r<Bq.r)[A,Bq]=[Bq,A];const y=top(A)-12-8*i;return 'M'+cx(A)+' '+top(A)+'V'+y+'H'+cx(Bq)+'V'+(Bq.r<A.r?top(Bq)+ch(Bq):top(Bq))}).join('')+dx;
+ svg.innerHTML='<path class="ll" d="'+dl+'"/><path class="ll" d="'+dc+'"/><path class="ll lx" d="'+ds+'"/>'+Object.keys(db).map(b=>'<path class="lb" style="stroke:var(--r'+b+')" d="'+db[b]+'"/>').join('')+
+  Object.keys(dd).map(c=>'<path class="ld" style="stroke:'+SIDEC[c]+'" d="'+dd[c]+'"/>').join('')+'<g class="ldot">'+dots+'</g><path id="hl" fill="none" stroke="var(--gold)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>'}
 
 const parentsOf=id=>couples.find(c=>c[2].includes(id));
 const childrenOf=id=>couples.filter(c=>c[0]===id||c[1]===id).flatMap(c=>c[2]);
@@ -190,6 +207,8 @@ const EGOS={};CONF.egos.forEach(e=>{EGOS[e.key||e.id]=e.id});
 const E0=CONF.egos.length?(CONF.egos[0].key||CONF.egos[0].id):'',CASAL=CONF.egos.slice(0,2).map(e=>e.key||e.id);
 const RL={'-21':'Icosavós','-20':'Eneadecavós','-19':'Octadecavós','-18':'Heptadecavós','-17':'Hexadecavós','-16':'Pentadecavós','-15':'Tetradecavós','-14':'Tridecavós','-13':'Dodecavós','-12':'Undecavós','-11':'Decavós','-10':'Eneavós','-9':'Octavós','-8':'Heptavós','-7':'Hexavós','-6':'Pentavós','-5':'Tetravós','-4':'Trisavós','-3':'Bisavós','-2':'Avós','-1':'Pais','1':'Filhos','2':'Netos'};
 let ego=E0,R={},selId=E0;
+// Cor de cada lado (s do tree.json): p e m são os dois lados do casal central, k os filhos dos dois.
+const SIDEC={p:'var(--pside)',m:'var(--mside)',k:'var(--gold)',x:'var(--xside)'},sideOf=id=>(byId[id]&&byId[id].s)||'p';
 const KEY={};for(const k in EGOS)KEY[EGOS[k]]=k;
 const egoId=k=>{const v=EGOS[k]||k;return byId[v]&&byId[v].n?v:null};
 const egoSel=document.getElementById('egoSel');
@@ -207,12 +226,15 @@ function meetOf(e){const out=new Set();out.both=new Set();
  return out}
 function setEgo(key,keep,focus){if(!egoId(key))key=SHARE&&egoId(SHARE.root)?SHARE.root:egoId(E0)?E0:(people.find(p=>p.n&&p.gen===5)||people.find(p=>p.n)).id;if(KEY[key])key=KEY[key];ego=egoId(key);const E=byId[ego];
  for(const p of people)R[p.id]=relOf(ego,p.id);
+ if(LNS.length){drawLines();pills()}
+ // Cor de cada cartão: a do lado; os antepassados diretos, dos avós para cima, têm a cor do seu ramo (a mesma das linhas).
+ {const B=ramos();CARDS.forEach(b=>{b.dataset.s=sideOf(b.dataset.id);const br=B.get(b.dataset.id);if(br>=0)b.dataset.b=br;else delete b.dataset.b});
+  document.querySelectorAll('#mini rect[data-id]').forEach(r=>{const br=B.get(r.dataset.id);r.dataset.f=br>=0?'var(--r'+br+')':SIDEC[sideOf(r.dataset.id)];r.setAttribute('fill',r.dataset.f)})}
  document.querySelectorAll('.p').forEach(b=>{b.querySelector('em').textContent=R[b.dataset.id]});
  document.querySelectorAll('.rl').forEach(l=>{const o=+l.dataset.r-E.r;l.textContent=o===0?(CASAL.includes(KEY[ego]||ego)?'Vocês':'Irmãos e primos'):RL[o]||''});
  document.querySelectorAll('.p').forEach(b=>b.classList.toggle('me',b.dataset.id===ego));
  {const M=meetOf(ego),lg=document.getElementById('meetLg'),bl=document.getElementById('bothLg');document.querySelectorAll('#stage .p').forEach(b=>{b.classList.toggle('meet',M.has(b.dataset.id));b.classList.toggle('both',M.both.has(b.dataset.id))});
-  if(bl)bl.hidden=!M.both.size;
-  if(lg)lg.hidden=!M.size}
+  lgUpd()}
  const og=document.getElementById('egoOther');if(og)og.remove();
  if(!EGOS[key]&&![...egoSel.options].some(o=>o.value===key))egoSel.insertAdjacentHTML('beforeend','<optgroup id="egoOther" label="Pessoa central"><option value="'+key+'">'+esc(E.sh)+'</option></optgroup>');
  egoSel.value=key;
@@ -225,8 +247,8 @@ function setEgo(key,keep,focus){if(!egoId(key))key=SHARE&&egoId(SHARE.root)?SHAR
 egoSel.addEventListener('change',()=>setEgo(egoSel.value,true));
 // Endereço: #central[/pessoa aberta[/geração realçada]], ex.: #ana/rui/avos. Guardar ou partilhar o link volta à mesma vista.
 const slug=t=>norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-function rowSlug(r){const l=stage.querySelector('.rl[data-r="'+r+'"]');return(l&&slug(l.textContent))||'g'+r}
-function rowOf(sl){if(!sl)return null;const l=[...stage.querySelectorAll('.rl')].find(x=>rowSlug(x.dataset.r)===sl);return l?l.dataset.r:/^g\d+$/.test(sl)?sl.slice(1):null}
+function rowSlug(r){const l=gens.querySelector('.rl[data-r="'+r+'"]');return(l&&slug(l.textContent))||'g'+r}
+function rowOf(sl){if(!sl)return null;const l=[...gens.querySelectorAll('.rl')].find(x=>rowSlug(x.dataset.r)===sl);return l?l.dataset.r:/^g\d+$/.test(sl)?sl.slice(1):null}
 function hashNow(){const k=KEY[ego]||ego,s=selId&&selId!==ego?selId:'',rw=rowSel!==null?rowSlug(rowSel):'';return k+(s||rw?'/'+(s||k):'')+(rw?'/'+rw:'')}
 function updHash(){try{const h=hashNow();if(decodeURIComponent(location.hash.slice(1))!==h)history.replaceState(null,'','#'+h)}catch(err){}}
 const readHash=()=>{let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch(err){}const[k,s,rw]=h.split('/');return{k,s,rw}};
@@ -234,8 +256,8 @@ function applyHash(first,H){const{k,s,rw}=H||readHash();if(!first&&egoId(k)&&ego
  const id=s&&byId[s]?(EGOS[s]&&egoId(s))||s:null;if(id&&(first||id!==selId)){show(id);center(id)}
  const r=rowOf(rw);if(r!==rowSel)setRowTo(r)}
 addEventListener('hashchange',()=>applyHash(false));
-function center(id,smooth){if(ESQ)return esqCenter(id,smooth);reveal(id);const p=byId[id],rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
- wrap.scrollTo({left:cx(p)*sc-wrap.clientWidth/2,top:(top(p)+CH/2)*sc-wrap.clientHeight/2,behavior:smooth&&!rm?'smooth':'auto'});
+function center(id,smooth,keep){if(ESQ)return esqCenter(id,smooth);if(!keep)reveal(id);const p=byId[id],rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ scrollToPt(cx(p),cy(p),smooth&&!rm?'smooth':'auto');
  if(smooth)wrap.scrollIntoView({block:'nearest',behavior:rm?'auto':'smooth'})}
 
 // O que falta saber de cada pessoa. Essenciais (contam para "Só incompletas"): nome, data e local de nascimento.
@@ -293,7 +315,7 @@ function show(id){
  if(ESQ)esqSel(id);
  updHash();
 }
-stage.addEventListener('click',e=>{const b=e.target.closest('.p');if(!b)return;if(b.classList.contains('col')){COL.delete(b.dataset.id);UP.delete(b.dataset.id);applyCol()}show(b.dataset.id)});
+stage.addEventListener('click',e=>{const b=e.target.closest('.p');if(!b)return;if(b.classList.contains('col')){COL.delete(b.dataset.id);UP.delete(b.dataset.id);AUTO.delete(b.dataset.id);applyCol();center(b.dataset.id,false,true)}show(b.dataset.id)});
 info.addEventListener('click',e=>{const b=e.target.closest('[data-mk]');if(b){setEgo(b.dataset.mk,false,true);const m=info.querySelector('.central');if(m){m.tabIndex=-1;m.focus({preventScroll:true})}}});
 // --- Mapas: onde nasceram (dados de src/data/lugares.json e mapas.json, juntos no build)
 const MAPAS=/*@MAPAS*/null;
@@ -418,7 +440,7 @@ function go(id){const p=byId[id];reveal(id);show(id);q.value='';res.innerHTML=''
  if(isList()){document.querySelector('#list [data-id='+id+']')?.scrollIntoView({block:'center'});return}
  if(ESQ){esqCenter(id,true);return}
  const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
- wrap.scrollTo({left:(cx(p))*sc-wrap.clientWidth/2,top:(top(p)+CH/2)*sc-wrap.clientHeight/2,behavior:rm?'auto':'smooth'});
+ scrollToPt(cx(p),cy(p),rm?'auto':'smooth');
  wrap.scrollIntoView({block:'nearest',behavior:rm?'auto':'smooth'});}
 function list(){const v=norm(q.value.trim());cur=0;
  if(!v){res.innerHTML='';hits=[];return}
@@ -433,24 +455,35 @@ res.addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.da
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))res.innerHTML=''});
 
 let sc=1,mmU=()=>{};
-function zoom(v){sc=Math.min(1.6,Math.max(.4,v));stage.style.transform='scale('+sc+')';sizer.style.width=stageW*sc+'px';sizer.style.height=stageH*sc+'px';mmU();if(window.rsUpd)rsUpd()}
-const fit=()=>zoom(Math.max(.6,(wrap.clientWidth-16)/stageW));
+// A coluna fixa das gerações (#gens) tapa a esquerda da caixa: a árvore começa depois dela. vw: largura que sobra para a árvore.
+const gut=()=>gens.offsetWidth||0,vw=()=>Math.max(0,wrap.clientWidth-gut());
+/** Põe o ponto (x, y) da árvore à vista: ao meio na horizontal e, na vertical, à fração fy da altura (0,5 = meio). */
+function scrollToPt(x,y,beh,fy){wrap.scrollTo({left:x*sc-vw()/2,top:y*sc-wrap.clientHeight*(fy??.5),behavior:beh||'auto'})}
+/** Escala do desenho (k) com um desvio vertical (dy, só na impressão). Os nomes das gerações acompanham as linhas sem mudar de tamanho. */
+function scale(k,dy){stage.style.transform=(dy?'translate(0,'+dy+'px) ':'')+'scale('+k+')';sizer.style.width=gut()+stageW*k+'px';sizer.style.height=stageH*k+'px';
+ gens.querySelectorAll('.rl').forEach(l=>{const r=+l.dataset.r,on=TOP[r]!==undefined;l.hidden=!on;if(on)l.style.top=((TOP[r]+ROWH[r]/2)*k+(dy||0))+'px'})}
+function zoom(v){sc=Math.min(1.6,Math.max(.4,v));scale(sc);mmU()}
+const fit=()=>zoom(Math.max(.6,(vw()-16)/stageW));
 document.getElementById('zi').addEventListener('click',()=>ESQ?esqZoom(EZ+.15):zoom(sc+.15));
 document.getElementById('zo').addEventListener('click',()=>ESQ?esqZoom(EZ-.15):zoom(sc-.15));
 document.getElementById('fit').addEventListener('click',()=>ESQ?esqZoom(esqAjusta()):fit());
-// "Ver árvore": a árvore toda fica pequena (no mínimo que ainda se lê) e deixa de crescer ao subir. Carregar outra vez volta
-// ao tamanho de antes. Fica guardado para a próxima visita.
+// "Árvore pequena" (menu Ver): a árvore toda fica pequena, no mínimo que ainda se lê. Desligar volta ao tamanho de antes.
+// Fica guardado para a próxima visita.
 {const b=document.getElementById('verT'),VZ=.7;let prev=null;
- window.setVer=on=>{window.verOn=on;b.setAttribute('aria-pressed',on);try{localStorage.setItem('arvore-ver',on?'1':'')}catch(err){}
-  if(on){prev=sc;if(sc>VZ)zoom(VZ);else if(window.rsUpd)rsUpd()}else{zoom(prev&&prev>VZ?prev:Math.max(sc,1));prev=null}};
- b.addEventListener('click',()=>setVer(!window.verOn))}
-zoom(innerWidth>=1700?1.2:innerWidth>=1100?1.1:1);
+ window.setVer=on=>{window.verOn=on;b.checked=on;try{localStorage.setItem('arvore-ver',on?'1':'')}catch(err){}
+  if(on){prev=sc;if(sc>VZ)zoom(VZ)}else{zoom(prev&&prev>VZ?prev:Math.max(sc,1));prev=null}};
+ b.addEventListener('change',()=>setVer(b.checked))}
+// Menu "Ver" (as opções de desenho da árvore): fecha com Esc e ao carregar fora dele.
+{const m=document.getElementById('verM');document.addEventListener('click',e=>{if(m.open&&!m.contains(e.target))m.open=false});
+ m.addEventListener('keydown',e=>{if(e.key==='Escape'&&m.open){e.preventDefault();e.stopPropagation();m.open=false;m.querySelector('summary').focus()}})}
+zoom(innerWidth>=1700?1.2:innerWidth>=1100?1.1:innerWidth<600?.85:1);
 // Quando a caixa muda de tamanho (janela alargada ou estreitada), o ponto da árvore que estava no meio continua no meio.
-{let mid=null,busy=false;const keep=()=>{if(wrap.clientWidth&&!busy)mid=[(wrap.scrollLeft+wrap.clientWidth/2)/sc,(wrap.scrollTop+wrap.clientHeight/2)/sc]};
+{let mid=null,busy=false;const keep=()=>{if(wrap.clientWidth&&!busy)mid=[(wrap.scrollLeft+vw()/2)/sc,(wrap.scrollTop+wrap.clientHeight/2)/sc]};
  wrap.addEventListener('scroll',keep,{passive:true});
- let lw=0,lh=0;const re=()=>{const cw=wrap.clientWidth,ch=wrap.clientHeight;if(!mid||!cw||(cw===lw&&ch===lh))return;lw=cw;lh=ch;busy=true;wrap.scrollTo({left:mid[0]*sc-cw/2,top:mid[1]*sc-ch/2,behavior:'auto'});setTimeout(()=>{busy=false;keep()},60)};
+ let lw=0,lh=0;const back=()=>{busy=true;scrollToPt(mid[0],mid[1]);setTimeout(()=>{busy=false;keep()},60)};
+ const re=()=>{const w=wrap.clientWidth,h=wrap.clientHeight;if(!mid||!w||(w===lw&&h===lh))return;lw=w;lh=h;back()};
  new ResizeObserver(re).observe(wrap);addEventListener('resize',re);
- const z0=zoom;zoom=v=>{const m=mid;z0(v);if(m&&wrap.clientWidth){busy=true;wrap.scrollTo({left:m[0]*sc-wrap.clientWidth/2,top:m[1]*sc-wrap.clientHeight/2,behavior:'auto'});setTimeout(()=>{busy=false;keep()},60)}}}
+ const z0=zoom;zoom=v=>{const m=mid;z0(v);if(m&&wrap.clientWidth){mid=m;back()}}}
 // A caixa da árvore cabe no ecrã: vai até ao fundo da janela. Se o cabeçalho ocupar mais de metade do ecrã,
 // fica com a altura que cabe depois de descer a página até às ferramentas.
 function fitH(){const wrap=document.getElementById(ESQ?'esqV':'wrap');if(!wrap.offsetParent)return;{const T=wrap.parentElement;if(T.classList.contains('fsOn')||document.fullscreenElement===T){wrap.style.height=innerHeight+'px';return}}const sec=wrap.closest('section'),t=wrap.getBoundingClientRect().top+scrollY,above=wrap.getBoundingClientRect().top-sec.getBoundingClientRect().top;
@@ -461,7 +494,7 @@ const fsB=document.getElementById('fsB'),fsT=wrap.parentElement;
 // Em ecrã completo só se vê o que está dentro da caixa da árvore: a ficha passa para lá, a flutuar à direita, e no fim volta ao seu lugar.
 const fsMark=document.createComment('ficha');
 function fsInfo(on){if(on&&info.parentElement!==fsT){info.before(fsMark);fsT.appendChild(info)}else if(!on&&fsMark.parentNode){fsMark.replaceWith(info)}}
-function fsSet(on){fsInfo(on);fsB.setAttribute('aria-pressed',on);fsB.setAttribute('aria-label',on?'Sair do ecrã completo':'Ecrã completo');fsB.title=on?'Sair do ecrã completo (Esc)':'Ver a árvore em ecrã completo (Esc para sair)';fitH();if(window.rsUpd)rsUpd()}
+function fsSet(on){fsInfo(on);fsB.setAttribute('aria-pressed',on);fsB.setAttribute('aria-label',on?'Sair do ecrã completo':'Ecrã completo');fsB.title=on?'Sair do ecrã completo (Esc)':'Ver a árvore em ecrã completo (Esc para sair)';fitH()}
 fsB.addEventListener('click',()=>{const on=document.fullscreenElement===fsT||fsT.classList.contains('fsOn');
  if(on){if(document.fullscreenElement)document.exitFullscreen();else{fsT.classList.remove('fsOn');fsSet(false)}return}
  if(fsT.requestFullscreen)fsT.requestFullscreen().catch(()=>{fsT.classList.add('fsOn');fsSet(true)});else{fsT.classList.add('fsOn');fsSet(true)}});
@@ -511,20 +544,21 @@ function route(e,t){if(e===t)return[e];let r=link(e,t);if(r)return r;
  for(const s of sp[t]||[]){r=link(e,s);if(r)return r.concat([t])}
  for(const s of sp[e]||[])for(const s2 of sp[t]||[]){r=link(s,s2);if(r)return[e].concat(r,[t])}return null}
 function seg(a,b){const A=byId[a],B=byId[b];
- if(A.r===B.r){if((sp[a]||[]).includes(b)){const y=dcy(A);return 'M'+dcx(A)+' '+y+'H'+dcx(B)}const y=yD(top(A)-14);return 'M'+dcx(A)+' '+tE(A)+'V'+y+'H'+dcx(B)+'V'+tE(B)}
- const[C,P]=A.r>B.r?[A,B]:[B,A],pc=couples.find(c=>c[2].includes(C.id)),mY=yD(top(P)+CH+(RH-CH)/2+((pc&&pc[3])||0)+(pc?LN.get(couples.indexOf(pc))||0:0));
- if(pc&&pc[1]){const mx=(dcx(byId[pc[0]])+dcx(byId[pc[1]]))/2,y=dcy(P);return 'M'+dcx(C)+' '+tE(C)+'V'+mY+'H'+mx+'V'+y+'H'+dcx(P)}
- return 'M'+dcx(C)+' '+tE(C)+'V'+mY+'H'+dcx(P)+'V'+bE(P)}
+ if(A.r===B.r){if((sp[a]||[]).includes(b))return 'M'+cx(A)+' '+cy(A)+'H'+cx(B);const y=top(A)-14;return 'M'+cx(A)+' '+top(A)+'V'+y+'H'+cx(B)+'V'+top(B)}
+ const[C,P]=A.r>B.r?[A,B]:[B,A],pc=parentsOf(C.id),mY=(pc&&LN.get(couples.indexOf(pc)))||top(P)+ch(P)+LANE0;
+ if(pc&&pc[1]&&!HID.has(pc[0])&&!HID.has(pc[1])){const mx=(cx(byId[pc[0]])+cx(byId[pc[1]]))/2,y=cy(P);return rpath([[cx(C),top(C)],[cx(C),mY],[mx,mY],[mx,y],[cx(P),y]],7)}
+ return rpath([[cx(C),top(C)],[cx(C),mY],[cx(P),mY],[cx(P),top(P)+ch(P)]],7)}
 const hlT=document.getElementById('hlT');
 function hl(id){const el=document.getElementById('hl');if(!el)return;
  const r=hlT.checked&&id!==ego?route(ego,id):null,nodes=(r||[]).filter(x=>byId[x]);
- // Também os ascendentes diretos (pais, avós, …) de quem está selecionado.
- const up=hlT.checked&&byId[id]?ancOf(id):[],all=new Set(nodes);if(up.length)[id,...up].forEach(x=>all.add(x));
+ // Também os ascendentes diretos (pais, avós, …) de quem está selecionado. Com a pessoa central aberta não se realça nada:
+ // a linha direta dela já vem desenhada mais forte e com a cor de cada ramo.
+ const up=hlT.checked&&byId[id]&&id!==ego?ancOf(id):[],all=new Set(nodes);if(up.length)[id,...up].forEach(x=>all.add(x));
  let d='';for(let i=1;i<nodes.length;i++)if(!HID.has(nodes[i-1])&&!HID.has(nodes[i]))d+=seg(nodes[i-1],nodes[i]);
  for(const x of up.length?[id,...up]:[])for(const p of par[x]||[])if(byId[p]&&!HID.has(x)&&!HID.has(p))d+=seg(x,p);
  el.setAttribute('d',d);wrap.classList.toggle('hl-on',all.size>1);
- let n=0;document.querySelectorAll('.p').forEach(b=>{const on=all.has(b.dataset.id);b.classList.toggle('onp',on);if(on)n++});
- // Quantas caixas ficaram realçadas, ao lado do "Ver como".
+ let n=0;document.querySelectorAll('.p').forEach(b=>{const on=all.has(b.dataset.id);b.classList.toggle('onp',on);if(on&&!HID.has(b.dataset.id))n++});
+ // Quantas caixas à vista ficaram realçadas, ao lado do "Ver como".
  const hn=document.getElementById('hlN');if(hn){const on=all.size>1&&n>0;hn.hidden=!on;hn.textContent=on?n+(n===1?' caixa realçada':' caixas realçadas'):''}}
 hlT.addEventListener('change',()=>hl(selId));
 // --- Ajuda de cores: a pessoa central e o cônjuge mantêm o verde/castanho; os outros têm a cor da ligação a um deles
@@ -547,9 +581,9 @@ function kolor(){const on=kOn();document.getElementById('clg').hidden=!on;fitH()
  c.addEventListener('change',apply);window.incApply=apply}
 // --- atalhos de teclado (só no separador da árvore e fora de campos de texto)
 function stepTo(id,k){const p=byId[id];if(!p)return null;const V=x=>byId[x]&&!HID.has(x);
- if(k==='ArrowUp')return(par[id]||[]).filter(V).sort((a,b)=>XP(byId[a])-XP(byId[b]))[0]||null;
- if(k==='ArrowDown'){const K=childrenOf(id).filter(V);return K.sort((a,b)=>Math.abs(XP(byId[a])-XP(p))-Math.abs(XP(byId[b])-XP(p)))[0]||null}
- const d=k==='ArrowRight'?1:-1,row=people.filter(q=>q.r===p.r&&V(q.id)&&(XP(q)-XP(p))*d>0);return row.sort((a,b)=>Math.abs(XP(a)-XP(p))-Math.abs(XP(b)-XP(p)))[0]?.id||null}
+ if(k==='ArrowUp')return(par[id]||[]).filter(V).sort((a,b)=>cx(byId[a])-cx(byId[b]))[0]||null;
+ if(k==='ArrowDown'){const K=childrenOf(id).filter(V);return K.sort((a,b)=>Math.abs(cx(byId[a])-cx(p))-Math.abs(cx(byId[b])-cx(p)))[0]||null}
+ const d=k==='ArrowRight'?1:-1,row=people.filter(q=>q.r===p.r&&V(q.id)&&(cx(q)-cx(p))*d>0);return row.sort((a,b)=>Math.abs(cx(a)-cx(p))-Math.abs(cx(b)-cx(p)))[0]?.id||null}
 function openKeys(){openDlg('Atalhos de teclado','<dl class="keys"><dt><kbd>/</kbd></dt><dd>Procurar pessoa pelo nome</dd><dt><kbd>↑</kbd></dt><dd>Ir para o pai ou a mãe</dd><dt><kbd>↓</kbd></dt><dd>Ir para um filho ou filha</dd><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Ir para quem está ao lado, na mesma geração</dd><dt><kbd>Esc</kbd></dt><dd>Tirar o realce da geração e o filtro "Só incompletas"</dd><dt><kbd>?</kbd></dt><dd>Mostrar estes atalhos</dd></dl><p class="hint">Carregar no nome de uma geração, à esquerda, realça essa linha.</p>')}
 document.getElementById('keys').addEventListener('click',openKeys);
 document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||document.getElementById('p-arvore').hidden||dlg.open)return;
@@ -564,31 +598,13 @@ document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.metaKey||e.ctrl
  const s=document.getElementById('jump');s.insertAdjacentHTML('beforeend',J.map(([i,t])=>'<option value="'+i+'">'+esc(t)+'</option>').join(''));
  s.addEventListener('change',()=>{if(s.value){if(isList()){document.querySelector('#list [data-id='+s.value+']')?.scrollIntoView({block:'center'})}else center(s.value,true)}s.value=''})}
 
-// --- minimap
-{const M=document.getElementById('mini'),k=220/stageW;
- M.innerHTML='<svg viewBox="0 0 '+stageW+' '+stageH+'" width="220" height="'+Math.round(stageH*k)+'">'+people.map(p=>'<rect data-id="'+p.id+'" data-r="'+p.r+'" x="'+(PADX+p.x*W)+'" y="'+top(p)+'" width="'+CW+'" height="'+CH+'" rx="12" fill="'+(p.s==='m'?'var(--mside)':p.s==='k'?'var(--gold)':'var(--pside)')+'" opacity=".55"/>').join('')+'<rect id="mmv" fill="none" stroke="var(--gold)" stroke-width="'+Math.round(3/k)+'"/></svg>';
+// --- minimap (as posições e o tamanho vêm de arruma())
+{const M=document.getElementById('mini');
+ M.innerHTML='<svg viewBox="0 0 '+stageW+' '+stageH+'" width="220" height="40">'+people.map(p=>'<rect data-id="'+p.id+'" data-r="'+p.r+'" rx="12" fill="'+SIDEC[sideOf(p.id)]+'" opacity=".55"/>').join('')+'<rect id="mmv" fill="none" stroke="var(--gold)"/></svg>';
  const v=M.querySelector('#mmv');
- mmU=()=>{v.setAttribute('x',wrap.scrollLeft/sc);v.setAttribute('y',wrap.scrollTop/sc);v.setAttribute('width',wrap.clientWidth/sc);v.setAttribute('height',wrap.clientHeight/sc)};
+ mmU=()=>{v.setAttribute('x',wrap.scrollLeft/sc);v.setAttribute('y',wrap.scrollTop/sc);v.setAttribute('width',vw()/sc);v.setAttribute('height',wrap.clientHeight/sc)};
  wrap.addEventListener('scroll',mmU,{passive:true});addEventListener('resize',mmU);
-// Quanto mais antiga a geração (acima da que está no meio da vista), mais pequeno o cartão e mais juntas ficam as linhas
-// e as colunas (para caber mais árvore), até um mínimo que ainda se lê (texto de ~9px no ecrã, nunca menos de 70%).
-// Ao subir na árvore, as gerações que chegam ao meio voltam ao tamanho normal; perto do topo, a referência sobe do meio
-// para o topo da vista, para as primeiras gerações também ficarem normais. Só muda o desenho: o scroll e o minimapa não.
-{let raf=0,full=false;const cards=[...stage.querySelectorAll('.p')],labs=[...stage.querySelectorAll('.rl')],u0=PADY+CH/2,st=1/40;
- window.rsUpd=force=>{if(force!==undefined)full=force;const h=wrap.clientHeight,mn=Math.min(1,Math.max(.7,9/(13*sc)));
-  if(full||window.verOn||!h||mn>=1){FX=null;RS.length=0}
-  else{const y0=wrap.scrollTop/sc,yc=y0+h/2/sc,t=Math.min(1,wrap.scrollTop/(h/2)),ref=(y0+t*(yc-y0)-u0)/RH,s=v=>Math.min(1,Math.max(mn,1-.15*(ref-v-.3)));
-   for(let r=0;r<rows.length;r++)RS[r]=s(r);
-   // G[i]: onde fica (em linhas) o ponto que estava i passos acima da referência, depois de encolher o que está entre os dois.
-   const n=Math.ceil((ref+2)/st)+1,G=new Float64Array(n+1);G[0]=ref;for(let i=1;i<=n;i++)G[i]=G[i-1]-st*s(ref-(i-.5)*st);
-   FX={xc:(wrap.scrollLeft+wrap.clientWidth/2)/sc,y:y=>{const u=(y-u0)/RH;if(u>=ref)return y;const i=(ref-u)/st,k=Math.floor(i);
-    return u0+RH*(k>=n?G[n]-(i-n)*st*mn:G[k]+(G[k+1]-G[k])*(i-k))}}}
-  for(const b of cards){const p=byId[b.dataset.id];if(!FX){b.style.removeProperty('--f');b.style.removeProperty('--dx');b.style.removeProperty('--dy');continue}
-   b.style.setProperty('--f',fOf(p));b.style.setProperty('--dx',(dcx(p)-cx(p))+'px');b.style.setProperty('--dy',(dcy(p)-top(p)-CH/2)+'px')}
-  for(const l of labs){const y=PADY+(+l.dataset.r)*RH+CH/2;l.style.transform=FX?'translateY('+(FX.y(y)-y)+'px)':''}
-  drawLines();if(typeof hl==='function')hl(selId)};
- wrap.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;rsUpd()})},{passive:true});addEventListener('resize',()=>rsUpd())}
- let drag=false;const to=e=>{const r=M.querySelector('svg').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*stageW,y=(e.clientY-r.top)/r.height*stageH;wrap.scrollTo({left:x*sc-wrap.clientWidth/2,top:y*sc-wrap.clientHeight/2})};
+ let drag=false;const to=e=>{const r=M.querySelector('svg').getBoundingClientRect();scrollToPt((e.clientX-r.left)/r.width*stageW,(e.clientY-r.top)/r.height*stageH)};
  M.addEventListener('pointerdown',e=>{drag=true;M.setPointerCapture(e.pointerId);to(e)});M.addEventListener('pointermove',e=>{if(drag)to(e)});M.addEventListener('pointerup',()=>drag=false);mmU()}
 
 // --- list view
@@ -746,7 +762,7 @@ function exRender(){const el=document.getElementById('ex');if(!el)return [];cons
 document.getElementById('ex').addEventListener('change',e=>{const b=e.target.closest('[data-ex]');if(!b)return;if(b.checked)EXP[b.dataset.ex]=1;else delete EXP[b.dataset.ex];exRender();const n=document.querySelector('#ex [data-ex="'+CSS.escape(b.dataset.ex)+'"]');if(n)n.focus()});
 document.getElementById('exclr').addEventListener('click',()=>{EXP={};exRender()});
 // PDF do ramo: as mesmas pessoas do GEDCOM, por geração, com os dados da ficha (sem emails nem moradas).
-function prxHTML(ids){const S=new Set(ids),r=byId[exRoot],L=[...ids].map(i=>byId[i]).sort((a,b)=>a.r-b.r||XP(a)-XP(b)),G=[...new Set(L.map(p=>p.r))];
+function prxHTML(ids){const S=new Set(ids),r=byId[exRoot],L=[...ids].map(i=>byId[i]).sort((a,b)=>a.r-b.r||a.x-b.x),G=[...new Set(L.map(p=>p.r))];
  const lab=p=>{const l=stage.querySelector('.rl[data-r="'+p.r+'"]');return(l&&l.textContent)||rows[p.r]||''};
  const nmx=i=>esc(byId[i].n||byId[i].ph);
  const row=p=>{const d=[];if(p.alc)d.push('Conhecido por '+esc(p.alc));
@@ -765,15 +781,15 @@ addEventListener('afterprint',()=>{if(document.body.classList.contains('prx')){d
 document.getElementById('exgo').addEventListener('click',()=>{const ids=exRender(),r=byId[exRoot],slug=(r.sh||r.ph||r.id).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');gedcom(ids,'arvore-'+slug+'.ged')});
 // prtPg: a área da folha (px) quando se imprime a árvore em A0; sem ela, a árvore cabe em 1480 px de largura.
 let psc=null,prtPg=null;
-// PRTBOX: a faixa de linhas com caixas visíveis (px), para a folha não ter gerações vazias por cima nem por baixo.
-let PRTBOX=null;
-const prtH=()=>PRTBOX?PRTBOX.h:stageH;
-const prtK=k=>{const t=PRTBOX?PRTBOX.top:0;stage.style.transform=(t?'translate(0,'+(-t*k)+'px) ':'')+'scale('+k+')';sizer.style.width=stageW*k+'px';sizer.style.height=prtH()*k+'px'};
-addEventListener('beforeprint',()=>{if(document.body.classList.contains('prx'))return;rsUpd(true);psc=sc;prtK(prtPg?Math.min(prtPg.w/stageW,prtPg.h/prtH(),3):Math.min(1,1480/stageW))});
+// PRT: enquanto se imprime a árvore desenhada, {keep} diz quem entra (null = toda a gente). Ver applyCol().
+let PRT=null;
+// A escala que enche a folha g: a coluna das gerações não encolhe, a árvore sim.
+const prtFit=g=>Math.min((g.w-gut())/stageW,g.h/stageH);
+addEventListener('beforeprint',()=>{if(document.body.classList.contains('prx'))return;psc=sc;scale(prtPg?Math.min(prtFit(prtPg),3):Math.min(1,(1480-gut())/stageW))});
 // Ao imprimir, o browser pode desenhar a página mais larga do que a folha e depois encolhê-la (o Chromium usa 1,5×):
 // já em modo de impressão, a escala da árvore A0 volta a ser feita com a largura real, para encher a folha.
-matchMedia('print').addEventListener('change',e=>{if(!e.matches||!prtPg||document.body.classList.contains('prx'))return;const f=document.documentElement.clientWidth/prtPg.w;if(f>0)prtK(Math.min(prtPg.w/stageW,prtPg.h/prtH(),3)*f)});
-addEventListener('afterprint',()=>{if(psc!==null)zoom(psc);psc=null;prtPg=null;rsUpd(false)});
+matchMedia('print').addEventListener('change',e=>{if(!e.matches||!prtPg||document.body.classList.contains('prx'))return;const f=document.documentElement.clientWidth/prtPg.w;if(f>0)scale(Math.min(prtFit(prtPg),3)*f)});
+addEventListener('afterprint',()=>{if(psc!==null)zoom(psc);psc=null;prtPg=null});
 // Imprimir a árvore desenhada: toda ou só uma parte (um dos lados, ou os antepassados e descendentes da pessoa aberta),
 // numa folha A0 ou numa folha à medida da árvore (escala 1, as letras como no ecrã, para enviar em PDF).
 // O esquema de cores e a parte escolhida só valem para a impressão; depois volta tudo ao que estava.
@@ -786,35 +802,30 @@ tabs.forEach(t=>t.addEventListener('click',()=>{if(t.id==='t-ex')prtLabels()}));
 function prtKeep(part){if(!part)return null;
  if(part==='sel'){const A=byId[selId]?selId:ego;return new Set([A,...ancOf(A),...branchOf(A)])}
  return new Set(people.filter(p=>p.s===part||p.s==='k').map(p=>p.id))}
-function prtShow(keep){
- if(keep)for(const p of people)if(!keep.has(p.id))HID.add(p.id);
- // Na impressão, o que se vê encosta-se à esquerda (com partes escondidas ficava espaço vazio) e a folha fica só com as linhas que têm caixas.
- PRTPACK=true;
- document.querySelectorAll('#stage .p').forEach(b=>b.classList.toggle('hid',HID.has(b.dataset.id)));
- relayout();drawLines();if(typeof hl==='function')hl(selId);
- const rs=people.filter(p=>!HID.has(p.id)).map(p=>p.r);
- PRTBOX=rs.length?{top:Math.max(0,PADY+Math.min(...rs)*RH-30),h:0}:null;if(PRTBOX)PRTBOX.h=PADY+Math.max(...rs)*RH+CH+20-PRTBOX.top}
+// Na impressão entra a árvore toda (ou a parte escolhida): os ramos que a página recolheu sozinha ao abrir aparecem; os que a pessoa
+// fechou à mão continuam fechados. As linhas sem ninguém não ocupam espaço.
+function prtShow(keep){PRT={keep};applyCol()}
 document.getElementById('prt').addEventListener('click',()=>{tab(tabs[0]);setView(false);
  // A impressão é sempre a da árvore completa; no fim volta o esquema escolhido.
  const eq=ESQ;if(eq)setEsq('',true);
  const cor=document.getElementById('prtCor').value,part=document.getElementById('prtPart')?.value||'',tam=document.getElementById('prtTam')?.value||'a0',
   c=document.getElementById('clT'),was=c.checked,st=document.createElement('style'),lp=document.getElementById('lsP'),lm=document.getElementById('lsM'),lh=[lp?.hidden,lm?.hidden];
  prtShow(prtKeep(part));if(part){if(lp)lp.hidden=lh[0]||part!=='p';if(lm)lm.hidden=lh[1]||part!=='m'}
- const sH=prtH();
+ const sH=stageH,G=gut();
  const mm=96/25.4;
  if(tam==='real'){
   // Escala 1, a não ser que a folha passe dos 5 m (limite dos leitores de PDF): aí encolhe o mínimo para caber.
-  const k=Math.min(1,5000*mm/stageW,5000*mm/(sH+160));prtPg={w:stageW*k,h:sH*k};
+  const k=Math.min(1,(5000*mm-G)/stageW,5000*mm/(sH+160));prtPg={w:G+stageW*k,h:sH*k};
   st.textContent='@page{size:'+Math.ceil(prtPg.w/mm+24)+'mm '+Math.ceil((prtPg.h+160)/mm+24)+'mm;margin:12mm}'}
  else{
   // A0 = 1189 × 841 mm, com 12 mm de margem; 96 px por polegada. Fica ao baixo ou ao alto, conforme a árvore fique maior.
-  const L={w:1165*mm,h:817*mm-160},P={w:817*mm,h:1165*mm-160},fit=g=>Math.min(g.w/stageW,g.h/sH),land=fit(L)>=fit(P);
+  const L={w:1165*mm,h:817*mm-160},P={w:817*mm,h:1165*mm-160},land=prtFit(L)>=prtFit(P);
   prtPg=land?L:P;st.textContent='@page{size:'+(land?'1189mm 841mm':'841mm 1189mm')+';margin:12mm}'}
  document.head.appendChild(st);
  document.documentElement.classList.toggle('prt-pb',cor==='pb');
  if(c.checked!==(cor==='lig')){c.checked=cor==='lig';kolor()}
  addEventListener('afterprint',()=>{st.remove();document.documentElement.classList.remove('prt-pb');if(c.checked!==was){c.checked=was;kolor()}
-  PRTPACK=false;PRTBOX=null;if(part){if(lp)lp.hidden=lh[0];if(lm)lm.hidden=lh[1]}applyCol();if(eq)setEsq(eq,true)},{once:true});
+  PRT=null;if(part){if(lp)lp.hidden=lh[0];if(lm)lm.hidden=lh[1]}applyCol();if(eq)setEsq(eq,true)},{once:true});
  setTimeout(()=>print(),150)});
 
 // --- account, editing, photos, sharing (only on the real site)
@@ -839,69 +850,161 @@ function editForm(id){const p=byId[id];
    try{sessionStorage.setItem('arvore-sel',id)}catch(err){}location.reload()}catch(err){er.textContent='Não foi possível guardar: '+err.message;bt.disabled=false;bt.textContent='Guardar'}}}
 function shrink(file){return new Promise((ok,ko)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const m=640,k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(new Error('imagem inválida')),'image/jpeg',.82)};img.onerror=()=>ko(new Error('não consegui ler a imagem'));img.src=u})}
 function branchOf(id){const S=new Set(),add=x=>{if(S.has(x))return;S.add(x);(sp[x]||[]).forEach(s=>S.add(s));childrenOf(x).forEach(add)};add(id);return[...S].filter(x=>byId[x])}
-// --- compact layout: close horizontal gaps left by empty or collapsed columns
-var mapX=x=>x;
-// Espaço extra (em colunas) entre caixas vizinhas que não são casal nem irmãos, e mais entre os dois lados.
-const GAP_RAMO=.25,GAP_LADO=.75;
-const sameFam=(a,b)=>(sp[a.id]||[]).includes(b.id)||(!!par[a.id]&&(par[a.id]||[]).join('|')===(par[b.id]||[]).join('|'));
-const gapOf=(a,b)=>sameFam(a,b)?0:a.s!==b.s&&a.s!=='k'&&b.s!=='k'?GAP_LADO:GAP_RAMO;
-function relayout(){const vis=people.filter(p=>!HID.has(p.id));vis.forEach(p=>p.X=p.x);
- const xs=[...new Set(vis.map(p=>p.x))].sort((a,b)=>a-b),RW=[...new Set(vis.map(p=>p.r))];
- for(let i=1;i<xs.length;i++){const c=xs[i],L=vis.filter(p=>p.x<c),Rt=vis.filter(p=>p.x>=c);
-  let av=Infinity;
-  for(const r of RW){const l=L.filter(p=>p.r===r),q=Rt.filter(p=>p.r===r);if(l.length&&q.length)av=Math.min(av,Math.min(...q.map(p=>p.X))-Math.max(...l.map(p=>p.X))-1)}
-  if(av===Infinity)av=Math.min(...Rt.map(p=>p.X))-Math.max(...L.map(p=>p.X))-Math.min(c-xs[i-1],1);
-  if(av>0.01)Rt.forEach(p=>p.X-=av)}
- // A primeira coluna visível vai para a margem: com o início escondido (os ascendentes de alguém, por exemplo) ficava ali um espaço vazio.
- if(vis.length){const m0=Math.min(...people.map(p=>p.x)),mn=Math.min(...vis.map(p=>p.X));vis.forEach(p=>p.X+=m0-mn)}
- // Depois, linha a linha, afasta caixas encostadas de ramos diferentes.
- for(const r of RW){const l=vis.filter(p=>p.r===r).sort((a,b)=>a.X-b.X);
-  for(let i=1;i<l.length;i++){const d=l[i-1].X+1+gapOf(l[i-1],l[i])-l[i].X;if(d>0.01)for(let j=i;j<l.length;j++)l[j].X+=d}}
- // O que se vê encosta-se sempre à margem esquerda, também depois de afastar as caixas.
- if(vis.length){const m0=Math.min(...people.map(p=>p.x)),mn=Math.min(...vis.map(p=>p.X));vis.forEach(p=>p.X+=m0-mn)}
- mapX=x=>{let o=null;for(const p of vis)if(p.x<=x&&(!o||p.x>o.x))o=p;return o?o.X+Math.min(x-o.x,1):x};
- people.forEach(p=>{if(HID.has(p.id))p.X=mapX(p.x)});
- const mx=Math.max(...vis.map(p=>p.X));stageW=PADX+(mx+1)*W+8;
- stage.style.width=stageW+'px';svg.setAttribute('width',stageW);
- document.querySelectorAll('#stage .p').forEach(b=>{const p=byId[b.dataset.id];b.style.left=(PADX+p.X*W)+'px'});
- const b4=PADX+mapX(4)*W,lp=document.getElementById('lsP'),lm=document.getElementById('lsM');
- if(lp)lp.style.width=(b4-96-16)+'px';if(lm){lm.style.left=b4+'px';lm.style.width=(stageW-b4-24)+'px'}
- const ms=document.querySelector('#mini svg');if(ms){ms.setAttribute('viewBox','0 0 '+stageW+' '+stageH);ms.setAttribute('height',Math.round(stageH*220/stageW));ms.querySelectorAll('rect[data-id]').forEach(r=>r.setAttribute('x',PADX+byId[r.dataset.id].X*W))}
+// ===== Arrumação automática da árvore completa =====
+// As posições deixaram de vir das colunas x do tree.json (x só dá a ordem de partida em cada linha). Em cada linha:
+//  - um casal (ou uma pessoa com vários cônjuges) é um bloco que anda junto;
+//  - a linha direta do casal central fica ao meio, pela ordem do costado (pai à esquerda, mãe à direita); tios, primos e
+//    cunhados ficam por fora, pela ordem dos pais; um lado nunca passa para a direita do casal central nem o outro para a esquerda;
+//  - cada filho fica o mais possível por baixo do meio dos pais: mínimos quadrados, resolvidos linha a linha (regressão isotónica,
+//    que respeita a ordem e os espaços mínimos), para cima e para baixo até estabilizar.
+// As ligações dos avós para baixo pesam mais (a família próxima fica compacta); a dos bisavós aos pais deles pesa pouco, e é aí
+// que a árvore abre em leque para caberem as gerações antigas.
+let ARR=null;
+/** O que não muda com o que está escondido: antepassados do casal central (A), ordem do costado (PK) e irmãos sem pais (SB). */
+function arrBase(){if(ARR)return ARR;const A=new Set(),PK={},SB={};
+ CEN.forEach((root,i)=>{if(!byId[root])return;A.add(root);PK[root]=i*2;
+  const sobe=(id,k,d)=>{const c=parentsOf(id);if(!c)return;[c[0],c[1]].forEach((x,j)=>{if(!x||!byId[x]||PK[x]!==undefined)return;A.add(x);PK[x]=k+j/2**(d+1);sobe(x,PK[x],d+1)})};sobe(root,i*2,0)});
+ sibl.forEach(([a,b])=>{if(byId[a].r!==byId[b].r)return;(SB[a]=SB[a]||[]).push(b);(SB[b]=SB[b]||[]).push(a)});
+ return ARR={A,PK,SB}}
+/** Regressão isotónica: os valores mais próximos de t (com pesos w) que não descem. */
+function pav(t,w){const v=[],ww=[],n=[];for(let i=0;i<t.length;i++){v.push(t[i]);ww.push(w[i]);n.push(1);
+  while(v.length>1&&v[v.length-2]>v[v.length-1]){const a=v.pop(),wa=ww.pop(),na=n.pop(),b=v.pop(),wb=ww.pop(),nb=n.pop();v.push((a*wa+b*wb)/(wa+wb));ww.push(wa+wb);n.push(na+nb)}}
+ const out=[];for(let i=0;i<v.length;i++)for(let j=0;j<n[i];j++)out.push(v[i]);return out}
+const CARDS=[...stage.querySelectorAll('.p')];
+function arruma(){const{A,PK,SB}=arrBase(),V=id=>!HID.has(id),vis=people.filter(p=>V(p.id)),RW=[...new Set(vis.map(p=>p.r))].sort((a,b)=>a-b);
+ const BL=new Map(),OF=new Map(),RB={},cgap=z=>z==='s'?8:12,fgap=z=>z==='s'?10:16,bgap=z=>z==='s'?24:40,SGAP=96;
+ // 1. Blocos: cônjuges seguidos na ordem do tree.json andam juntos.
+ for(const r of RW){const ps=vis.filter(p=>p.r===r).sort((a,b)=>a.x-b.x),z=szOf(ps[0]),w=CWS[z],bl=[];let cb=null;
+  for(const p of ps){const pv=cb&&cb.m[cb.m.length-1];if(pv&&(sp[pv]||[]).includes(p.id))cb.m.push(p.id);else{cb={r,z,m:[p.id],pos:0,up:[],dn:[],sb:null,sbr:false,gap:0};bl.push(cb)}}
+  for(const b of bl){b.w=b.m.length*w+(b.m.length-1)*cgap(z);b.m.forEach((id,i)=>{BL.set(id,b);OF.set(id,i*(w+cgap(z))+w/2)})}
+  RB[r]=bl}
+ const visPar=id=>{const c=parentsOf(id);return c&&[c[0],c[1]].some(x=>x&&V(x))?c:null};
+ // O lado de um bloco é o de quem tem pais na árvore (o cônjuge que veio de fora não conta).
+ const sideB=b=>{for(const id of b.m)if(parentsOf(id)||b.m.length===1)return byId[id].s;return byId[b.m[0]].s};
+ const sblB=b=>{for(const id of b.m)for(const y of SB[id]||[])if(V(y)&&BL.get(y)!==b)return BL.get(y);return null};
+ const dirB=b=>b.m.some(x=>A.has(x)),rank=b=>b.m.some(x=>CEN.includes(x))?1:sideB(b)==='p'?(dirB(b)?.5:0):sideB(b)==='m'?(dirB(b)?1.5:2):1;
+ // 2. Ordem em cada linha, de cima para baixo e sem tentativas.
+ for(const r of RW){const bl=RB[r],ix=new Map((RB[r-1]||[]).map((b,i)=>[b,i])),hand=new Map(bl.map((b,i)=>[b,i])),rk=new Map(bl.map(b=>[b,rank(b)])),K=new Map();
+  for(const b of bl){if(dirB(b)&&rk.get(b)!==1){K.set(b,Math.min(...b.m.filter(x=>PK[x]!==undefined).map(x=>PK[x])));continue}
+   const ks=[];for(const x of b.m){const c=visPar(x);if(!c)continue;const p=V(c[0])?c[0]:c[1],pb=BL.get(p);if(ix.has(pb))ks.push(ix.get(pb)+(pb.m.indexOf(p)+.5)/(pb.m.length+1))}
+   if(ks.length)K.set(b,ks.reduce((t,x)=>t+x,0)/ks.length)}
+  // Irmãos sem pais na árvore ficam junto do irmão; os restantes seguem o vizinho da mesma zona, pela ordem do tree.json.
+  for(const b of bl){if(K.has(b))continue;const q=sblB(b);if(q&&K.has(q)&&rk.get(q)===rk.get(b)){const d=hand.get(b)-hand.get(q);K.set(b,K.get(q)+(d>0?1e-3:-1e-3)*(1+Math.abs(d)))}}
+  bl.forEach((b,i)=>{if(K.has(b))return;let k=null;for(let j=i-1;j>=0&&k===null;j--)if(rk.get(bl[j])===rk.get(b)&&K.has(bl[j]))k=K.get(bl[j])+1e-4*(i-j);
+   for(let j=i+1;j<bl.length&&k===null;j++)if(rk.get(bl[j])===rk.get(b)&&K.has(bl[j]))k=K.get(bl[j])-1e-4*(j-i);K.set(b,k===null?i:k)});
+  RB[r]=bl.slice().sort((p,q)=>rk.get(p)-rk.get(q)||K.get(p)-K.get(q)||hand.get(p)-hand.get(q));
+  // Espaço mínimo antes de cada bloco: irmãos mais juntos, famílias diferentes mais afastadas, e mais ainda entre os dois lados.
+  const fam=(P,Q)=>P.m.some(x=>parentsOf(x)&&Q.m.some(y=>parentsOf(y)===parentsOf(x)))||sblB(P)===Q||sblB(Q)===P||(sblB(P)&&sblB(P)===sblB(Q));
+  RB[r].forEach((b,i)=>{const a=RB[r][i-1];b.gap=!a?0:fam(a,b)?fgap(b.z):sideB(a)!==sideB(b)&&sideB(a)!=='k'&&sideB(b)!=='k'?SGAP:bgap(b.z);
+   const q=sblB(b);if(q&&!b.m.some(x=>parentsOf(x))){b.sb=q;b.sbr=hand.get(b)>hand.get(q)}})}
+ // 3. Ligações: o filho puxa para baixo do meio dos pais e os pais para cima do meio dos filhos.
+ // A linha direta pesa mais, e tanto mais quanto mais perto do casal central: o casal fica o mais possível por baixo dos pais
+ // (os dois casais de pais não cabem lado a lado mesmo por cima dele) e a folga que sobra vai para as gerações de cima.
+ const CUT=GREF-3,dW=k=>!A.has(k)?1:byId[k].gen>=GREF?400:byId[k].gen===GREF-1?100:byId[k].gen===GREF-2?25:8;
+ for(const c of couples){const ps=[c[0],c[1]].filter(x=>x&&V(x));if(!ps.length)continue;
+  for(const k of c[2]){if(!V(k))continue;const l={k:BL.get(k),ko:OF.get(k),ps:ps.map(p=>[BL.get(p),OF.get(p)]),g:byId[k].gen,d:dW(k)};l.k.up.push(l);
+   for(const pb of new Set(l.ps.map(x=>x[0]))){const o=l.ps.filter(x=>x[0]===pb).map(x=>x[1]);pb.dn.push([l,o.reduce((t,x)=>t+x,0)/o.length])}}}
+ let mv=0;const place=(r,wt)=>{const bl=RB[r],n=bl.length,t=new Array(n),w=new Array(n),off=new Array(n);let o=0;
+  for(let i=0;i<n;i++){const b=bl[i];if(i)o+=bl[i-1].w+b.gap;off[i]=o;let sw=0,st=0;
+   for(const l of b.up){const q=wt(l.g)*l.d;let m=0;for(const[pb,po]of l.ps)m+=pb.pos+po;st+=q*(m/l.ps.length-l.ko);sw+=q}
+   for(const[l,m0]of b.dn){const q=wt(l.g)*l.d;st+=q*(l.k.pos+l.ko-m0);sw+=q}
+   if(b.sb){const q=wt(byId[b.m[0]].gen)*.5;st+=q*(b.sbr?b.sb.pos+b.sb.w+fgap(b.z):b.sb.pos-b.w-fgap(b.z));sw+=q}
+   if(!sw){st=b.pos*1e-4;sw=1e-4}
+   t[i]=st/sw-o;w[i]=sw}
+  const y=pav(t,w);for(let i=0;i<n;i++){const v=y[i]+off[i];mv=Math.max(mv,Math.abs(v-bl[i].pos));bl[i].pos=v}};
+ const wt=g=>g>CUT?60:g===CUT?.03:1,wt1=g=>Math.max(1,wt(g)),down=RW,upw=RW.slice().reverse();
+ // Primeiro com todas as ligações a puxar a sério (junta tudo), depois com os pesos verdadeiros (abre o leque).
+ // Cada fase pára quando uma volta completa (para baixo e para cima) já não mexe em nada, ou ao fim de max voltas.
+ const solve=(w,max)=>{for(let it=0;it<max;it++){if(!(it%2))mv=0;for(const r of it%2?upw:down)place(r,w);if(it%2&&mv<.05)break}};
+ solve(wt1,260);solve(wt,4000);
+ let mn=Infinity;for(const r of RW)for(const b of RB[r])mn=Math.min(mn,b.pos);
+ for(const r of RW)for(const b of RB[r]){const x=Math.round(b.pos-mn)+PADL;for(const id of b.m)byId[id].L=x+OF.get(id)-CWS[b.z]/2}
+ // 4. Alturas: o espaço entre duas gerações cresce com o número de faixas de linhas que lá passam.
+ TOP.length=0;ROWH.length=0;LNS=[];let y=PADT;const GP=[];
+ for(const r of RW){TOP[r]=y;ROWH[r]=CHS[RB[r][0].z];LNS[r]=lanes(r,V);GP[r]=Math.max(GAPMIN,2*LANE0+Math.max(0,LNS[r].n-1)*LANES);y+=ROWH[r]+GP[r]}
+ const last=RW[RW.length-1];stageH=RW.length?TOP[last]+ROWH[last]+PADB:PADT+PADB;stageW=Math.max(400,...vis.map(p=>p.L+cw(p)))+PADR;
+ // 5. Desenho: cartões, faixas das gerações, lados, "+N" e minimapa.
+ stage.style.width=stageW+'px';stage.style.height=stageH+'px';svg.setAttribute('width',stageW);svg.setAttribute('height',stageH);
+ for(const b of CARDS){const p=byId[b.dataset.id];if(V(p.id)){b.style.left=p.L+'px';b.style.top=TOP[p.r]+'px'}}
+ stage.querySelectorAll('.bnd').forEach(x=>x.remove());
+ stage.insertAdjacentHTML('afterbegin',RW.filter(r=>r%2===0).map(r=>{const i=RW.indexOf(r),t=TOP[r]-(i?GP[RW[i-1]]:GAPMIN)/2;return '<div class="bnd" style="top:'+t+'px;height:'+(TOP[r]+ROWH[r]+(r===last?PADB:GP[r]/2)-t)+'px"></div>'}).join(''));
+ {const P=byId[CEN[0]],M=byId[CEN[1]],lp=document.getElementById('lsP'),lm=document.getElementById('lsM'),ps=vis.filter(p=>p.s==='p'),ms=vis.filter(p=>p.s==='m');
+  const bx=P&&M&&V(P.id)&&V(M.id)?(Math.min(P.L,M.L)+cw(P)+Math.max(P.L,M.L))/2:ps.length&&ms.length?(Math.max(...ps.map(p=>p.L+cw(p)))+Math.min(...ms.map(p=>p.L)))/2:ps.length?stageW:0;
+  if(lp){lp.style.display=ps.length?'':'none';lp.style.left=PADL+'px';lp.style.width=Math.max(0,bx-PADL-10)+'px'}
+  if(lm){lm.style.display=ms.length?'':'none';lm.style.left=(bx+10)+'px';lm.style.width=Math.max(0,stageW-bx-10-PADR/2)+'px'}}
+ pills();
+ const mi=document.querySelector('#mini svg');if(mi){mi.setAttribute('viewBox','0 0 '+stageW+' '+stageH);mi.setAttribute('height',Math.max(10,Math.round(stageH*220/stageW)));
+  mi.querySelectorAll('rect[data-id]').forEach(q=>{const p=byId[q.dataset.id];if(!V(p.id)){q.style.display='none';return}q.style.display='';q.setAttribute('x',p.L);q.setAttribute('y',top(p));q.setAttribute('width',cw(p));q.setAttribute('height',ch(p))});
+  mi.querySelector('#mmv').setAttribute('stroke-width',Math.round(3*stageW/220))}
  zoom(sc)}
+/** As legendas dos antepassados comuns só aparecem enquanto houver algum à vista. */
+function lgUpd(){const v=c=>!!stage.querySelector('.p.'+c+':not(.hid)'),lg=document.getElementById('meetLg'),bl=document.getElementById('bothLg');if(lg)lg.hidden=!v('meet');if(bl)bl.hidden=!v('both')}
+/** "+N" por cima de quem tem os antepassados recolhidos: N é quantos estão escondidos; carregar abre esse ramo. */
+function pills(){stage.querySelectorAll('.pil').forEach(x=>x.remove());const B=ramos();let h='';
+ for(const id of UP){const p=byId[id];if(!p||HID.has(id))continue;const n=ancOf(id).filter(x=>HID.has(x)).length;if(!n)continue;const t=(n===1?'Mostrar o antepassado':'Mostrar os '+n+' antepassados')+' '+de(p);
+  h+='<button type="button" class="pil" data-open="'+id+'" style="left:'+cx(p)+'px;top:'+(top(p)-15)+'px;--c:'+(B.get(id)>=0?'var(--r'+B.get(id)+')':SIDEC[sideOf(id)])+'" aria-label="'+esc(t)+'" title="'+esc(t)+'">+'+n+'</button>'}
+ stage.insertAdjacentHTML('beforeend',h)}
 // --- collapse branches
 /** Pais, avós, … de id (só pessoas da árvore). */
 function ancOf(id){const A=new Set(),q=[id];while(q.length){const x=q.shift();for(const p of par[x]||[])if(byId[p]&&!A.has(p)){A.add(p);q.push(p)}}return[...A]}
 /** Quem fica escondido com "Esconder ascendentes": os ascendentes e os ramos que só deles descem (tios, primos…), e também os
  *  ramos ao lado que só se ligam a id através deles (famílias dos cônjuges dos tios, irmãos sem pais na árvore…).
  *  Ficam id, os irmãos e as famílias de cada um. */
-function upHidden(id){const H=new Set(),keep=new Set(branchOf(id));
- for(const p of par[id]||[])if(byId[p])childrenOf(p).forEach(k=>branchOf(k).forEach(y=>keep.add(y)));
- // Os antepassados de quem fica (por exemplo, os da cunhada) também ficam, a não ser que sejam antepassados de id:
- // com casamentos entre parentes, a mesma pessoa pode descender dos ascendentes escondidos e ser avó de quem fica.
- const A=new Set(ancOf(id));for(const k of[...keep])for(const a of ancOf(k))if(!A.has(a))keep.add(a);
- for(const a of A){H.add(a);branchOf(a).forEach(y=>H.add(y))}
- const hid=new Set([...H].filter(y=>!keep.has(y)));
- // Quem deixa de se ligar a id, aos irmãos ou às famílias deles (por pais, filhos, cônjuges ou irmãos) sem as pessoas escondidas também fica escondido.
+function upHidden(id){return[...hidUp(new Set([id]))]}
+/** Quem fica escondido com os ascendentes das pessoas de U recolhidos. Para cada uma escondem-se os ascendentes e o que só deles desce.
+ *  Um antepassado comum a um ramo recolhido e a outro aberto continua à vista (só se esconde a descida para o ramo recolhido). */
+function hidUp(U){const H=new Set();U=[...U].filter(x=>byId[x]);if(!U.length)return H;
+ // ANC: todos os ascendentes de U; CP: os pais de cada pessoa de U (por eles não se sobe); kin: a pessoa e os irmãos (também os só de pai ou de mãe).
+ const ANC=new Set(),CP=new Set(),kin=r=>{const S=new Set([r]);for(const p of par[r]||[])if(byId[p])childrenOf(p).forEach(k=>{if(byId[k])S.add(k)});return[...S]};
+ for(const r of U){ancOf(r).forEach(a=>ANC.add(a));for(const p of par[r]||[])if(byId[p])CP.add(p)}
+ // Ficam: cada pessoa de U que não seja antepassada de outra, os irmãos e as famílias de cada um (S0); e os antepassados de quem fica
+  // a que se chega sem passar pelos pais de alguém de U (OA). Uma pessoa de U que seja um desses antepassados também passa a contar.
+ const act=new Set(U.filter(r=>!ANC.has(r))),S0=new Set(),OA=new Set();let mais=true;
+ while(mais){mais=false;for(const r of act)for(const k of kin(r))for(const y of branchOf(k))if(!ANC.has(y))S0.add(y);
+  const q=[...S0,...OA],seen=new Set(q);while(q.length){const x=q.shift();for(const p of par[x]||[])if(byId[p]&&!CP.has(p)&&!seen.has(p)){seen.add(p);OA.add(p);q.push(p)}}
+  for(const r of U)if(!act.has(r)&&OA.has(r)){act.add(r);mais=true}}
+ const safe=x=>S0.has(x)||OA.has(x);
+ for(const a of ANC)if(!OA.has(a))H.add(a);
+ // Descem escondidos os filhos de quem está escondido, e os cônjuges que vieram de fora (sem pais à vista).
+ {const q=[...H];while(q.length){const x=q.shift();for(const k of childrenOf(x))if(byId[k]&&!safe(k)&&!H.has(k)){H.add(k);q.push(k)}}}
+ for(const x of[...H])for(const y of sp[x]||[]){if(!byId[y]||safe(y)||H.has(y))continue;const c=parentsOf(y);if(!c||![c[0],c[1]].some(p=>p&&byId[p]&&!H.has(p)))H.add(y)}
+ // Quem deixa de se ligar a quem fica (por pais, filhos, cônjuges ou irmãos) sem passar pelas pessoas escondidas também fica escondido.
  const sb={};sibl.forEach(([x,y])=>{(sb[x]=sb[x]||[]).push(y);(sb[y]=sb[y]||[]).push(x)});
  const nb=x=>[...(par[x]||[]),...childrenOf(x),...(sp[x]||[]),...(sb[x]||[])].filter(y=>byId[y]);
- const reach=skip=>{const S=new Set([id,...keep]),q=[...S];while(q.length){const x=q.shift();for(const y of nb(x))if(!S.has(y)&&!skip.has(y)){S.add(y);q.push(y)}}return S};
- const vis=reach(hid);for(const y of reach(new Set()))if(!vis.has(y))hid.add(y);
- return[...hid]}
-function applyCol(){const all=new Set(),inner=new Set();
- for(const r of COL)for(const x of branchOf(r))if(x!==r){all.add(x);if(COL.has(x))inner.add(x)}
- for(const r of UP)for(const x of upHidden(r))all.add(x);
+ const reach=skip=>{const S=new Set([...S0,...OA].filter(x=>!skip.has(x))),q=[...S];while(q.length){const x=q.shift();for(const y of nb(x))if(!S.has(y)&&!skip.has(y)){S.add(y);q.push(y)}}return S};
+ const liga=reach(H);for(const y of reach(new Set()))if(!liga.has(y))H.add(y);
+ return H}
+function applyCol(){const all=new Set();
+ for(const r of COL)for(const x of branchOf(r))if(x!==r)all.add(x);
+ // Na impressão não contam os ramos que a página recolheu sozinha, e entra só a parte escolhida.
+ for(const x of hidUp(PRT?[...UP].filter(x=>!AUTO.has(x)):UP))all.add(x);
  HID=new Set([...all]);for(const r of COL)if(!all.has(r))HID.delete(r);
- document.querySelectorAll('#stage .p').forEach(b=>{const id=b.dataset.id,c=COL.has(id)&&!HID.has(id);b.classList.toggle('hid',HID.has(id));b.classList.toggle('col',c);b.classList.toggle('upc',UP.has(id)&&!HID.has(id));
+ if(PRT&&PRT.keep)for(const p of people)if(!PRT.keep.has(p.id))HID.add(p.id);
+ CARDS.forEach(b=>{const id=b.dataset.id,c=COL.has(id)&&!HID.has(id);b.classList.toggle('hid',HID.has(id));b.classList.toggle('col',c);b.classList.toggle('upc',UP.has(id)&&!HID.has(id));
   let l=b.querySelector('.cxl');if(c){if(!l){l=document.createElement('i');l.className='cxl';b.appendChild(l)}l.innerHTML='Expandir<small>'+(branchOf(id).length+(UP.has(id)?upHidden(id).length:0))+' pessoas</small>';b.setAttribute('aria-label',UP.has(id)?'Expandir ascendentes e descendentes escondidos':'Expandir ramo fechado')}else{l?.remove();b.removeAttribute('aria-label')}});
- relayout();drawLines();if(typeof hl==='function')hl(selId);
+ arruma();drawLines();lgUpd();if(typeof hl==='function')hl(selId);
  const xa=document.getElementById('xall');if(xa)xa.hidden=!COL.size&&!UP.size;
- document.querySelectorAll('#mini rect[data-id]').forEach(r=>r.style.display=HID.has(r.dataset.id)?'none':'');
- try{sessionStorage.setItem('arvore-col:'+WHO,JSON.stringify({cfg:CFG,col:[...COL],up:[...UP]}))}catch(err){}}
-function setCol(id,on){if(on)COL.add(id);else COL.delete(id);applyCol();if(selId===id||!on)show(selId)}
-function setUp(id,on){if(on)UP.add(id);else UP.delete(id);applyCol();show(selId)}
-function reveal(id){if(!HID.has(id)&&!COL.has(id))return;let ch=false;for(const r of [...COL])if(r===id||branchOf(r).includes(id)){COL.delete(r);ch=true}for(const r of [...UP])if(upHidden(r).includes(id)){UP.delete(r);ch=true}if(ch)applyCol()}
+ const rc=document.getElementById('rec');if(rc)rc.hidden=!!(COL.size||UP.size)||!foldDef().length;
+ if(!PRT)try{sessionStorage.setItem('arvore-col:'+WHO,JSON.stringify({cfg:CFG,col:[...COL],up:[...UP],auto:[...AUTO]}))}catch(err){}}
+const keepSel=()=>{if(byId[selId]&&!HID.has(selId))center(selId,false,true)};
+function setCol(id,on){if(on)COL.add(id);else COL.delete(id);applyCol();keepSel();if(selId===id||!on)show(selId)}
+function setUp(id,on){if(on)UP.add(id);else UP.delete(id);AUTO.delete(id);applyCol();keepSel();show(selId)}
+/** Põe id à vista: abre os ramos fechados que o escondem e, dos ascendentes recolhidos, só os que for preciso. */
+function reveal(id){if(!HID.has(id)&&!COL.has(id))return;let ch=false;for(const r of [...COL])if(r===id||branchOf(r).includes(id)){COL.delete(r);ch=true}
+ for(const r of [...UP]){if(!hidUp(UP).has(id))break;if(upHidden(r).includes(id)){UP.delete(r);AUTO.delete(r);ch=true}}
+ if(ch)applyCol()}
+/** Ao abrir, a árvore mostra dos bisavós do casal central para baixo; os ascendentes de cada bisavô ficam recolhidos atrás de um "+N".
+ *  Só quando a árvore é grande (FOLDMIN pessoas ou mais acima dos bisavós) e nunca numa página partilhada. */
+const FOLDMIN=80;
+function foldDef(){if(SHARE||people.filter(p=>p.gen<GREF-3).length<FOLDMIN)return[];const{A}=arrBase();return people.filter(p=>p.gen===GREF-3&&A.has(p.id)&&ancOf(p.id).length).map(p=>p.id)}
+// "+N": abre esse ramo sem tirar do sítio o cartão em que se carregou (os antepassados aparecem por cima dele).
+stage.addEventListener('click',e=>{const b=e.target.closest('.pil');if(!b)return;const p=byId[b.dataset.open],x=cx(p)*sc-wrap.scrollLeft,y=top(p)*sc-wrap.scrollTop;
+ UP.delete(p.id);AUTO.delete(p.id);applyCol();show(selId);wrap.scrollTo({left:cx(p)*sc-x,top:top(p)*sc-Math.max(y,wrap.clientHeight*.55),behavior:'auto'});
+ stage.querySelector('.p[data-id="'+p.id+'"]')?.focus({preventScroll:true})});
 info.addEventListener('click',e=>{const b=e.target.closest('[data-col]');if(b)setCol(b.dataset.col,!COL.has(b.dataset.col));const u=e.target.closest('[data-up]');if(u)setUp(u.dataset.up,!UP.has(u.dataset.up))});
-document.getElementById('xall').addEventListener('click',()=>{COL.clear();UP.clear();applyCol();show(selId)});
+document.getElementById('xall').addEventListener('click',()=>{COL.clear();UP.clear();AUTO.clear();applyCol();keepSel();show(selId)});
+// "Recolher": volta à vista de abertura (dos bisavós para baixo). Se a pessoa aberta ficar escondida, abre-se a pessoa central.
+document.getElementById('rec')?.addEventListener('click',()=>{foldDef().forEach(x=>{UP.add(x);AUTO.add(x)});applyCol();if(HID.has(selId))show(ego);else show(selId);center(selId,false,true)});
 function upOf(id,g,down){const P=x=>(par[x]||[]).filter(y=>byId[y]),K=x=>childrenOf(x).filter(y=>byId[y]),Sb=x=>sibl.flatMap(([a,b])=>x===a?[b]:x===b?[a]:[]).filter(y=>byId[y]);
  const line=[id];for(let i=0;i<line.length;i++)P(line[i]).forEach(y=>{if(!line.includes(y))line.push(y)});if(down)branchOf(id).forEach(y=>{if(!line.includes(y))line.push(y)});
  const S=new Set(line);
@@ -1098,7 +1201,7 @@ function esqInicio(){esqCenter(selId);if(esqC.offsetHeight<esqV.clientHeight*1.2
 /** Muda de esquema. temp: só por agora (para imprimir), sem guardar. */
 function setEsq(k,temp){if(!temp){ABR.clear();IRM.clear();ESR=[]}ESQ=ESQS.includes(k)?k:'';esqSl.value=ESQ;document.body.classList.toggle('esq-on',!!ESQ);document.body.dataset.esq=ESQ;esqV.hidden=!ESQ;if(!ESQ){esqLg.hidden=true;esqMsg.hidden=true}
  if(!temp)try{localStorage.setItem('arvore-esquema',ESQ)}catch(err){}
- fitH();if(ESQ){esqRender(true);esqInicio()}else{mmU();if(window.rsUpd)rsUpd();if(!temp)center(selId)}}
+ fitH();if(ESQ){esqRender(true);esqInicio()}else{mmU();if(!temp)center(selId)}}
 esqSl.addEventListener('change',()=>{tab(tabs[0]);setView(false);setEsq(esqSl.value)});
 function esqAct(e){const g=e.target.closest('[data-abre],[data-fecha],[data-irm],[data-ir],[data-rec],.eq');if(!g)return;const d=g.dataset;
  // Depois de abrir ou fechar, a pessoa em que se carregou fica no mesmo sítio do ecrã.
@@ -1121,17 +1224,21 @@ function esqLado(id,d){const a=EN.find(n=>n.id===id);if(!a)return null;const k=E
 // Ao entrar, a árvore abre centrada em quem entrou (ME). Só sem pessoa associada ao email vale a última escolha guardada.
 let k0=egoId(ME)?ME:E0;if(!egoId(ME))try{k0=localStorage.getItem('arvore-ego:'+WHO)||k0}catch(err){}
 const H0=readHash();if(egoId(H0.k))k0=H0.k;
-{CFG=(PERM.fechar||[]).join(',');let c=null;try{c=JSON.parse(sessionStorage.getItem('arvore-col:'+WHO)||'null')}catch(err){}(c&&c.cfg===CFG&&Array.isArray(c.col)?c.col:PERM.fechar||[]).forEach(x=>{if(byId[x]&&childrenOf(x).length)COL.add(x)});if(c&&c.cfg===CFG&&Array.isArray(c.up))c.up.forEach(x=>{if(byId[x])UP.add(x)})}
+{CFG=(PERM.fechar||[]).join(',');let c=null;try{c=JSON.parse(sessionStorage.getItem('arvore-col:'+WHO)||'null')}catch(err){}const ok=c&&c.cfg===CFG;
+ (ok&&Array.isArray(c.col)?c.col:PERM.fechar||[]).forEach(x=>{if(byId[x]&&childrenOf(x).length)COL.add(x)});
+ // Sem estado guardado nesta sessão, a árvore abre recolhida nos bisavós (ver foldDef).
+ if(ok&&Array.isArray(c.up)){c.up.forEach(x=>{if(byId[x])UP.add(x)});(c.auto||[]).forEach(x=>{if(UP.has(x))AUTO.add(x)})}else foldDef().forEach(x=>{UP.add(x);AUTO.add(x)})}
 applyCol();
 setEgo(k0);
 document.querySelectorAll('#stage .p').forEach(b=>b.classList.add('mv'));
-const focus0=()=>{if(!SHARE&&!egoId(ME)&&CASAL.includes(KEY[ego]||ego))wrap.scrollTo({left:(PADX+mapX(3.5)*W)*sc-wrap.clientWidth/2+CW*sc/2,top:(top(byId[ego])+CH/2)*sc-wrap.clientHeight/2});else center(ego)};focus0();
+// Vista de partida: o casal central ao meio, um pouco abaixo do meio da caixa, para se verem as gerações de cima.
+const focus0=()=>{const P=byId[CEN[0]],M=byId[CEN[1]];if(!SHARE&&!egoId(ME)&&CEN.includes(ego)&&P&&M&&!HID.has(P.id)&&!HID.has(M.id))scrollToPt((cx(P)+cx(M))/2,cy(byId[ego]),'auto',.6);else{reveal(ego);scrollToPt(cx(byId[ego]),cy(byId[ego]),'auto',.6)}};focus0();
 {let v=null;try{v=localStorage.getItem('arvore-vista2')}catch(err){}setView(v==='lista')}
 try{if(localStorage.getItem('arvore-ver'))setVer(true)}catch(err){}
 let sl=null;try{sl=sessionStorage.getItem('arvore-sel');sessionStorage.removeItem('arvore-sel')}catch(err){}if(sl&&byId[sl]){show(sl);center(sl)}else applyHash(true,H0);
 fitH();
 // fitH muda a altura da caixa: volta a centrar no que ficou escolhido.
 if(sl&&byId[sl])center(sl);else if(H0.s&&byId[selId])center(selId);else focus0();
-mmU();rsUpd();
+mmU();
 {let e='';try{e=localStorage.getItem('arvore-esquema')||''}catch(err){}if(e)setEsq(e)}
 }
