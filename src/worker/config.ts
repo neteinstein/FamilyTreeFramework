@@ -17,7 +17,7 @@ export const MORADAS: Record<string, string> = privado.moradas;
 
 export const DEFAULT_PERMS: Omit<Perms, 'admin' | 'fechar'> = { moradas: false, emails: false, editar: true, partilhar: true, profissoes: false };
 /** Limite de caracteres de cada campo editável. */
-export const FIELDS: Record<string, number> = { n: 120, sh: 40, b: 10, bd: 30, pl: 80, res: 80, pf: 80, d: 10, dl: 80, note: 800 };
+export const FIELDS: Record<string, number> = { n: 120, sh: 40, b: 10, bd: 30, pl: 80, res: 80, pf: 160, d: 10, dl: 80, note: 800 };
 /** Validades possíveis de um link partilhado, em horas. */
 export const TTL = [1, 8, 24, 168];
 export const MAX_FOTO = 600000;

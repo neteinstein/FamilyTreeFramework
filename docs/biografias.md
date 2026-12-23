@@ -82,7 +82,7 @@ _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Manuel Tavares Magalhães — Avô paterno (`man`)
 
-Manuel Tavares Magalhães, conhecido por "o Ti Manel", nasceu a 14 de março de 1928 em Guimarães. Casou com Maria da Graça Coelho a 12 de junho de 1954. Filhos na árvore: Beatriz Magalhães e Carlos Magalhães. Ofícios: tecelão (1950) e encarregado fabril (1975). Morreu a 2 de novembro de 2004.
+Manuel Tavares Magalhães, conhecido por "o Ti Manel", nasceu a 14 de março de 1928 em Guimarães. Casou com Maria da Graça Coelho a 12 de junho de 1954. Filhos na árvore: Beatriz Magalhães e Carlos Magalhães. Ofícios: tecelão (1942–1974) e encarregado fabril (1975). Morreu a 2 de novembro de 2004.
 
 > Pai do Carlos e da Beatriz. Trabalhou toda a vida numa fábrica de têxteis. (Pessoa fictícia, só para exemplo.)
 
