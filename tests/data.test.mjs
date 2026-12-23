@@ -126,6 +126,19 @@ test('casais lado a lado: no máximo uma coluna vazia entre os dois', () => {
   }
 });
 
+test('mini biografias (bio): um parágrafo curto, com ponto final, só em fichas com nome', () => {
+  for (const p of TREE.people) {
+    if (p.bio === undefined) continue;
+    assert.equal(typeof p.bio, 'string', `${p.id}: bio tem de ser texto`);
+    assert.ok(p.n, `${p.id}: bio numa ficha sem nome`);
+    const limpo = p.bio.replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, '$1');
+    assert.ok(limpo.length >= 20 && limpo.length <= 900, `${p.id}: bio com ${limpo.length} caracteres (20 a 900)`);
+    assert.match(p.bio, /[.!?»"”)]$/, `${p.id}: a bio acaba sem pontuação`);
+    assert.ok(!/\n/.test(p.bio) && p.bio === p.bio.trim(), `${p.id}: bio numa só linha, sem espaços nas pontas`);
+    assert.ok(!/@|https?:|\b\d{9}\b/.test(p.bio), `${p.id}: a bio não leva emails, links nem números de identificação ou telefone`);
+  }
+});
+
 test('links explícitos [[id|Nome]] nos textos apontam para pessoas que existem', () => {
   const ids = new Set(TREE.people.map((p) => p.id));
   const txt = (v) => (Array.isArray(v) ? v.flat().join(' ') : typeof v === 'string' ? v : '');

@@ -109,7 +109,11 @@ Por ordem de preferência. O `docs/plano-pesquisa.md` tem a estratégia por fase
 
 ### Mapas
 
-- Quando acrescentares um lugar de nascimento (`pl`) que ainda não está em
+- A tab "Mapas" deixa escolher entre onde nasceram (`pl`), onde viveram (`res`), onde morreram
+  (`dl`) ou todos os lugares. Escreve os três campos no mesmo formato ("Lugar, Freguesia,
+  Concelho"); em `res`, se foram duas terras, "A; depois B". Em `dl` põe só o lugar (o "em casa"
+  ou o hospital vão para `ob`).
+- Quando acrescentares um lugar (`pl`, `res` ou `dl`) que ainda não está em
   `src/data/lugares.json`, corre `node scripts/mapas.mjs` (atrás de um proxy:
   `NODE_USE_ENV_PROXY=1 node scripts/mapas.mjs`): procura as coordenadas e o
   concelho no OpenStreetMap e mostra o que achou. Confirma o concelho; se o lugar
@@ -124,6 +128,15 @@ Por ordem de preferência. O `docs/plano-pesquisa.md` tem a estratégia por fase
   fontes o podem dar, pela época e pelo distrito). Usa-o para escolher o que pesquisar a
   seguir e corre-o outra vez depois de mudar a árvore. Os títulos dos lados vêm de
   `config.lados`; os concelhos e arquivos conhecidos estão no início do script.
+- `npm run prioridades` gera `docs/prioridades.md`: as pessoas por ordem da probabilidade de
+  uma pesquisa online dar informação nova (época, quão distinto é o nome, terra e data, ofício
+  com rasto público, emigração, o que já foi pesquisado), com a fonte mais provável e as
+  pesquisas a fazer. Começa pelas gerações mais recentes e segue a ordem. Quando pesquisares
+  alguém sem resultado, regista-o em `look` com a data ("Pesquisa na web pelo nome completo
+  (23/12/2026): sem notícias nem referências que se possam atribuir com segurança."): é assim
+  que o motor sabe e baixa essa pessoa na lista. Se a pesquisa deu resultado, regista-a
+  também ("Pesquisa na web pelo nome completo (23/12/2026): o que apareceu está nas fontes e
+  nas curiosidades."), para não se repetir logo a seguir. Menores ficam de fora.
 
 ## O que acrescentar — toda a informação possível
 
@@ -145,6 +158,14 @@ Para cada pessoa nova ou atualizada, preenche tudo o que os registos derem:
   ofícios invulgares, emigração (Brasil, França…), mortes em epidemias ou
   guerras, filhos expostos/ilegítimos tratados com respeito, mudanças de apelido,
   idades muito longas, ligações a figuras ou lugares conhecidos.
+- `bio`: a **mini biografia** da pessoa, um parágrafo de 1 a 5 frases (até 900 caracteres), em
+  português de Portugal, a começar pelo nome próprio. Só factos que a ficha prova (campos,
+  notas e fontes); o que é duvidoso leva a dúvida ("talvez", "segundo a família", "por
+  confirmar"). Datas por extenso ("12 de março de 1901") e `[[id|Nome]]` para os parentes.
+  Quando mudares os campos de alguém (uma data, um casamento, um óbito novo), revê a `bio`.
+  De pessoas vivas diz só o que é público e neutro (nascimento, pais, casamento, filhos, o
+  que foi publicado); nunca profissão, morada, saúde nem nada de `privado.json`. Menores: só
+  o nome próprio, o ano e os pais.
 - `look`: o que falta e onde procurar a seguir (livro, freguesia, anos).
 - `src`: **cada afirmação tem de ter fonte**, como par `[descrição, link https]`.
   Na descrição põe o tipo de registo, a pessoa, a freguesia e a data

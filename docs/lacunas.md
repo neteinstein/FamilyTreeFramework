@@ -8,12 +8,12 @@ Gerado por `npm run biografias` a partir de `src/data/tree.json`. Não editar à
 
 Quantas pessoas de cada geração têm cada lacuna.
 
-| Geração | Pessoas | onde viveu | assento lido na imagem | ofício | história (alcunha, curiosidade, notícia) | fontes | casamento | nome | nascimento | terra de nascimento |
+| Geração | Pessoas | assento lido na imagem | ofício | história (alcunha, curiosidade, notícia) | fontes | casamento | onde viveu | nome | nascimento | terra de nascimento |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 6 | 5 | 5 |  |  | 5 |  |  |  |  |  |
-| 5 | 12 | 12 |  |  | 10 |  | 2 | 1 | 1 | 1 |
-| 4 | 11 | 11 |  |  | 10 |  | 4 |  |  |  |
-| 3 | 9 | 9 | 1 | 4 | 7 | 7 | 4 |  |  |  |
+| 6 | 5 |  |  | 5 |  |  | 5 |  |  |  |
+| 5 | 12 |  |  | 10 |  | 2 | 12 | 1 | 1 | 1 |
+| 4 | 11 |  |  | 10 |  | 4 | 11 |  |  |  |
+| 3 | 9 | 1 | 4 | 7 | 7 | 4 | 1 |  |  |  |
 
 ## Fontes que mais adiantam
 
@@ -24,7 +24,6 @@ Quantas pessoas cada fonte pode ajudar (pela época e pelo distrito).
 - 29 — família (só a terra, nunca a morada)
 - 25 — notícias e perfis públicos na web (nascidos a partir de 1950)
 - 11 — passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou
-- 8 — assentos dos filhos (morada dos pais)
 - 7 — qualquer registo: ainda não há nenhuma fonte
 - 6 — família
 - 4 — assentos dos filhos e casamentos onde foi testemunha (dizem o ofício)
@@ -70,14 +69,14 @@ Quantas pessoas cada fonte pode ajudar (pela época e pelo distrito).
 
 ### Geração 3
 
-- **Manuel Tavares Magalhães** (`man`, Avô paterno, 1928) — falta: onde viveu, assento lido na imagem.
-  - Onde: assentos dos filhos (morada dos pais); abrir a imagem do registo (Arquivo Distrital de Braga (Universidade do Minho)): o índice não traz ofícios, testemunhas nem averbamentos.
-- **Maria da Graça Coelho** (`gra`, Avó paterna, 1931) — falta: onde viveu, ofício, história (alcunha, curiosidade, notícia), fontes.
-  - Onde: assentos dos filhos (morada dos pais); assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
-- **Tiago Pacheco Correia** (`tia`, Avô materno, 1930) — falta: onde viveu, história (alcunha, curiosidade, notícia), fontes.
-  - Onde: assentos dos filhos (morada dos pais); passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
-- **Helena Brandão Leal** (`hel`, Avó materna, 1934) — falta: onde viveu, ofício, história (alcunha, curiosidade, notícia), fontes.
-  - Onde: assentos dos filhos (morada dos pais); assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
+- **Manuel Tavares Magalhães** (`man`, Avô paterno, 1928) — falta: assento lido na imagem.
+  - Onde: abrir a imagem do registo (Arquivo Distrital de Braga (Universidade do Minho)): o índice não traz ofícios, testemunhas nem averbamentos.
+- **Maria da Graça Coelho** (`gra`, Avó paterna, 1931) — falta: ofício, história (alcunha, curiosidade, notícia), fontes.
+  - Onde: assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
+- **Tiago Pacheco Correia** (`tia`, Avô materno, 1930) — falta: história (alcunha, curiosidade, notícia), fontes.
+  - Onde: passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
+- **Helena Brandão Leal** (`hel`, Avó materna, 1934) — falta: ofício, história (alcunha, curiosidade, notícia), fontes.
+  - Onde: assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
   - Pista na ficha: Data de casamento por confirmar (Braga, anos 1950).
 
 ## Lado do Rui
@@ -125,14 +124,14 @@ Quantas pessoas cada fonte pode ajudar (pela época e pelo distrito).
 
 ### Geração 3
 
-- **Fernando Rocha Vaz** (`fer`, Avô do Rui, 1929) — falta: casamento, onde viveu, história (alcunha, curiosidade, notícia), fontes.
-  - Onde: casamento civil ou paroquial: FamilySearch e digitarq, Arquivo Distrital de Évora; assentos dos filhos (morada dos pais); livros de recenseamento militar (altura, ofício, se sabia ler); passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
-- **Lurdes Branco Batista** (`lur`, Avó do Rui, 1932) — falta: casamento, onde viveu, ofício, história (alcunha, curiosidade, notícia), fontes.
-  - Onde: casamento civil ou paroquial: FamilySearch e digitarq, Arquivo Distrital de Évora; assentos dos filhos (morada dos pais); assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
-- **Amadeu Morais Freitas** (`ama`, Avô do Rui, 1927) — falta: casamento, onde viveu, fontes.
-  - Onde: casamento civil ou paroquial: FamilySearch e digitarq, Arquivo Distrital de Lisboa / Torre do Tombo; assentos dos filhos (morada dos pais); qualquer registo: ainda não há nenhuma fonte.
-- **Adelaide Castro Freitas** (`ade`, Avó do Rui, 1933) — falta: casamento, onde viveu, ofício, história (alcunha, curiosidade, notícia), fontes.
-  - Onde: casamento civil ou paroquial: FamilySearch e digitarq, Arquivo Distrital de Lisboa / Torre do Tombo; assentos dos filhos (morada dos pais); assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
+- **Fernando Rocha Vaz** (`fer`, Avô do Rui, 1929) — falta: casamento, história (alcunha, curiosidade, notícia), fontes.
+  - Onde: casamento civil ou paroquial: FamilySearch e digitarq, Arquivo Distrital de Évora; livros de recenseamento militar (altura, ofício, se sabia ler); passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
+- **Lurdes Branco Batista** (`lur`, Avó do Rui, 1932) — falta: casamento, ofício, história (alcunha, curiosidade, notícia), fontes.
+  - Onde: casamento civil ou paroquial: FamilySearch e digitarq, Arquivo Distrital de Évora; assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
+- **Amadeu Morais Freitas** (`ama`, Avô do Rui, 1927) — falta: casamento, fontes.
+  - Onde: casamento civil ou paroquial: FamilySearch e digitarq, Arquivo Distrital de Lisboa / Torre do Tombo; qualquer registo: ainda não há nenhuma fonte.
+- **Adelaide Castro Freitas** (`ade`, Avó do Rui, 1933) — falta: casamento, ofício, história (alcunha, curiosidade, notícia), fontes.
+  - Onde: casamento civil ou paroquial: FamilySearch e digitarq, Arquivo Distrital de Lisboa / Torre do Tombo; assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
 - **Irene Morais Freitas** (`ire`, Tia-avó do Rui (irmã do avô Amadeu), 1936, viva) — falta: onde viveu, história (alcunha, curiosidade, notícia).
   - Onde: família (só a terra, nunca a morada); passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias.
 

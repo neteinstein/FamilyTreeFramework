@@ -1,5 +1,6 @@
 // Mini biografias e lacunas de pesquisa, a partir de src/data/tree.json:
-//   docs/biografias.md  um rascunho de biografia por pessoa, só com o que a árvore já tem
+//   docs/biografias.md  a biografia de cada pessoa: a da ficha (`bio`) ou, se não houver, um rascunho
+//                       montado só com o que a árvore já tem
 //   docs/lacunas.md     o que falta a cada biografia e que fontes o podem dar
 // Corre com:  npm run biografias   (ou node scripts/biografias.mjs)
 // Não lê privado.json: profissões e moradas de vivos nunca entram aqui.
@@ -219,7 +220,7 @@ const cabecalho = (titulo, texto) => `# ${titulo}\n\n${texto}\n\nGerado por \`np
 /** Texto de docs/biografias.md. */
 export function docBiografias(tree) {
   const ix = indice(tree);
-  const out = [cabecalho('Mini biografias (rascunho)', 'Uma biografia por pessoa, montada só com os campos da ficha (datas, lugares, pais, casamentos, filhos, ofícios, óbito). A nota da ficha vem a seguir, tal como está. No fim de cada uma, o que ainda falta; o `docs/lacunas.md` diz onde procurar.')];
+  const out = [cabecalho('Mini biografias', 'Uma biografia por pessoa: a que está escrita na ficha (campo `bio`, a que a página mostra) ou, quando ainda não há, um rascunho montado só com os campos (datas, lugares, pais, casamentos, filhos, ofícios, óbito), marcado com "(rascunho)". A nota da ficha vem a seguir, tal como está. No fim de cada uma, o que ainda falta; o `docs/lacunas.md` diz onde procurar.')];
   for (const s of ['p', 'm', 'k']) {
     const ps = tree.people.filter(p => p.s === s).sort(ordem);
     if (!ps.length) continue;
@@ -228,7 +229,7 @@ export function docBiografias(tree) {
     for (const p of ps) {
       if (p.r !== r) out.push(`\n### Geração ${(r = p.r)}\n`);
       const l = lacunas(p, ix);
-      out.push(`\n#### ${nome(p)} — ${limpa(p.rel)} (\`${p.id}\`)\n\n${biografia(p, ix)}\n`);
+      out.push(`\n#### ${nome(p)} — ${limpa(p.rel)} (\`${p.id}\`)\n\n${p.bio ? limpa(p.bio) : biografia(p, ix) + ' _(rascunho)_'}\n`);
       const nota = limpa(p.note || p.tip);
       if (nota) out.push(`\n> ${nota}\n`);
       out.push(`\n_Falta: ${l.falta.length ? l.falta.join(', ') : 'nada de essencial'}._\n`);
