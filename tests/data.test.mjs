@@ -47,6 +47,8 @@ test('ofícios (ofi): "ofício", "ofício (1890)" ou "ofício (1890–1902)", co
   // Antes do ano pode vir "c. ", "antes de " ou "depois de "; a nota vai depois de "; ".
   // Sem ano, o que está entre parênteses é só uma nota e não começa por um algarismo.
   const OFI = /^[^()]+?( \(((c\. |antes de |depois de )?(\d{4})(–(\d{4}))?(; [^()]+)?|[^()\d][^()]*)\))?$/;
+  // A data é sempre opcional.
+  for (const o of ['lavrador', 'jornalista (informação da família)', 'tecelão (1950)', 'tecelão (1942–1974; na fábrica)']) assert.ok(OFI.test(o), o);
   for (const p of TREE.people) for (const o of p.ofi ?? []) {
     const m = OFI.exec(o);
     assert.ok(m, `${p.id}.ofi: "${o}" (usa "ofício (1890)" ou "ofício (1890–1902)")`);

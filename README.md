@@ -212,7 +212,7 @@ preencher.
 | `bh` | Hora de nascimento (`HH:MM`), quando o registo a dá. |
 | `bap`, `bapl` | Data (`AAAA-MM-DD`) e local do batismo. |
 | `pad` | Padrinhos, como aparecem no registo (nome, estado, ofício, lugar). |
-| `ofi` | Lista de ofícios segundo os registos. Cada um é `"ofício (ano)"` ou `"ofício (ano–ano)"` (do primeiro ao último ano em que aparece, com travessão), ou só `"ofício"` se o ano não se souber: `["jornaleiro (1860)", "proprietário (1866–1881)"]`. Antes do ano pode vir `c. `, `antes de ` ou `depois de `; uma nota vai no fim, depois de `; `: `"jornaleiro (1881; no óbito do filho)"`. Um teste confirma o formato. A ficha mostra "jornaleiro — 1866 a 1881" e o GEDCOM leva `OCCU` com `DATE FROM … TO …`. É público; `pf` (profissão de pessoas vivas, mesmo formato, várias separadas por vírgulas) continua em `privado.json`. |
+| `ofi` | Lista de ofícios segundo os registos. Cada um é `"ofício (ano)"` ou `"ofício (ano–ano)"` (do primeiro ao último ano em que aparece, com travessão), ou só `"ofício"`, sem data (o ano é sempre opcional): `["jornaleiro (1860)", "proprietário (1866–1881)"]`. Antes do ano pode vir `c. `, `antes de ` ou `depois de `; uma nota vai no fim, depois de `; `: `"jornaleiro (1881; no óbito do filho)"`. Um teste confirma o formato. A ficha mostra "jornaleiro — 1866 a 1881" e o GEDCOM leva `OCCU` com `DATE FROM … TO …`. É público; `pf` (profissão de pessoas vivas, mesmo formato, várias separadas por vírgulas) continua em `privado.json`. |
 | `res` | Lugar onde vive ou viveu (a terra, nunca a morada de pessoas vivas). |
 | `dl` | Lugar onde morreu. |
 | `esc` | `true` se assinou um registo, `false` se o registo diz que não sabia escrever. |
