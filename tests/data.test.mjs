@@ -43,6 +43,17 @@ test('campos dos registos (bap, bh, ofi, esc, casn) bem formados', () => {
   }
 });
 
+test('ofícios (ofi): "ofício", "ofício (1890)" ou "ofício (1890–1902)", com nota opcional', () => {
+  // Antes do ano pode vir "c. ", "antes de " ou "depois de "; a nota vai depois de "; ".
+  // Sem ano, o que está entre parênteses é só uma nota e não começa por um algarismo.
+  const OFI = /^[^()]+?( \(((c\. |antes de |depois de )?(\d{4})(–(\d{4}))?(; [^()]+)?|[^()\d][^()]*)\))?$/;
+  for (const p of TREE.people) for (const o of p.ofi ?? []) {
+    const m = OFI.exec(o);
+    assert.ok(m, `${p.id}.ofi: "${o}" (usa "ofício (1890)" ou "ofício (1890–1902)")`);
+    if (m[6]) assert.ok(+m[4] < +m[6], `${p.id}.ofi: "${o}" (o primeiro ano tem de ser o mais antigo)`);
+  }
+});
+
 test('ninguém morre antes de nascer', () => {
   for (const p of TREE.people) if (p.b && p.d) assert.ok(p.b <= p.d, `${p.id}: ${p.b} > ${p.d}`);
 });

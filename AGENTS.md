@@ -131,8 +131,9 @@ Para cada pessoa nova ou atualizada, preenche tudo o que os registos derem:
 
 - Nome completo como aparece (`n`), nome curto (`sh`), género (`g`).
 - `b`/`d` (datas), `bh` (hora), `pl` (lugar de nascimento: lugar, freguesia, concelho),
-  `bap`/`bapl`/`pad` (batismo e padrinhos), `res` (onde viveu), `ofi` (ofícios
-  com o ano), `esc` (sabia ou não assinar), `ob` (circunstâncias do óbito),
+  `bap`/`bapl`/`pad` (batismo e padrinhos), `res` (onde viveu), `ofi` (ofícios:
+  `"ofício (1890)"` ou, se aparece em vários anos, `"ofício (1885–1902)"`, do primeiro
+  ao último; um registo por ofício), `esc` (sabia ou não assinar), `ob` (circunstâncias do óbito),
   `cm` (causa da morte), `sep` (enterro e sepultura), `mor` (moradas em cada ano),
   `fis` (descrição física), `emi` (emigração) e `mil` (serviço militar).
 - `sib` (irmãos) e `ofil` (filhos que não estão na árvore).
