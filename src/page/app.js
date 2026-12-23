@@ -234,7 +234,7 @@ function applyHash(first,H){const{k,s,rw}=H||readHash();if(!first&&egoId(k)&&ego
  const id=s&&byId[s]?(EGOS[s]&&egoId(s))||s:null;if(id&&(first||id!==selId)){show(id);center(id)}
  const r=rowOf(rw);if(r!==rowSel)setRowTo(r)}
 addEventListener('hashchange',()=>applyHash(false));
-function center(id,smooth){reveal(id);const p=byId[id],rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function center(id,smooth){if(ESQ)return esqCenter(id,smooth);reveal(id);const p=byId[id],rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
  wrap.scrollTo({left:cx(p)*sc-wrap.clientWidth/2,top:(top(p)+CH/2)*sc-wrap.clientHeight/2,behavior:smooth&&!rm?'smooth':'auto'});
  if(smooth)wrap.scrollIntoView({block:'nearest',behavior:rm?'auto':'smooth'})}
 
@@ -286,6 +286,7 @@ function show(id){
  document.querySelectorAll('.p').forEach(b=>b.classList.toggle('sel',b.dataset.id===id));
  paint(info,id);
  hl(id);
+ if(ESQ)esqSel(id);
  updHash();
 }
 stage.addEventListener('click',e=>{const b=e.target.closest('.p');if(!b)return;if(b.classList.contains('col')){COL.delete(b.dataset.id);UP.delete(b.dataset.id);applyCol()}show(b.dataset.id)});
@@ -406,6 +407,7 @@ const q=document.getElementById('q'),res=document.getElementById('res');
 let hits=[],cur=0;
 function go(id){const p=byId[id];reveal(id);show(id);q.value='';res.innerHTML='';
  if(isList()){document.querySelector('#list [data-id='+id+']')?.scrollIntoView({block:'center'});return}
+ if(ESQ){esqCenter(id,true);return}
  const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
  wrap.scrollTo({left:(cx(p))*sc-wrap.clientWidth/2,top:(top(p)+CH/2)*sc-wrap.clientHeight/2,behavior:rm?'auto':'smooth'});
  wrap.scrollIntoView({block:'nearest',behavior:rm?'auto':'smooth'});}
@@ -424,9 +426,9 @@ document.addEventListener('click',e=>{if(!e.target.closest('.search'))res.innerH
 let sc=1,mmU=()=>{};
 function zoom(v){sc=Math.min(1.6,Math.max(.4,v));stage.style.transform='scale('+sc+')';sizer.style.width=stageW*sc+'px';sizer.style.height=stageH*sc+'px';mmU();if(window.rsUpd)rsUpd()}
 const fit=()=>zoom(Math.max(.6,(wrap.clientWidth-16)/stageW));
-document.getElementById('zi').addEventListener('click',()=>zoom(sc+.15));
-document.getElementById('zo').addEventListener('click',()=>zoom(sc-.15));
-document.getElementById('fit').addEventListener('click',fit);
+document.getElementById('zi').addEventListener('click',()=>ESQ?esqZoom(EZ+.15):zoom(sc+.15));
+document.getElementById('zo').addEventListener('click',()=>ESQ?esqZoom(EZ-.15):zoom(sc-.15));
+document.getElementById('fit').addEventListener('click',()=>ESQ?esqZoom(esqAjusta()):fit());
 // "Ver árvore": a árvore toda fica pequena (no mínimo que ainda se lê) e deixa de crescer ao subir. Carregar outra vez volta
 // ao tamanho de antes. Fica guardado para a próxima visita.
 {const b=document.getElementById('verT'),VZ=.7;let prev=null;
@@ -442,7 +444,7 @@ zoom(innerWidth>=1700?1.2:innerWidth>=1100?1.1:1);
  const z0=zoom;zoom=v=>{const m=mid;z0(v);if(m&&wrap.clientWidth){busy=true;wrap.scrollTo({left:m[0]*sc-wrap.clientWidth/2,top:m[1]*sc-wrap.clientHeight/2,behavior:'auto'});setTimeout(()=>{busy=false;keep()},60)}}}
 // A caixa da árvore cabe no ecrã: vai até ao fundo da janela. Se o cabeçalho ocupar mais de metade do ecrã,
 // fica com a altura que cabe depois de descer a página até às ferramentas.
-function fitH(){if(!wrap.offsetParent)return;{const T=wrap.parentElement;if(T.classList.contains('fsOn')||document.fullscreenElement===T){wrap.style.height=innerHeight+'px';return}}const sec=wrap.closest('section'),t=wrap.getBoundingClientRect().top+scrollY,above=wrap.getBoundingClientRect().top-sec.getBoundingClientRect().top;
+function fitH(){const wrap=document.getElementById(ESQ?'esqV':'wrap');if(!wrap.offsetParent)return;{const T=wrap.parentElement;if(T.classList.contains('fsOn')||document.fullscreenElement===T){wrap.style.height=innerHeight+'px';return}}const sec=wrap.closest('section'),t=wrap.getBoundingClientRect().top+scrollY,above=wrap.getBoundingClientRect().top-sec.getBoundingClientRect().top;
  const h=t<innerHeight/2?innerHeight-t-16:innerHeight-above-16;wrap.style.height=Math.max(420,Math.round(h))+'px'}
 addEventListener('resize',fitH);
 // Ecrã completo: a árvore ocupa o ecrã todo. Usa a API do browser; onde não houver (iPhone), a caixa fica fixa por cima da página.
@@ -547,7 +549,7 @@ document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.metaKey||e.ctrl
  if(typing||(t.closest&&t.closest('[role=tab]')))return;
  if(e.key==='?'){e.preventDefault();openKeys();return}
  if(e.key==='Escape'){const c=document.getElementById('incT');let did=false;if(rowSel!==null){setRowTo(null);did=true}if(c.checked){c.checked=false;window.incApply();did=true}if(did)e.preventDefault();return}
- if(isList()||!/^Arrow(Up|Down|Left|Right)$/.test(e.key))return;const nx=stepTo(selId,e.key);if(nx){e.preventDefault();go(nx);const b=stage.querySelector('.p[data-id="'+nx+'"]');if(b)b.focus({preventScroll:true})}});
+ if(isList()||!/^Arrow(Up|Down|Left|Right)$/.test(e.key))return;const lr=/Left|Right/.test(e.key),nx=ESQ&&lr?esqLado(selId,e.key==='ArrowRight'?1:-1):stepTo(selId,e.key);if(nx){e.preventDefault();go(nx);if(ESQ){esqC.querySelector('.eq.sel')?.focus({preventScroll:true});return}const b=stage.querySelector('.p[data-id="'+nx+'"]');if(b)b.focus({preventScroll:true})}});
 // --- jump to a branch
 {const J=TREE.jump.filter(([i])=>byId[i]);
  const s=document.getElementById('jump');s.insertAdjacentHTML('beforeend',J.map(([i,t])=>'<option value="'+i+'">'+esc(t)+'</option>').join(''));
@@ -587,7 +589,7 @@ function renderList(){const L=[...document.querySelectorAll('.rl')].map(l=>l.tex
  listEl.innerHTML=rows.map((_,r)=>r).map(r=>{const ps=people.filter(p=>p.r===r).sort((a,b)=>a.x-b.x);if(!ps.length)return'';
   return '<section><h3>'+esc(L[r]||rows[r])+'</h3><div class="lg">'+ps.map(p=>'<button type="button" class="li'+(p.id===ego?' me':'')+'" data-id="'+p.id+'" data-s="'+p.s+'">'+(p.foto?'<img src="'+fotoURL(p)+'" alt="">':'')+'<b>'+(p.dec?'† ':'')+esc(p.n?p.sh:p.ph)+'</b><small>'+esc(R[p.id]||'')+'</small></button>').join('')+'</div></section>'}).join('')}
 listEl.addEventListener('click',e=>{const b=e.target.closest('.li');if(b){show(b.dataset.id);info.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}});
-function setView(list){listEl.hidden=!list;tw.hidden=list;vT.setAttribute('aria-pressed',!list);vL.setAttribute('aria-pressed',list);try{localStorage.setItem('arvore-vista2',list?'lista':'arvore')}catch(err){}if(!list){mmU();fitH()}}
+function setView(list){listEl.hidden=!list;tw.hidden=list;vT.setAttribute('aria-pressed',!list);vL.setAttribute('aria-pressed',list);try{localStorage.setItem('arvore-vista2',list?'lista':'arvore')}catch(err){}if(!list){mmU();fitH();esqRender()}}
 vT.addEventListener('click',()=>setView(false));vL.addEventListener('click',()=>setView(true));
 
 // --- birthdays
@@ -703,7 +705,7 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
   if(FM.length)out.push(['Apelidos no feminino','Até ao século XIX, os apelidos que soavam a nomes comuns ou adjetivos passavam para o feminino quando os usava uma mulher, por isso não são erros: '+FM.join('; ')+'. Os patronímicos, como Peres, Vasques ou Álvares, não mudavam.'])}
  document.getElementById('tr').innerHTML=out.map(([t,x])=>'<div><h3>'+t+'</h3><p>'+x+'</p></div>').join('')}
 
-function renderAll(){renderList();renderBD();renderTL();renderTR()}
+function renderAll(){renderList();renderBD();renderTL();renderTR();esqRender()}
 
 // --- GEDCOM export and print
 function gedcom(ids,file){const MM=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],gd=s=>{const{y,m,d}=pd(s);return d+' '+MM[m-1]+' '+y};
@@ -781,6 +783,8 @@ function prtShow(keep){
  const rs=people.filter(p=>!HID.has(p.id)).map(p=>p.r);
  PRTBOX=rs.length?{top:Math.max(0,PADY+Math.min(...rs)*RH-30),h:0}:null;if(PRTBOX)PRTBOX.h=PADY+Math.max(...rs)*RH+CH+20-PRTBOX.top}
 document.getElementById('prt').addEventListener('click',()=>{tab(tabs[0]);setView(false);
+ // A impressão é sempre a da árvore completa; no fim volta o esquema escolhido.
+ const eq=ESQ;if(eq)setEsq('',true);
  const cor=document.getElementById('prtCor').value,part=document.getElementById('prtPart')?.value||'',tam=document.getElementById('prtTam')?.value||'a0',
   c=document.getElementById('clT'),was=c.checked,st=document.createElement('style'),lp=document.getElementById('lsP'),lm=document.getElementById('lsM'),lh=[lp?.hidden,lm?.hidden];
  prtShow(prtKeep(part));if(part){if(lp)lp.hidden=lh[0]||part!=='p';if(lm)lm.hidden=lh[1]||part!=='m'}
@@ -798,7 +802,7 @@ document.getElementById('prt').addEventListener('click',()=>{tab(tabs[0]);setVie
  document.documentElement.classList.toggle('prt-pb',cor==='pb');
  if(c.checked!==(cor==='lig')){c.checked=cor==='lig';kolor()}
  addEventListener('afterprint',()=>{st.remove();document.documentElement.classList.remove('prt-pb');if(c.checked!==was){c.checked=was;kolor()}
-  PRTPACK=false;PRTBOX=null;if(part){if(lp)lp.hidden=lh[0];if(lm)lm.hidden=lh[1]}applyCol()},{once:true});
+  PRTPACK=false;PRTBOX=null;if(part){if(lp)lp.hidden=lh[0];if(lm)lm.hidden=lh[1]}applyCol();if(eq)setEsq(eq,true)},{once:true});
  setTimeout(()=>print(),150)});
 
 // --- account, editing, photos, sharing (only on the real site)
@@ -929,6 +933,179 @@ async function loadAdm(){const el=document.getElementById('adm');if(!el||!PERM.a
 document.getElementById('adm')?.addEventListener('change',async e=>{const c=e.target.closest('input[data-k]');if(!c)return;c.disabled=true;try{await api('/api/admin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:c.dataset.u,perm:c.dataset.k,on:c.checked})})}catch(err){c.checked=!c.checked;alert('Não foi possível guardar: '+err.message)}c.disabled=false});
 [...egoSel.options].forEach(o=>{if(!egoId(o.value))o.remove()});
 
+// ===== Esquemas: outras maneiras de desenhar a árvore, à escolha no topo da página =====
+// '' é a árvore completa (a de sempre, em #wrap). Os outros desenham-se em #esqV a partir da pessoa central, com posições calculadas
+// (não usam x/r do tree.json), por isso não há linhas cruzadas: foco, leque, corredores (um por avô) e ramo (um de cada vez).
+// ABR: quem foi aberto à mão e quantas gerações para trás; IRM: quem tem os irmãos à vista; ESR: caminho no esquema "ramo".
+var ESQ='',EZ=1,ABR=new Map(),IRM=new Set(),ESR=[],EN=[],ESQEGO=null;
+const ESQS=['','foco','leque','corredores','ramo'],ESQG=4;
+const esqV=document.getElementById('esqV'),esqC=document.getElementById('esqC'),esqTop=document.getElementById('esqTop'),esqMsg=document.getElementById('esqMsg'),esqLg=document.getElementById('esqLg'),esqSl=document.getElementById('esq');
+/** Pais com o lugar de cada um: 0 à esquerda, 1 à direita (só um conhecido: a mãe fica à direita). */
+function esqPais(id){const P=(par[id]||[]).filter(x=>byId[x]);return P.length===1?[[P[0],byId[P[0]].g==='f'?1:0]]:P.map((x,i)=>[x,i])}
+function esqIrm(id){const c=parentsOf(id),S=new Set(c?c[2].filter(x=>x!==id&&byId[x]):[]);sibl.forEach(([a,b])=>{if(a===id&&byId[b])S.add(b);if(b===id&&byId[a])S.add(a)});return[...S]}
+const esqConj=()=>(sp[ego]||[]).filter(x=>byId[x]);
+/** Ramo (0–3 da pessoa central, 4–7 do cônjuge) de quem está a g gerações, pelo lugar do pai/mãe e do avô/avó; -1 antes disso. */
+const esqRamo=(g,br,j,meio)=>g<2?-1:g===2?meio+j:br;
+const esqCor=br=>br<0?'var(--rx)':'var(--r'+br+')';
+const esqAnos=p=>{const b=p.b?pd(p.b).y:p.cy||'',d=p.d?pd(p.d).y:'';return b||d?(b||'?')+(d?' – '+d:''):''};
+const esqNome=p=>p.n?p.sh:p.ph;
+const esqCorta=(s,w,f)=>{const n=Math.max(3,Math.floor(w/(f*.56)));return s.length>n?s.slice(0,n-1).trimEnd()+'…':s};
+function esqLin(p){const w=esqNome(p).split(' ');return w.length>1?[w[0],w[w.length-1]]:[w[0],'']}
+const esqTxt=(x,y,s,f,c,w,ex)=>s?'<text x="'+x+'" y="'+y+'" font-size="'+f+'"'+(c?' class="'+c+'"':'')+(w?' font-weight="'+w+'"':'')+(ex||'')+'>'+esc(s)+'</text>':'';
+/** Abre um elemento que se pode carregar: a pessoa (data-id) com o nome completo para leitores de ecrã e no título. */
+const esqG=(id,cls,ex)=>'<g class="eq '+cls+'" data-id="'+id+'" role="button" tabindex="-1" aria-label="'+esc((byId[id].n||byId[id].ph)+', '+(R[id]||''))+'"'+(ex||'')+'><title>'+esc((byId[id].n||byId[id].ph)+(esqAnos(byId[id])?' ('+esqAnos(byId[id])+')':'')+(R[id]?' · '+R[id]:''))+'</title>';
+const esqPil=(x,y,w,t,act,id,lab,cor)=>'<g class="epl'+(cor?' cor':'')+'" data-'+act+'="'+id+'" role="button" tabindex="0" aria-label="'+esc(lab)+'"'+(cor?' style="--c:'+cor+'"':'')+'><title>'+esc(lab)+'</title><rect x="'+x+'" y="'+y+'" width="'+w+'" height="20" rx="10"/><text x="'+(x+w/2)+'" y="'+(y+14)+'" font-size="'+(cor?12:11)+'">'+t+'</text></g>';
+
+// --- foco e corredores: a árvore para cima, com cada ramo dentro do seu intervalo de colunas
+const EB={h:58,H:84,gap:6,row:140};
+const ebw=g=>g<=0?170:ESQ==='corredores'?(g<=2?170:70):g<=2?170:g===3?142:70,ebh=g=>ebw(g)<100?EB.H:EB.h;
+const ebGap=g=>g<=1?40:g===2?24:EB.gap;
+function esqNo(id,g,j,br,meio,lv,seen,prev){const n={id,g,j,br,prev,par:[],ab:false};
+ lv=Math.max(lv,ABR.get(id)||0);n.sib=IRM.has(id)?esqIrm(id):[];
+ if(seen){if(seen.has(id)){n.dup=true;n.sib=[];return n}seen.add(id)}
+ if(lv>0)for(const[p,k]of esqPais(id))n.par.push(esqNo(p,g+1,k,esqRamo(g+1,br,k,g===1?meio+j*2:meio),meio,lv-1,seen,n));
+ n.ab=n.par.length>0;return n}
+function esqMede(n){n.par.forEach(esqMede);n.own=(ebw(n.g)+EB.gap)*(1+n.sib.length)-EB.gap;n.pw=n.par.reduce((s,p)=>s+p.w,0)+ebGap(n.g+1)*Math.max(0,n.par.length-1);n.w=Math.max(n.own,n.pw)}
+function esqPoe(n,x0){let x=x0+(n.w-n.pw)/2;for(const p of n.par){esqPoe(p,x);x+=p.w+ebGap(n.g+1)}
+ const w=ebw(n.g),s=n.own-w,l=n.j?0:s,r=n.j?s:0;
+ n.x=n.par.length?n.par.reduce((a,p)=>a+p.x,0)/n.par.length:x0+(n.w-n.own)/2+l+w/2;
+ n.x=Math.min(x0+n.w-r-w/2,Math.max(x0+l+w/2,n.x));
+ n.sx=n.sib.map((_,i)=>n.x+(n.j?1:-1)*(i+1)*(w+EB.gap))}
+const esqTodos=n=>[n,...n.par.flatMap(esqTodos)];
+/** Monta a árvore: a pessoa central, os cônjuges ao lado (com os antepassados fechados até se abrirem) e os filhos por baixo. */
+function esqArv(){const lv=ESQ==='corredores'?99:ESQG,seen=ESQ==='corredores'?new Set():null,raiz=esqNo(ego,0,0,-1,0,lv,seen,null);
+ esqMede(raiz);esqPoe(raiz,0);const nos=esqTodos(raiz),R1=[raiz];let fim=raiz.w,ult=raiz.x+ebw(0)/2;
+ for(const s of esqConj()){const n=esqNo(s,0,1,-1,4,ABR.has(s)?lv:0,seen,null);n.conj=true;esqMede(n);const ab=n.par.length>0;esqPoe(n,ab?Math.max(fim+60,ult+40):ult+40);nos.push(...esqTodos(n));R1.push(n);
+  ult=Math.max(n.x+ebw(0)/2,...n.sx.map(x=>x+ebw(0)/2));if(ab)fim=n.w+Math.max(fim+60,ult-n.w)}
+ const G=[];couples.filter(c=>(c[0]===ego||c[1]===ego)&&c[2].length).forEach(c=>{const o=c[0]===ego?c[1]:c[0],i=R1.findIndex(n=>n.id===o);
+  G.push({de:i<1?raiz.x:i===1?(raiz.x+R1[1].x)/2:R1[i].x,meio:i===1,k:c[2].filter(x=>byId[x])})});
+ let mx=-Infinity;const fl=[];G.sort((a,b)=>a.de-b.de).forEach((f,i)=>{const w=f.k.length*(142+10)-10;let x=Math.max(f.de-w/2,mx);f.x=f.k.map((id,k)=>{const X=x+k*152+71;fl.push({id,x:X,g:-1,filho:true});return X});mx=x+w+24;f.i=i});
+ const todos=[...nos,...fl],xs=todos.flatMap(n=>{const w=n.filho?142:ebw(n.g);return[n.x-w/2,n.x+w/2,...(n.sx||[]).flatMap(x=>[x-w/2,x+w/2])]}),x0=Math.min(...xs);
+ todos.forEach(n=>{n.x-=x0;if(n.sx)n.sx=n.sx.map(x=>x-x0)});G.forEach(f=>{f.de-=x0;f.x=f.x.map(x=>x-x0)});
+ return{nos,fl,G,R1,w:Math.max(...xs)-x0,topo:Math.max(...nos.map(n=>n.g)),fundo:fl.length?1:0}}
+const esqVW=()=>Math.max(280,esqV.clientWidth-24),esqVH=()=>Math.max(300,esqV.clientHeight-90);
+let ESQM={w:1,h:1};
+const esqAjusta=()=>Math.min(1,esqVW()/ESQM.w);
+function esqDesArv(){const A=esqArv(),M=meetOf(ego),mini=EZ<.45,cls=n=>(M.has(n.id)?' meet':M.both.has(n.id)?' both':'')+(n.id===ego?' me':'')+(byId[n.id].n?'':' empty');
+ ESQM={w:A.w,h:(A.topo+1+A.fundo)*EB.row};
+ const linhas=A.topo+1+A.fundo,P=mini?Math.max(EB.row*EZ,Math.min(64,esqVH()/linhas)):EB.row,z=mini?EZ:1,X=x=>+(x*z).toFixed(1),bh=n=>mini?Math.min(18,P*.36):n.filho?EB.h:ebh(n.g),bw=n=>mini?Math.max(3,(n.filho?142:ebw(n.g))*z):n.filho?142:ebw(n.g);
+ const T0=mini?6:30,B=n=>T0+(A.topo-n.g)*P+(mini?bh({g:0}):EB.H),T=n=>B(n)-bh(n);
+ let l='',b='';const L=(d,c,n,ex)=>{l+='<path class="el'+(ex||'')+'" style="--c:'+c+'"'+(n?' data-n="'+EN.indexOf(n)+'"':'')+' d="'+d+'"/>'};
+ EN=[...A.nos,...A.fl];
+ for(const n of A.nos){n.y=(T(n)+B(n))/2;const m2=T(n)-(mini?P*.2:14);
+  for(const p of n.par){const m1=B(p)+(T(n)-B(p))*(mini?.5:.55);L('M'+X(p.x)+' '+B(p)+'V'+m1+'H'+X(n.x)+'V'+T(n),esqCor(p.br),p)}
+  if(n.sib.length)L('M'+X(n.x)+' '+T(n)+'V'+m2+n.sx.map(x=>'M'+X(n.x)+' '+m2+'H'+X(x)+'V'+T(n)).join(''),esqCor(n.br),null,n.par.length?'':' tr')}
+ for(let i=1;i<A.R1.length;i++){const a=A.R1[i-1],c=A.R1[i];L('M'+(X(a.x)+bw(a)/2)+' '+a.y+'H'+(X(c.x)-bw(c)/2),'var(--gold)',null)}
+ for(const f of A.G){const y0=f.meio?A.R1[0].y:B(A.R1[0]),y1=T({g:-1,filho:true}),m=B(A.R1[0])+(y1-B(A.R1[0]))*(.6-.12*(f.i%3));L('M'+X(f.de)+' '+y0+'V'+m+f.x.map(x=>'M'+X(f.de)+' '+m+'H'+X(x)+'V'+y1).join(''),'var(--gold)',null)}
+ const xs2=mini?A.nos.filter(n=>n.g<=2).flatMap(n=>[n.x,...n.sx].map(x=>[n.g,x,bw(n)])):[];
+ const caixa=(id,x,n,extra)=>{const p=byId[id],w=bw(n),h=bh(n),t=T(n),q={id,g:n.g};let s=esqG(id,'cx'+cls(q)+(extra||''),' style="--c:'+(n.filho||id===ego?'var(--gold)':esqCor(n.br))+'"');
+  if(mini){s+=n.dup?'<circle cx="'+X(x)+'" cy="'+(t+h/2)+'" r="4.5"/>':'<rect x="'+(X(x)-w/2)+'" y="'+t+'" width="'+w+'" height="'+h+'" rx="2"/>';
+   if(n.g<=2&&!extra&&!n.filho){// O nome só ocupa o espaço livre até à caixa seguinte da mesma linha.
+    const esq=id===ego&&A.R1.length>1,d=esq?-1:1,o=xs2.filter(q=>q[0]===n.g&&(q[1]-x)*d>0).map(q=>Math.abs(X(q[1])-X(x))-w/2-q[2]/2-12),liv=Math.min(400,...o),nm=esqVW()<800?esqLin(p)[0]:esqNome(p);
+    if(liv>34)s+=esqTxt(X(x)+d*(w/2+5),t+h/2+5,esqCorta(nm,liv,13),13,esq?'esd':'esq',600)};return s+'</g>'}
+  s+='<rect x="'+(x-w/2)+'" y="'+t+'" width="'+w+'" height="'+h+'" rx="9"/>';
+  if(w<100){const[a,c]=esqLin(p);s+=esqTxt(x,t+24,esqCorta(a,w-6,12),12,'',600)+esqTxt(x,t+40,esqCorta(c,w-6,12),12,'',600)+esqTxt(x,t+61,esqAnos(p).split(' ')[0],11,'mu')}
+  else s+=esqTxt(x,t+25,esqCorta(esqNome(p),w-12,14),14,'',600)+esqTxt(x,t+44,esqAnos(p)||R[id]||'',12,'mu');
+  return s+'</g>'};
+ for(const n of A.nos){b+=caixa(n.id,n.x,n,n.dup?' dup':'');n.sib.forEach((s,i)=>{b+=caixa(s,n.sx[i],{...n,dup:false},' irm')});
+  if(mini)continue;const t=T(n),bo=B(n),na=ancOf(n.id).length,nome=esqNome(byId[n.id]);
+  if(n.dup)b+=esqPil(n.x-18,t-24,36,'↗','ir',n.id,nome+' já está desenhado noutro ramo: ir para lá',esqCor(n.br));
+  else if(!n.ab&&na)b+=esqPil(n.x-23,t-24,46,'+'+na,'abre',n.id,'Mostrar antepassados de '+nome+' ('+na+')',n.conj&&n.br<0?'var(--r4)':esqCor(n.br));
+  else if(n.ab&&ABR.has(n.id))b+=esqPil(n.j?n.x-32:n.x+6,t-23,26,'−','fecha',n.id,'Esconder antepassados de '+nome);
+  const ni=n.dup?0:esqIrm(n.id).length;if(ni){const cur=ebw(n.g)<100;b+=esqPil(n.x+5,bo+4,cur?32:76,(n.sib.length?'−':'+')+(cur?ni:n.sib.length?' irmãos':ni+(ni>1?' irmãos':' irmão')),'irm',n.id,(n.sib.length?'Esconder':'Mostrar')+' irmãos de '+nome+' ('+ni+')')}}
+ for(const f of A.fl){f.y=(T(f)+B(f))/2;b+=caixa(f.id,f.x,f)}
+ const W1=A.w*z+(mini?90:4),H1=B({g:-A.fundo})+(mini?14:30),k=mini?1:EZ;EN.forEach(n=>{n.px=X(n.x)*k;n.py=n.y*k});
+ esqC.innerHTML='<svg width="'+Math.ceil(W1*k)+'" height="'+Math.ceil(H1*k)+'" viewBox="-2 0 '+W1+' '+H1+'" class="'+(mini?'mini':'')+'">'+l+b+'</svg>'}
+
+// --- leque: só antepassados, cada geração num anel
+const ELR=[82,82,82,82,62,50,38,30],ELR0=66;
+function esqLeque(){const M=meetOf(ego),F=n=>+n.toFixed(1);let d=0;const sobe=(id,g)=>{d=Math.max(d,g);if(g<ELR.length)esqPais(id).forEach(([p])=>sobe(p,g+1))};sobe(ego,0);
+ const raio=g=>ELR0+ELR.slice(0,g).reduce((a,x)=>a+x,0),Rm=raio(Math.max(d,1)),W1=2*Rm+8,cx0=W1/2,cy0=Rm+4,H1=cy0+ELR0+4,pt=(r,a)=>[F(cx0+r*Math.cos(a)),F(cy0-r*Math.sin(a))];
+ let b='';EN=[];const rec=(id,g,a0,a1,j,br)=>{const p=byId[id];
+  if(g){const r0=raio(g-1),r1=raio(g)-3,am=(a0+a1)/2,rm=(r0+r1)/2,[x0,y0]=pt(r0,a0),[x1,y1]=pt(r1,a0),[x2,y2]=pt(r1,a1),[x3,y3]=pt(r0,a1),[x,y]=pt(rm,am);
+   EN.push({id,g,px:x*EZ,py:y*EZ});
+   b+=esqG(id,'ft'+(M.has(id)?' meet':M.both.has(id)?' both':'')+(p.n?'':' empty'),' style="--c:'+esqCor(br)+'"')+'<path d="M'+x0+' '+y0+'L'+x1+' '+y1+'A'+r1+' '+r1+' 0 0 1 '+x2+' '+y2+'L'+x3+' '+y3+'A'+r0+' '+r0+' 0 0 0 '+x0+' '+y0+'Z"/>';
+   if(g<=6){const rad=g>=4,gr=am*180/Math.PI,rot=F(rad?-gr+(am>Math.PI/2?180:0):90-gr),f=g<=2?13:g===3?11:g===4?10.5:g===5?9:8.5,w=rad?r1-r0-6:(a0-a1)*rm-8,[pn,ap]=esqLin(p);
+    const ls=g<=3?[[g<=2&&p.n?givenOf(p):pn,f,600],[ap,f,600],[esqAnos(p),f-2,400]]:g===4?[[pn,f,600],[ap,f,600]]:[[pn,f,500]],V=ls.filter(q=>q[0]);
+    V.forEach(([s,fs,wt],k)=>{b+=esqTxt(x,F(y+(k-(V.length-1)/2)*(f+3)+f*.35),esqCorta(s,w,fs),fs,'',wt,' transform="rotate('+rot+' '+x+' '+y+')"')})}
+   b+='</g>'}
+  if(g<ELR.length){const m=(a0+a1)/2;for(const[q,k]of esqPais(id))rec(q,g+1,k?m:a0,k?a1:m,k,esqRamo(g+1,br,k,j*2))}};
+ // O ângulo começa em π (esquerda) e acaba em 0 (direita): o pai à esquerda, a mãe à direita.
+ rec(ego,0,Math.PI,0,0,-1);EN.push({id:ego,g:0,px:cx0*EZ,py:cy0*EZ});
+ const E=byId[ego];b+=esqG(ego,'cx me',' style="--c:var(--gold)"')+'<circle cx="'+cx0+'" cy="'+cy0+'" r="'+(ELR0-4)+'"/>'+esqTxt(cx0,cy0-2,esqCorta(first(E),110,16),16,'',600)+esqTxt(cx0,cy0+18,esqAnos(E),12,'mu')+'</g>';
+ const vis=new Set(EN.map(n=>n.id)),fora=ancOf(ego).filter(x=>!vis.has(x)).length;ESQM={w:W1,h:H1};
+ if(!d)b+=esqTxt(cx0,24,'Ainda não há pais conhecidos',13,'mu');
+ esqC.innerHTML='<svg width="'+Math.ceil(W1*EZ)+'" height="'+Math.ceil(H1*EZ)+'" viewBox="0 0 '+W1+' '+H1+'">'+b+'</svg>'+(fora?'<p class="esqN">'+(fora===1?'Há mais 1 antepassado mais antigo':'Há mais '+fora+' antepassados mais antigos')+', que não cabe'+(fora===1?'':'m')+' no leque.</p>':'')}
+
+// --- ramo: um ramo de cada vez, deitado (da esquerda, mais novo, para a direita)
+function esqRamos(){const out=[];esqPais(ego).forEach(([p,j])=>esqPais(p).forEach(([a,k])=>out.push([a,j*2+k])));return out}
+function esqBr(raiz,meio){const B=new Map([[raiz,-1]]),q=[[raiz,0,-1,0]];while(q.length){const[x,g,br,j]=q.shift();for(const[p,k]of esqPais(x))if(!B.has(p)){const c=esqRamo(g+1,br,k,meio+j*2);B.set(p,c);q.push([p,g+1,c,g===0?k:j])}}return B}
+function esqDesRamo(){const M=meetOf(ego);if(!ESR.length||!byId[ESR[0]])ESR=[(esqRamos()[0]||[ego])[0]];const raiz=ESR.at(-1),ini=ESR[0],bm=esqBr(ego,0);esqConj().forEach(s=>esqBr(s,4).forEach((v,k)=>{if(!bm.has(k))bm.set(k,v)}));
+ const chip=(id,t,c)=>'<button type="button" class="ech'+(ini===id?' on':'')+'" data-ram="'+id+'" aria-pressed="'+(ini===id)+'" style="--c:'+c+'">'+esc(t)+'</button>';
+ const rs=esqRamos(),pn=rs.map(([x])=>esqLin(byId[x])[0]);
+ esqTop.innerHTML='<div class="echs">'+chip(ego,'Todos','var(--rx)')+rs.map(([x,b],i)=>chip(x,pn.filter(n=>n===pn[i]).length>1?esqNome(byId[x]):pn[i],esqCor(b))).join('')+esqConj().map(s=>chip(s,first(byId[s]),'var(--r4)')).join('')+'</div>'+
+  (ESR.length>1?'<nav class="ecr" aria-label="Caminho">'+ESR.map((x,i)=>i<ESR.length-1?'<button type="button" data-vol="'+i+'">'+(i?'':'‹ ')+esc(esqNome(byId[x]))+'</button>':'<b aria-current="true">'+esc(esqNome(byId[x]))+'</b>').join('<span>›</span>')+'</nav>':'');
+ const VW=esqVW(),C=VW<620?3:4,gp=VW<620?14:34,cw=Math.min(270,(VW-(C-1)*gp-14)/C),R2=2**(C-1),rh=Math.max(66,Math.min(110,(esqV.clientHeight-esqTop.offsetHeight-90)/R2)),H1=rh*R2+12;
+ let l='',b='';EN=[];const rec=(id,g,y0,y1,prev)=>{const p=byId[id],y=(y0+y1)/2,x=2+g*(cw+gp),c=esqCor(bm.has(id)?bm.get(id):-1),n={id,g,prev,px:x+cw/2,py:y};EN.push(n);
+  const w=esqNome(p).split(' '),ap=w.length>1?w.pop():'',f=13;
+  b+=esqG(id,'cx es'+(M.has(id)?' meet':M.both.has(id)?' both':'')+(id===ego?' me':'')+(p.n?'':' empty'),' style="--c:'+c+'"')+'<rect x="'+x+'" y="'+(y-29)+'" width="'+cw+'" height="58" rx="9"/>'+esqTxt(x+9,y-10,esqCorta(w.join(' '),cw-14,f),f,'',600)+esqTxt(x+9,y+6,esqCorta(ap,cw-14,f),f,'',600)+esqTxt(x+9,y+21,esqAnos(p),11,'mu')+'</g>';
+  const na=ancOf(id).length;if(g===C-1&&na)b+=esqPil(x+cw-46,y+14,50,'+'+na+' ›','rec',id,'Recuar a partir de '+esqNome(p)+' ('+na+' antepassados)',c);
+  if(g<C-1)for(const[q,k]of esqPais(id)){const a=k?y:y0,z=k?y1:y,yy=(a+z)/2;const m=rec(q,g+1,a,z,n);l+='<path class="el" data-n="'+EN.indexOf(m)+'" style="--c:'+esqCor(bm.has(q)?bm.get(q):-1)+'" d="M'+(x+cw)+' '+y+'h'+gp/2+'V'+yy+'h'+gp/2+'"/>'}
+  return n};
+ rec(raiz,0,6,H1-6,null);ESQM={w:VW,h:H1};
+ esqC.innerHTML='<svg width="'+VW+'" height="'+H1+'" viewBox="0 0 '+VW+' '+H1+'">'+l+b+'</svg>'}
+
+/** Desenha o esquema escolhido. z: volta ao tamanho de partida desse esquema. */
+function esqRender(z){if(!ESQ||!esqV.clientWidth)return;
+ if(ESQEGO!==ego){ESQEGO=ego;ABR.clear();IRM.clear();ESR=[];z=true}
+ if(ESQ!=='ramo')esqTop.innerHTML='';
+ const rs=ESQ==='ramo'?[]:[...esqRamos(),...(ESQ!=='leque'?esqConj().filter(s=>ABR.has(s)).slice(0,1).flatMap(s=>esqPais(s).flatMap(([p,j])=>esqPais(p).map(([a,k])=>[a,4+j*2+k]))):[])];
+ esqLg.hidden=!rs.length;esqLg.innerHTML=rs.map(([x,b])=>'<span><i style="background:'+esqCor(b)+'"></i><em>Ramo </em>'+esc(esqNome(byId[x]))+'</span>').join('')+(ESQ==='corredores'?'<span class="esqAt"><i></i>Atalho: já está desenhado noutro ramo</span>':'');
+ fitH();
+ const des=()=>ESQ==='leque'?esqLeque():ESQ==='ramo'?esqDesRamo():esqDesArv();
+ if(z&&ESQ!=='ramo'){EZ=1;des();EZ=ESQ==='corredores'?esqAjusta():ESQ==='leque'?Math.max(.75,Math.min(1.15,esqVW()/ESQM.w,Math.max(.75,esqVH()/ESQM.h))):Math.max(.7,Math.min(esqAjusta(),(esqV.clientHeight-24)/ESQM.h))}
+ des();
+ esqSel(selId)}
+/** Marca a pessoa aberta na ficha e o caminho até à pessoa central. */
+function esqSel(id){if(!ESQ)return;let foc=false;
+ esqC.querySelectorAll('.eq').forEach(g=>{const on=g.dataset.id===id;g.classList.toggle('sel',on);g.setAttribute('tabindex',on&&!foc?0:-1);if(on)foc=true});if(!foc)esqC.querySelector('.eq')?.setAttribute('tabindex',0);
+ const on=new Set();EN.forEach(n=>{if(n.id===id)for(let x=n;x&&x.prev;x=x.prev)on.add(EN.indexOf(x))});
+ esqC.querySelectorAll('.el[data-n]').forEach(l=>l.classList.toggle('on',on.has(+l.dataset.n)));
+ const fora=byId[id]&&!foc;esqMsg.hidden=!fora;if(fora)esqMsg.innerHTML='<span><b>'+esc(esqNome(byId[id]))+'</b> não aparece neste esquema.</span>'+(byId[id].n?'<button type="button" class="mk2" data-esmk="'+id+'">Tornar central</button>':'')+'<button type="button" class="mk2" data-escl="'+id+'">Ver na árvore completa</button>'}
+/** Põe a pessoa à vista: abre o que for preciso (antepassados, irmãos, ramo) e centra-a. */
+function esqCenter(id,smooth){if(!ESQ||!byId[id])return;const tem=()=>EN.find(n=>n.id===id&&!n.dup)||EN.find(n=>n.id===id);
+ if(!tem()&&(ESQ==='foco'||ESQ==='corredores')){for(const r of[ego,...esqConj()]){const L=[r,...ancOf(r)];
+   const alvo=L.includes(id)?id:L.find(x=>esqIrm(x).includes(id));if(!alvo)continue;
+   if(r!==ego&&alvo!==r&&!ABR.has(r))ABR.set(r,1);L.forEach(x=>{if(ancOf(x).includes(alvo))ABR.set(x,Math.max(1,ABR.get(x)||0))});if(alvo!==id)IRM.add(alvo);esqRender();break}}
+ if(!tem()&&ESQ==='ramo'){const r=[...esqRamos().map(x=>x[0]),ego,...esqConj()].find(x=>x===id||ancOf(x).includes(id));if(r){ESR=r===id||r===ego?[r]:[r,id];esqRender()}}
+ const n=tem();if(!n)return;const rm=matchMedia('(prefers-reduced-motion: reduce)').matches,sv=esqC.querySelector('svg'),a=sv.getBoundingClientRect(),v=esqV.getBoundingClientRect();
+ esqV.scrollTo({left:esqV.scrollLeft+a.left-v.left+n.px-esqV.clientWidth/2,top:esqV.scrollTop+a.top-v.top+n.py-esqV.clientHeight/2,behavior:smooth&&!rm?'smooth':'auto'})}
+function esqZoom(v){const n=EN.find(x=>x.id===selId)||EN.find(x=>x.id===ego);EZ=Math.min(1.6,Math.max(Math.min(.4,esqAjusta()),v));esqRender();if(n)esqCenter(n.id)}
+/** Ao abrir um esquema: se quase coubesse em altura, começa em cima; senão, centra na pessoa. */
+function esqInicio(){esqCenter(selId);if(esqC.offsetHeight<esqV.clientHeight*1.25)esqV.scrollTop=0}
+/** Muda de esquema. temp: só por agora (para imprimir), sem guardar. */
+function setEsq(k,temp){if(!temp){ABR.clear();IRM.clear();ESR=[]}ESQ=ESQS.includes(k)?k:'';esqSl.value=ESQ;document.body.classList.toggle('esq-on',!!ESQ);document.body.dataset.esq=ESQ;esqV.hidden=!ESQ;if(!ESQ){esqLg.hidden=true;esqMsg.hidden=true}
+ if(!temp)try{localStorage.setItem('arvore-esquema',ESQ)}catch(err){}
+ fitH();if(ESQ){esqRender(true);esqInicio()}else{mmU();if(window.rsUpd)rsUpd();if(!temp)center(selId)}}
+esqSl.addEventListener('change',()=>{tab(tabs[0]);setView(false);setEsq(esqSl.value)});
+function esqAct(e){const g=e.target.closest('[data-abre],[data-fecha],[data-irm],[data-ir],[data-rec],.eq');if(!g)return;const d=g.dataset;
+ // Depois de abrir ou fechar, a pessoa em que se carregou fica no mesmo sítio do ecrã.
+ const fica=(id,f)=>{const de=EN.find(n=>n.id===id),x=de.px-esqV.scrollLeft,y=de.py-esqV.scrollTop;f();esqRender();const n=EN.find(m=>m.id===id&&m.g===de.g)||de;esqV.scrollTo({left:n.px-x,top:n.py-y,behavior:'auto'});if(e.type==='keydown')esqC.querySelector('.epl[data-abre="'+id+'"],.epl[data-fecha="'+id+'"],.epl[data-irm="'+id+'"]')?.focus({preventScroll:true})};
+ if(d.abre)fica(d.abre,()=>ABR.set(d.abre,2));
+ else if(d.fecha)fica(d.fecha,()=>ABR.delete(d.fecha));
+ else if(d.irm)fica(d.irm,()=>{if(!IRM.delete(d.irm))IRM.add(d.irm)});
+ else if(d.ir){show(d.ir);esqCenter(d.ir,true)}
+ else if(d.rec){ESR.push(d.rec);esqRender();show(d.rec);esqV.scrollTo({left:0,top:0})}
+ // Na vista geral dos corredores as caixas não têm nome: carregar numa aproxima.
+ else{show(d.id);if(ESQ!=='leque'&&ESQ!=='ramo'&&EZ<.45)esqZoom(1);if(e.type==='keydown')esqC.querySelector('.eq.sel')?.focus({preventScroll:true})}}
+esqC.addEventListener('click',esqAct);
+esqC.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();esqAct(e)}});
+esqTop.addEventListener('click',e=>{const r=e.target.closest('[data-ram]'),v=e.target.closest('[data-vol]');if(r)ESR=[r.dataset.ram];else if(v)ESR=ESR.slice(0,+v.dataset.vol+1);else return;esqRender();show(ESR.at(-1));esqV.scrollTo({left:0,top:0})});
+esqMsg.addEventListener('click',e=>{const m=e.target.closest('[data-esmk]'),c=e.target.closest('[data-escl]');if(m)setEgo(m.dataset.esmk,false,true);if(c)setEsq('')});
+/** Setas esquerda e direita: quem está ao lado, na mesma geração do desenho. */
+function esqLado(id,d){const a=EN.find(n=>n.id===id);if(!a)return null;const k=ESQ==='ramo'?'py':'px';return EN.filter(n=>n.g===a.g&&(n[k]-a[k])*d>0).sort((x,y)=>Math.abs(x[k]-a[k])-Math.abs(y[k]-a[k]))[0]?.id||null}
+{let lw=0,lh=0,t=0;new ResizeObserver(()=>{const w=esqV.clientWidth,h=esqV.clientHeight;if(!ESQ||!w||(w===lw&&h===lh))return;const z=lw&&w!==lw;lw=w;lh=h;clearTimeout(t);t=setTimeout(()=>{esqRender(z);if(z)esqInicio()},80)}).observe(esqV)}
+
 // Ao entrar, a árvore abre centrada em quem entrou (ME). Só sem pessoa associada ao email vale a última escolha guardada.
 let k0=egoId(ME)?ME:E0;if(!egoId(ME))try{k0=localStorage.getItem('arvore-ego:'+WHO)||k0}catch(err){}
 const H0=readHash();if(egoId(H0.k))k0=H0.k;
@@ -944,4 +1121,5 @@ fitH();
 // fitH muda a altura da caixa: volta a centrar no que ficou escolhido.
 if(sl&&byId[sl])center(sl);else if(H0.s&&byId[selId])center(selId);else focus0();
 mmU();rsUpd();
+{let e='';try{e=localStorage.getItem('arvore-esquema')||''}catch(err){}if(e)setEsq(e)}
 }
