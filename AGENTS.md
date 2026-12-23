@@ -117,6 +117,14 @@ Por ordem de preferência. O `docs/plano-pesquisa.md` tem a estratégia por fase
   `concelho`, e `aprox` a dizer o que se usou). Lugares sem coordenadas não
   aparecem na tab "Mapas", mas não partem nada.
 
+### Biografias e lacunas
+
+- `npm run biografias` gera `docs/biografias.md` (um rascunho de mini biografia por
+  pessoa, só com o que a ficha tem) e `docs/lacunas.md` (o que falta a cada uma e que
+  fontes o podem dar, pela época e pelo distrito). Usa-o para escolher o que pesquisar a
+  seguir e corre-o outra vez depois de mudar a árvore. Os títulos dos lados vêm de
+  `config.lados`; os concelhos e arquivos conhecidos estão no início do script.
+
 ## O que acrescentar — toda a informação possível
 
 Para cada pessoa nova ou atualizada, preenche tudo o que os registos derem:
