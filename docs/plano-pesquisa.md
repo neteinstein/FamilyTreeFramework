@@ -54,6 +54,31 @@ bisavós.
 5. Redes sociais e notícias recentes só para nascidos a partir de 1950, com
    identificação segura.
 
+## Fase 4 — Uma mini biografia por pessoa
+
+Objetivo: que cada ficha conte uma pequena história (nascimento, terra, pais, casamento,
+onde viveu, ofício, morte e pelo menos uma curiosidade), e não só ligações.
+`npm run biografias` gera `docs/biografias.md` (o rascunho de cada biografia) e
+`docs/lacunas.md` (o que falta e onde procurar). Depois dos índices e dos livros
+paroquiais, estas são as fontes que mais acrescentam à história de cada pessoa:
+
+1. **Ler os assentos por inteiro na imagem**, sobretudo os óbitos: ofício, testemunhas,
+   se sabia assinar, averbamentos, idade, causa da morte, testamento, sepultura.
+2. **Fundos notariais** (testamentos, partilhas, dotes, compras e vendas) nos arquivos
+   distritais: terras, casas, dívidas, partilhas entre irmãos.
+3. **Passaportes do Governo Civil** e **cartões de imigração do Brasil** (FamilySearch):
+   idade, ofício, sinais físicos, destino.
+4. **Recrutamento militar**: livros de recenseamento militar (homens nascidos a partir de
+   c. 1850) e fichas do Corpo Expedicionário no Arquivo Histórico Militar (c. 1885–1898).
+5. **Diário do Governo / Diário da República** (dre.pt): funcionários, professores,
+   militares, empregados das câmaras.
+6. **Imprensa antiga**: Hemeroteca Digital, Biblioteca Nacional Digital, Anuário Comercial
+   de Portugal.
+7. **Róis de confessados**, onde existirem: quem vivia em cada casa, ano a ano.
+8. **Inquirições de genere e habilitações**, se houver padres na família.
+9. **Família e fotografias** para as gerações recentes: onde viveu, o que fez, uma
+   história, uma alcunha.
+
 ## Como registar
 
 - Cada achado vai para o `tree.json` com a fonte em `src` (`[descrição, link https]`)
