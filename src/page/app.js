@@ -1313,6 +1313,10 @@ esqMsg.addEventListener('click',e=>{const m=e.target.closest('[data-esmk]'),c=e.
 function esqLado(id,d){const a=EN.find(n=>n.id===id);if(!a)return null;const k=ESQ==='ramo'?'py':'px';return EN.filter(n=>n.g===a.g&&(n[k]-a[k])*d>0).sort((x,y)=>Math.abs(x[k]-a[k])-Math.abs(y[k]-a[k]))[0]?.id||null}
 {let lw=0,lh=0,t=0;new ResizeObserver(()=>{const w=esqV.clientWidth,h=esqV.clientHeight;if(!ESQ||!w||(w===lw&&h===lh))return;const z=lw&&w!==lw;lw=w;lh=h;clearTimeout(t);t=setTimeout(()=>{esqRender(z);if(z)esqInicio()},80)}).observe(esqV)}
 
+// --- Estilo do site: moderno ou clássico (preto e branco). A classe já vem posta pelo script do <head>; aqui só se muda.
+{const s=document.getElementById('estilo'),H=document.documentElement;s.value=H.classList.contains('classico')?'classico':'';
+ s.addEventListener('change',()=>{H.classList.toggle('classico',s.value==='classico');try{localStorage.setItem('arvore-estilo',s.value)}catch(err){}fitH()})}
+
 // Ao entrar, a árvore abre centrada em quem entrou (ME). Só sem pessoa associada ao email vale a última escolha guardada.
 let k0=egoId(ME)?ME:E0;if(!egoId(ME))try{k0=localStorage.getItem('arvore-ego:'+WHO)||k0}catch(err){}
 const H0=readHash();if(egoId(H0.k))k0=H0.k;

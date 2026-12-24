@@ -89,12 +89,13 @@ describe('página principal', () => {
   });
 
   test('texto editado com $\' $& </script> e U+2028 não estraga a página', async () => {
+    const sem = (await page(USER)).split('</script>').length;
     const note = "a $' b $& c $` </script><script>alert(1)</script> \u2028 /*API*/false";
     assert.equal((await as(ADMIN, '/api/edit', { method: 'POST', json: { id: 'nuno', f: { note } } })).status, 200);
     const h = await page(USER);
     assert.equal(injected(h, 'EDITS').nuno.note, note);
     assert.equal(injected(h, 'API'), true);
-    assert.equal(h.split('</script>').length, 2, 'só pode haver um </script>');
+    assert.equal(h.split('</script>').length, sem, 'a nota não pode acrescentar um </script>');
   });
 });
 
