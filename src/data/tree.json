@@ -2,7 +2,7 @@
   "_aviso": "Árvore de exemplo: todas as pessoas são fictícias. Substitui por a tua família (ver README).",
   "config": {
     "titulo": "Árvore da família Exemplo",
-    "descricao": "Árvore de exemplo, com pessoas fictícias: do lado da Ana e do lado do Rui, dos avós aos filhos, com tios e primos. Escolhe quem és, carrega numa pessoa ou procura-a pelo nome.",
+    "descricao": "Árvore de exemplo, com pessoas fictícias: do lado da Ana e do lado do Rui, dos trisavós aos filhos, com tios e primos. Escolhe quem és, carrega numa pessoa ou procura-a pelo nome.",
     "ficheiro": "arvore-exemplo",
     "egos": [
       {
@@ -59,7 +59,7 @@
           "https://example.com/registo-ficticio"
         ]
       ],
-      "bio": "Manuel nasceu em Guimarães a 14 de março de 1928. Casou com a [[gra|Maria da Graça]] a 12 de junho de 1954 e tiveram dois filhos, a [[bea|Beatriz]] e o [[car|Carlos]]. Foi tecelão e depois encarregado numa fábrica de têxteis, onde trabalhou toda a vida; na terra era o Ti Manel. Morreu a 2 de novembro de 2004, com 76 anos. (Pessoa fictícia, só para exemplo.)"
+      "bio": "Manuel nasceu em Guimarães a 14 de março de 1928, o mais novo dos seis filhos do [[jqm|Joaquim]] e da [[rtc|Rosa]]. Casou com a [[gra|Maria da Graça]] a 12 de junho de 1954 e tiveram dois filhos, a [[bea|Beatriz]] e o [[car|Carlos]]. Foi tecelão e depois encarregado numa fábrica de têxteis, onde trabalhou toda a vida; na terra era o Ti Manel. Morreu a 2 de novembro de 2004, com 76 anos. (Pessoa fictícia, só para exemplo.)"
     },
     {
       "id": "gra",
@@ -137,7 +137,7 @@
       "ofi": [
         "ferroviário (1960)"
       ],
-      "bio": "Fernando nasceu em Évora a 3 de maio de 1929 e era ferroviário em 1960. Casou com a [[lur|Lurdes Batista]] e foi pai do [[luis|Luís]]. Viveu em Évora e morreu a 21 de agosto de 2001."
+      "bio": "Fernando nasceu em Évora a 3 de maio de 1929 e era ferroviário em 1960. Casou com a [[lur|Lurdes Batista]] a 3 de outubro de 1953 e foi pai do [[luis|Luís]]. Viveu em Évora e morreu a 21 de agosto de 2001."
     },
     {
       "id": "lur",
@@ -153,7 +153,7 @@
       "pl": "Estremoz",
       "res": "Évora",
       "dl": "Évora",
-      "bio": "Lurdes nasceu em Estremoz a 8 de dezembro de 1932. Casou com o [[fer|Fernando Rocha]], viveu em Évora e foi mãe do [[luis|Luís]]. Morreu a 12 de março de 2018."
+      "bio": "Lurdes nasceu em Estremoz a 8 de dezembro de 1932. Era irmã do [[mbb|Manuel Batista]], que emigrou para o Brasil. Casou com o [[fer|Fernando Rocha]] a 3 de outubro de 1953, viveu em Évora e foi mãe do [[luis|Luís]]. Morreu a 12 de março de 2018."
     },
     {
       "id": "ama",
@@ -172,8 +172,16 @@
       "ofi": [
         "tipógrafo (1952)"
       ],
-      "tip": "Curiosidade: emigrou para França em 1963 e voltou em 1970.",
-      "bio": "Amadeu nasceu em Lisboa a 19 de setembro de 1927 e era tipógrafo em 1952. Emigrou para França em 1963 e voltou em 1970. Casou com a [[ade|Adelaide]] e tiveram quatro filhos: a [[ine|Inês]], o [[rob|Roberto]], a [[cla|Clara]] e o [[nuno|Nuno]]. Morreu a 14 de fevereiro de 1999, com 71 anos. (Pessoa fictícia, só para exemplo.)"
+      "emi": [
+        "1963: França (Paris); voltou em 1970"
+      ],
+      "disp": [
+        [
+          "1957: Amadeu Freitas casou com a prima direita Adelaide Freitas, parentes em 2.º grau de consanguinidade (fictício)",
+          "https://example.com/dispensa-ficticia"
+        ]
+      ],
+      "bio": "Amadeu nasceu em Lisboa a 19 de setembro de 1927, filho do [[gui|Guilherme]] e da [[mmo|Maria Morais]], e era tipógrafo em 1952, como o pai. Emigrou para França em 1963 e voltou em 1970. Casou com a [[ade|Adelaide]], sua prima direita, a 23 de fevereiro de 1957, com dispensa da Igreja, e tiveram quatro filhos: a [[ine|Inês]], o [[rob|Roberto]], a [[cla|Clara]] e o [[nuno|Nuno]]. Morreu a 14 de fevereiro de 1999, com 71 anos. (Pessoa fictícia, só para exemplo.)"
     },
     {
       "id": "ade",
@@ -189,7 +197,13 @@
       "pl": "Sintra",
       "res": "Lisboa; depois Sintra",
       "dl": "Sintra",
-      "bio": "Adelaide nasceu em Sintra a 27 de abril de 1933. Casou com o [[ama|Amadeu Freitas]] e tiveram quatro filhos: a [[ine|Inês]], o [[rob|Roberto]], a [[cla|Clara]] e o [[nuno|Nuno]]. Viveu em Lisboa e depois em Sintra. Morreu a 5 de outubro de 2011."
+      "disp": [
+        [
+          "1957: Amadeu Freitas casou com a prima direita Adelaide Freitas, parentes em 2.º grau de consanguinidade (fictício)",
+          "https://example.com/dispensa-ficticia"
+        ]
+      ],
+      "bio": "Adelaide nasceu em Sintra a 27 de abril de 1933, filha do [[aug|Augusto]] e da [[lau|Laura]]. Casou com o primo direito, o [[ama|Amadeu Freitas]], a 23 de fevereiro de 1957 e tiveram quatro filhos: a [[ine|Inês]], o [[rob|Roberto]], a [[cla|Clara]] e o [[nuno|Nuno]]. Viveu em Lisboa e depois em Sintra. Morreu a 5 de outubro de 2011."
     },
     {
       "id": "rog",
@@ -289,7 +303,7 @@
       "g": "m",
       "b": "1960-07-07",
       "pl": "Lisboa",
-      "bio": "Roberto nasceu em Lisboa a 7 de julho de 1960, filho do [[ama|Amadeu]] e da [[ade|Adelaide]]. Casou com a [[lou|Lourdes Seixas]] e têm três filhos: a [[c1|Joana]], o [[c2|André]] e o [[c3|Miguel]]."
+      "bio": "Roberto nasceu em Lisboa a 7 de julho de 1960, filho do [[ama|Amadeu]] e da [[ade|Adelaide]]. Casou com a [[lou|Lourdes Seixas]] a 14 de fevereiro de 1987 e têm três filhos: a [[c1|Joana]], o [[c2|André]] e o [[c3|Miguel]]."
     },
     {
       "id": "lou",
@@ -302,7 +316,7 @@
       "g": "f",
       "b": "1962-05-19",
       "pl": "Sintra",
-      "bio": "Lourdes nasceu em Sintra a 19 de maio de 1962. Casou com o [[rob|Roberto Freitas]] e é mãe da [[c1|Joana]], do [[c2|André]] e do [[c3|Miguel]]."
+      "bio": "Lourdes nasceu em Sintra a 19 de maio de 1962. Casou com o [[rob|Roberto Freitas]] a 14 de fevereiro de 1987 e é mãe da [[c1|Joana]], do [[c2|André]] e do [[c3|Miguel]]."
     },
     {
       "id": "cla",
@@ -328,7 +342,7 @@
       "g": "m",
       "b": "1966-12-24",
       "pl": "Sintra",
-      "bio": "Nuno nasceu em Sintra a 24 de dezembro de 1966 e é o mais novo dos quatro filhos do [[ama|Amadeu]] e da [[ade|Adelaide]]. Casou com a [[sar|Sara Lima]] e é pai da [[pri|Leonor]]."
+      "bio": "Nuno nasceu em Sintra a 24 de dezembro de 1966 e é o mais novo dos quatro filhos do [[ama|Amadeu]] e da [[ade|Adelaide]]. Casou com a [[sar|Sara Lima]] a 7 de setembro de 1996 e é pai da [[pri|Leonor]]."
     },
     {
       "id": "sar",
@@ -341,7 +355,7 @@
       "g": "f",
       "b": "1968-04-04",
       "pl": "Lisboa",
-      "bio": "Sara nasceu em Lisboa a 4 de abril de 1968. Casou com o [[nuno|Nuno Freitas]] e é mãe da [[pri|Leonor]]."
+      "bio": "Sara nasceu em Lisboa a 4 de abril de 1968. Casou com o [[nuno|Nuno Freitas]] a 7 de setembro de 1996 e é mãe da [[pri|Leonor]]."
     },
     {
       "id": "dua",
@@ -587,7 +601,267 @@
       "b": "1936-04-02",
       "pl": "Lisboa",
       "note": "Irmã do Amadeu. Pessoa fictícia, para exemplo.",
-      "bio": "Irene nasceu em Lisboa a 2 de abril de 1936 e é irmã do [[ama|Amadeu]]."
+      "bio": "Irene nasceu em Lisboa a 2 de abril de 1936, filha do [[gui|Guilherme]] e da [[mmo|Maria Morais]], e é irmã do [[ama|Amadeu]]."
+    },
+    {
+      "id": "mfm",
+      "r": 1,
+      "x": -3,
+      "s": "p",
+      "rel": "Trisavô",
+      "n": "Manuel Fernandes Magalhães",
+      "sh": "Manuel F. Magalhães",
+      "g": "m",
+      "b": "1848-02-11",
+      "d": "1919-12-03",
+      "pl": "Moinho, São Torcato, Guimarães",
+      "ofi": [
+        "moleiro (1872–1908)"
+      ],
+      "esc": false,
+      "alc": "o Moleiro",
+      "bio": "Manuel nasceu no Moinho, em São Torcato (Guimarães), a 11 de fevereiro de 1848. Casou com a [[mdu|Maria Duarte]] a 21 de setembro de 1872 e foram pais da [[emi|Emília]] e do [[jqm|Joaquim]]. Era moleiro e morreu a 3 de dezembro de 1919. (Pessoa fictícia, só para exemplo.)"
+    },
+    {
+      "id": "mdu",
+      "r": 1,
+      "x": -2,
+      "s": "p",
+      "rel": "Trisavó",
+      "n": "Maria Duarte",
+      "sh": "Maria Duarte",
+      "g": "f",
+      "b": "1852-08-19",
+      "d": "1926-01-30",
+      "pl": "Moinho, São Torcato, Guimarães",
+      "bio": "Maria nasceu no Moinho a 19 de agosto de 1852. Casou com o [[mfm|Manuel Magalhães]] a 21 de setembro de 1872, com 20 anos, e foi mãe da [[emi|Emília]] e do [[jqm|Joaquim]]. Morreu a 30 de janeiro de 1926. (Pessoa fictícia, só para exemplo.)"
+    },
+    {
+      "id": "atc",
+      "r": 1,
+      "x": 0,
+      "s": "p",
+      "rel": "Trisavô",
+      "n": "António Tavares Carvalho",
+      "sh": "António T. Carvalho",
+      "g": "m",
+      "b": "1842-04-23",
+      "d": "1915-10-08",
+      "pl": "Moinho, São Torcato, Guimarães",
+      "ofi": [
+        "lavrador (1868–1908)"
+      ],
+      "esc": true,
+      "bio": "António nasceu no Moinho a 23 de abril de 1842. Casou com a [[jsf|Josefa]] a 17 de outubro de 1868 e foram pais do [[jtc|José]] e da [[rtc|Rosa]]. Era lavrador e morreu a 8 de outubro de 1915. (Pessoa fictícia, só para exemplo.)"
+    },
+    {
+      "id": "jsf",
+      "r": 1,
+      "x": 1,
+      "s": "p",
+      "rel": "Trisavó",
+      "n": "Josefa Tavares",
+      "sh": "Josefa Tavares",
+      "g": "f",
+      "b": "1846-12-05",
+      "d": "1921-03-18",
+      "pl": "Moinho, São Torcato, Guimarães",
+      "bio": "Josefa nasceu no Moinho a 5 de dezembro de 1846. Casou com o [[atc|António Carvalho]] a 17 de outubro de 1868 e foi mãe do [[jtc|José]] e da [[rtc|Rosa]]. Morreu a 18 de março de 1921. (Pessoa fictícia, só para exemplo.)"
+    },
+    {
+      "id": "jtc",
+      "r": 2,
+      "x": -4,
+      "s": "p",
+      "rel": "Tio-bisavô",
+      "n": "José Tavares Carvalho",
+      "sh": "José Carvalho",
+      "g": "m",
+      "b": "1869-11-09",
+      "d": "1941-02-27",
+      "pl": "Moinho, São Torcato, Guimarães",
+      "ofi": [
+        "padeiro (1908–1930)"
+      ],
+      "ofil": "Luís (n. 22/08/1909) e Albertina (n. 3/11/1911).",
+      "bio": "José nasceu no Moinho a 9 de novembro de 1869, filho do [[atc|António]] e da [[jsf|Josefa]]. Casou com a [[emi|Emília Magalhães]] a 13 de junho de 1908, no mesmo dia em que a irmã [[rtc|Rosa]] casou com o [[jqm|Joaquim]], irmão da Emília. Tinha 39 anos quando nasceu o primeiro filho, o Luís. Era padeiro e morreu a 27 de fevereiro de 1941. (Pessoa fictícia, só para exemplo.)"
+    },
+    {
+      "id": "emi",
+      "r": 2,
+      "x": -3,
+      "s": "p",
+      "rel": "Tia-bisavó",
+      "n": "Emília Duarte Magalhães",
+      "sh": "Emília Magalhães",
+      "g": "f",
+      "b": "1873-07-30",
+      "d": "1950-09-12",
+      "pl": "Moinho, São Torcato, Guimarães",
+      "ofi": [
+        "padeira (1910–1930)"
+      ],
+      "ofil": "Luís (n. 22/08/1909) e Albertina (n. 3/11/1911).",
+      "bio": "Emília nasceu no Moinho a 30 de julho de 1873, filha do [[mfm|Manuel]] e da [[mdu|Maria Duarte]]. Casou com o [[jtc|José Carvalho]] a 13 de junho de 1908 e teve o primeiro filho, o Luís, aos 36 anos. Tinha com o marido uma padaria em São Torcato. Morreu a 12 de setembro de 1950. (Pessoa fictícia, só para exemplo.)"
+    },
+    {
+      "id": "jqm",
+      "r": 2,
+      "x": -0.5,
+      "s": "p",
+      "rel": "Bisavô",
+      "n": "Joaquim Duarte Magalhães",
+      "sh": "Joaquim Magalhães",
+      "g": "m",
+      "b": "1876-05-17",
+      "d": "1952-04-06",
+      "pl": "Moinho, São Torcato, Guimarães",
+      "res": "Guimarães",
+      "ofi": [
+        "tecelão (1908–1940)"
+      ],
+      "esc": true,
+      "ofil": "António (n. 2/04/1909), Laurinda (n. 15/01/1912), Domingos (n. 8/09/1915), Glória (n. 26/06/1919) e Armando (n. 11/11/1923).",
+      "src": [
+        [
+          "Exemplo: assento de casamento de Joaquim e Rosa, 1908 (fictício)",
+          "https://example.com/casamento-ficticio"
+        ]
+      ],
+      "bio": "Joaquim nasceu no Moinho a 17 de maio de 1876, filho do [[mfm|Manuel]] e da [[mdu|Maria Duarte]]. Casou com a [[rtc|Rosa]] a 13 de junho de 1908 e tiveram seis filhos; tinha 51 anos quando nasceu o mais novo, o [[man|Manuel]]. Foi tecelão, ofício que passou ao filho, e morreu a 6 de abril de 1952. (Pessoa fictícia, só para exemplo.)"
+    },
+    {
+      "id": "rtc",
+      "r": 2,
+      "x": 0.5,
+      "s": "p",
+      "rel": "Bisavó",
+      "n": "Rosa Tavares Carvalha",
+      "sh": "Rosa Carvalha",
+      "g": "f",
+      "b": "1884-02-20",
+      "d": "1963-08-14",
+      "pl": "Moinho, São Torcato, Guimarães",
+      "res": "Guimarães",
+      "ofil": "António (n. 2/04/1909), Laurinda (n. 15/01/1912), Domingos (n. 8/09/1915), Glória (n. 26/06/1919) e Armando (n. 11/11/1923).",
+      "bio": "Rosa nasceu no Moinho a 20 de fevereiro de 1884, filha do [[atc|António Carvalho]] e da [[jsf|Josefa]]; nos registos o apelido do pai aparece no feminino, Carvalha. Casou com o [[jqm|Joaquim]] a 13 de junho de 1908 e teve seis filhos, o último, o [[man|Manuel]], aos 44 anos. Morreu a 14 de agosto de 1963. (Pessoa fictícia, só para exemplo.)"
+    },
+    {
+      "id": "mfr",
+      "r": 1,
+      "x": 8,
+      "s": "m",
+      "rel": "Trisavô do Rui",
+      "n": "Manuel Freitas",
+      "sh": "Manuel Freitas",
+      "g": "m",
+      "b": "1862-04-08",
+      "d": "1934-11-21",
+      "pl": "Sintra",
+      "res": "Lisboa",
+      "ofi": [
+        "cocheiro (1892)"
+      ],
+      "bio": "Manuel nasceu em Sintra a 8 de abril de 1862. Casou com a [[adj|Adelaide]] a 6 de setembro de 1890 e foram pais do [[gui|Guilherme]] e do [[aug|Augusto]]. Era cocheiro e morreu a 21 de novembro de 1934. (Pessoa fictícia, só para exemplo.)"
+    },
+    {
+      "id": "adj",
+      "r": 1,
+      "x": 9,
+      "s": "m",
+      "rel": "Trisavó do Rui",
+      "n": "Adelaide de Jesus",
+      "sh": "Adelaide de Jesus",
+      "g": "f",
+      "b": "1866-01-26",
+      "d": "1940-07-04",
+      "pl": "Sintra",
+      "res": "Lisboa",
+      "bio": "Adelaide nasceu em Sintra a 26 de janeiro de 1866. Casou com o [[mfr|Manuel Freitas]] a 6 de setembro de 1890 e foi mãe do [[gui|Guilherme]] e do [[aug|Augusto]]. A neta [[ade|Adelaide]] tem o nome dela. Morreu a 4 de julho de 1940. (Pessoa fictícia, só para exemplo.)"
+    },
+    {
+      "id": "gui",
+      "r": 2,
+      "x": 7,
+      "s": "m",
+      "rel": "Bisavô do Rui",
+      "n": "Guilherme de Jesus Freitas",
+      "sh": "Guilherme Freitas",
+      "g": "m",
+      "b": "1892-06-30",
+      "d": "1959-03-09",
+      "pl": "Lisboa",
+      "ofi": [
+        "tipógrafo (1920–1955)"
+      ],
+      "mil": [
+        "1912: recenseado em Lisboa",
+        "1917: embarcou para França com o Corpo Expedicionário Português; voltou em 1919"
+      ],
+      "bio": "Guilherme nasceu em Lisboa a 30 de junho de 1892, filho do [[mfr|Manuel]] e da [[adj|Adelaide]]. Esteve na Flandres com o Corpo Expedicionário Português, de 1917 a 1919. Casou com a [[mmo|Maria Morais]] a 30 de outubro de 1926 e foi pai do [[ama|Amadeu]] e da [[ire|Irene]]. Era tipógrafo, como o irmão [[aug|Augusto]], e morreu a 9 de março de 1959. (Pessoa fictícia, só para exemplo.)"
+    },
+    {
+      "id": "mmo",
+      "r": 2,
+      "x": 8,
+      "s": "m",
+      "rel": "Bisavó do Rui",
+      "n": "Maria Morais",
+      "sh": "Maria Morais",
+      "g": "f",
+      "b": "1903-01-15",
+      "d": "1988-05-02",
+      "pl": "Lisboa",
+      "bio": "Maria nasceu em Lisboa a 15 de janeiro de 1903. Casou com o [[gui|Guilherme Freitas]] a 30 de outubro de 1926 e foi mãe do [[ama|Amadeu]] e da [[ire|Irene]]. Morreu a 2 de maio de 1988, com 85 anos. (Pessoa fictícia, só para exemplo.)"
+    },
+    {
+      "id": "aug",
+      "r": 2,
+      "x": 9,
+      "s": "m",
+      "rel": "Bisavô do Rui",
+      "n": "Augusto de Jesus Freitas",
+      "sh": "Augusto Freitas",
+      "g": "m",
+      "b": "1895-12-01",
+      "d": "1968-06-17",
+      "pl": "Lisboa",
+      "res": "Sintra",
+      "ofi": [
+        "tipógrafo (1922–1960)"
+      ],
+      "bio": "Augusto nasceu em Lisboa a 1 de dezembro de 1895, filho do [[mfr|Manuel]] e da [[adj|Adelaide]]. Era tipógrafo, como o irmão [[gui|Guilherme]]. Casou com a [[lau|Laura Castro]] a 23 de maio de 1931, foi viver para Sintra e foi pai da [[ade|Adelaide]]. Morreu a 17 de junho de 1968. (Pessoa fictícia, só para exemplo.)"
+    },
+    {
+      "id": "lau",
+      "r": 2,
+      "x": 10,
+      "s": "m",
+      "rel": "Bisavó do Rui",
+      "n": "Laura Castro",
+      "sh": "Laura Castro",
+      "g": "f",
+      "b": "1906-10-11",
+      "d": "1990-12-20",
+      "pl": "Sintra",
+      "bio": "Laura nasceu em Sintra a 11 de outubro de 1906. Casou com o [[aug|Augusto Freitas]] a 23 de maio de 1931 e foi mãe da [[ade|Adelaide]]. Morreu a 20 de dezembro de 1990. (Pessoa fictícia, só para exemplo.)"
+    },
+    {
+      "id": "mbb",
+      "r": 3,
+      "x": 6.5,
+      "s": "m",
+      "rel": "Tio-avô do Rui (irmão da avó Lurdes)",
+      "n": "Manuel Branco Batista",
+      "sh": "Manuel Batista",
+      "g": "m",
+      "b": "1930-06-24",
+      "d": "2006-02-10",
+      "pl": "Estremoz",
+      "emi": [
+        "1955: Brasil (Santos), com passaporte do Governo Civil de Évora"
+      ],
+      "bio": "Manuel nasceu em Estremoz a 24 de junho de 1930 e era irmão da [[lur|Lurdes]]. Em 1955 emigrou para o Brasil, onde abriu uma mercearia. Morreu a 10 de fevereiro de 2006. (Pessoa fictícia, só para exemplo.)"
     }
   ],
   "couples": [
@@ -685,12 +959,63 @@
         "lia",
         "ped"
       ]
+    ],
+    [
+      "mfm",
+      "mdu",
+      [
+        "emi",
+        "jqm"
+      ]
+    ],
+    [
+      "atc",
+      "jsf",
+      [
+        "jtc",
+        "rtc"
+      ]
+    ],
+    [
+      "jtc",
+      "emi",
+      []
+    ],
+    [
+      "jqm",
+      "rtc",
+      [
+        "man"
+      ]
+    ],
+    [
+      "mfr",
+      "adj",
+      [
+        "gui",
+        "aug"
+      ]
+    ],
+    [
+      "gui",
+      "mmo",
+      [
+        "ama",
+        "ire"
+      ]
+    ],
+    [
+      "aug",
+      "lau",
+      [
+        "ade"
+      ]
     ]
   ],
   "sibl": [
     [
-      "ama",
-      "ire"
+      "lur",
+      "mbb"
     ]
   ],
   "cas": {
@@ -700,11 +1025,24 @@
     "luis|ine": "1984-05-05",
     "ana|rui": "2014-09-13",
     "marta|hug": "2019-06-01",
-    "rog|bea": "1980-04-19"
+    "rog|bea": "1980-04-19",
+    "mfm|mdu": "1872-09-21",
+    "atc|jsf": "1868-10-17",
+    "jtc|emi": "1908-06-13",
+    "jqm|rtc": "1908-06-13",
+    "mfr|adj": "1890-09-06",
+    "gui|mmo": "1926-10-30",
+    "aug|lau": "1931-05-23",
+    "ama|ade": "1957-02-23",
+    "fer|lur": "1953-10-03",
+    "rob|lou": "1987-02-14",
+    "nuno|sar": "1996-09-07"
   },
   "casn": {
     "ana|rui": "Casaram na igreja de São Francisco, em Évora; testemunhas: o Gonçalo e a Rita. (Exemplo fictício.)",
-    "car|sil": "Casaram na Sé de Braga. (Exemplo fictício.)"
+    "car|sil": "Casaram na Sé de Braga. (Exemplo fictício.)",
+    "jqm|rtc": "Casaram na igreja de São Torcato, no mesmo dia que os irmãos Emília e José. (Exemplo fictício.)",
+    "ama|ade": "Casaram em Sintra, com dispensa por serem primos direitos. (Exemplo fictício.)"
   },
   "jump": [
     [

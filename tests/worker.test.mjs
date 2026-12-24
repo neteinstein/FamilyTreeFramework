@@ -208,7 +208,7 @@ describe('links partilhados', () => {
       assert.ok(!rest.includes(name), 'nome de fora do ramo: ' + name);
     }
     for (const [a, b, kids] of tree.couples) for (const x of [a, b, ...kids]) if (x) assert.ok(['rob', 'lou', 'c1'].includes(x));
-    assert.deepEqual(tree.cas, {});
+    assert.deepEqual(tree.cas, { 'rob|lou': TREE.cas['rob|lou'] }, 'só o casamento do casal do link');
     assert.match(h, /<select id="egoSel"><\/select>/);
     assert.ok(h.includes(CRED), 'o crédito do rodapé também vai nos links partilhados');
   });

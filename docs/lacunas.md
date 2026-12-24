@@ -8,31 +8,35 @@ Gerado por `npm run biografias` a partir de `src/data/tree.json`. Não editar à
 
 Quantas pessoas de cada geração têm cada lacuna.
 
-| Geração | Pessoas | assento lido na imagem | ofício | história (alcunha, curiosidade, notícia) | fontes | casamento | onde viveu | nome | nascimento | terra de nascimento |
+| Geração | Pessoas | assento lido na imagem | ofício | história (alcunha, curiosidade, notícia) | fontes | onde viveu | casamento | nome | nascimento | terra de nascimento |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 6 | 5 |  |  | 5 |  |  | 5 |  |  |  |
-| 5 | 12 |  |  | 10 |  | 2 | 12 | 1 | 1 | 1 |
-| 4 | 11 |  |  | 10 |  | 4 | 11 |  |  |  |
-| 3 | 9 | 1 | 4 | 7 | 7 | 4 | 1 |  |  |  |
+| 6 | 5 |  |  | 5 |  | 5 |  |  |  |  |
+| 5 | 12 |  |  | 10 |  | 12 | 2 | 1 | 1 | 1 |
+| 4 | 11 |  |  | 10 |  | 11 |  |  |  |  |
+| 3 | 10 | 1 | 5 | 7 | 8 | 2 |  |  |  |  |
+| 2 | 8 | 1 | 3 | 7 | 7 | 5 |  |  |  |  |
+| 1 | 6 |  | 3 | 5 | 6 | 4 |  |  |  |  |
 
 ## Fontes que mais adiantam
 
 Quantas pessoas cada fonte pode ajudar (pela época e pelo distrito).
 
-- 32 — imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias)
-- 32 — família: histórias, alcunhas, fotografias
+- 42 — imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias)
+- 34 — família: histórias, alcunhas, fotografias
 - 29 — família (só a terra, nunca a morada)
 - 25 — notícias e perfis públicos na web (nascidos a partir de 1950)
-- 11 — passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou
-- 7 — qualquer registo: ainda não há nenhuma fonte
-- 6 — família
-- 4 — assentos dos filhos e casamentos onde foi testemunha (dizem o ofício)
-- 4 — Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio
-- 4 — Diário do Governo / Diário da República (dre.pt), se foi funcionário
-- 2 — casamento civil ou paroquial: FamilySearch e digitarq, Arquivo Distrital de Évora
-- 2 — casamento civil ou paroquial: FamilySearch e digitarq, Arquivo Distrital de Lisboa / Torre do Tombo
-- 1 — abrir a imagem do registo (Arquivo Distrital de Braga (Universidade do Minho)): o índice não traz ofícios, testemunhas nem averbamentos
-- 1 — livros de recenseamento militar (altura, ofício, se sabia ler)
+- 23 — passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou
+- 21 — qualquer registo: ainda não há nenhuma fonte
+- 11 — assentos dos filhos e casamentos onde foi testemunha (dizem o ofício)
+- 11 — Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio
+- 11 — Diário do Governo / Diário da República (dre.pt), se foi funcionário
+- 10 — assentos dos filhos (morada dos pais)
+- 10 — testamentos, partilhas e escrituras (fundos notariais do arquivo distrital)
+- 6 — róis de confessados da paróquia, onde existirem (casa a casa, ano a ano)
+- 5 — livros de recenseamento militar (altura, ofício, se sabia ler)
+- 2 — abrir a imagem do registo (Arquivo Distrital de Braga (Universidade do Minho)): o índice não traz ofícios, testemunhas nem averbamentos
+- 2 — família
+- 2 — Arquivo Histórico Militar: ficha do Corpo Expedicionário Português
 - 1 — família (quem sabe o nome?)
 - 1 — família; nascimento com menos de 100 anos não é público
 
@@ -55,7 +59,7 @@ Nenhuma: todas as fichas com nome têm biografia e ela bate com os campos.
   - Onde: família (só a terra, nunca a morada); imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; notícias e perfis públicos na web (nascidos a partir de 1950).
 - **Rita Magalhães Aguiar** (`rit`, Prima, 1985, viva) — falta: casamento, onde viveu, história (alcunha, curiosidade, notícia).
   - Onde: família; família (só a terra, nunca a morada); imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; notícias e perfis públicos na web (nascidos a partir de 1950).
-- **Marido da Rita** (`cos`, Marido da Rita, c. 1989 (pela geração), vivo) — falta: nome, nascimento, terra de nascimento, casamento, onde viveu, história (alcunha, curiosidade, notícia).
+- **Marido da Rita** (`cos`, Marido da Rita, c. 1990 (pela geração), vivo) — falta: nome, nascimento, terra de nascimento, casamento, onde viveu, história (alcunha, curiosidade, notícia).
   - Onde: família (quem sabe o nome?); família; nascimento com menos de 100 anos não é público; família; família (só a terra, nunca a morada); imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; notícias e perfis públicos na web (nascidos a partir de 1950).
 - **Ana Pacheco Magalhães** (`ana`, Tu, 1988, viva) — falta: onde viveu.
   - Onde: família (só a terra, nunca a morada).
@@ -82,6 +86,28 @@ Nenhuma: todas as fichas com nome têm biografia e ela bate com os campos.
 - **Helena Brandão Leal** (`hel`, Avó materna, 1934) — falta: ofício, história (alcunha, curiosidade, notícia), fontes.
   - Onde: assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
   - Pista na ficha: Data de casamento por confirmar (Braga, anos 1950).
+
+### Geração 2
+
+- **José Tavares Carvalho** (`jtc`, Tio-bisavô, 1869) — falta: onde viveu, história (alcunha, curiosidade, notícia), fontes.
+  - Onde: assentos dos filhos (morada dos pais); róis de confessados da paróquia, onde existirem (casa a casa, ano a ano); testamentos, partilhas e escrituras (fundos notariais do arquivo distrital); livros de recenseamento militar (altura, ofício, se sabia ler); passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); qualquer registo: ainda não há nenhuma fonte.
+- **Emília Duarte Magalhães** (`emi`, Tia-bisavó, 1873) — falta: onde viveu, história (alcunha, curiosidade, notícia), fontes.
+  - Onde: assentos dos filhos (morada dos pais); róis de confessados da paróquia, onde existirem (casa a casa, ano a ano); testamentos, partilhas e escrituras (fundos notariais do arquivo distrital); passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); qualquer registo: ainda não há nenhuma fonte.
+- **Joaquim Duarte Magalhães** (`jqm`, Bisavô, 1876) — falta: assento lido na imagem.
+  - Onde: abrir a imagem do registo (Arquivo Distrital de Braga (Universidade do Minho)): o índice não traz ofícios, testemunhas nem averbamentos.
+- **Rosa Tavares Carvalha** (`rtc`, Bisavó, 1884) — falta: ofício, história (alcunha, curiosidade, notícia), fontes.
+  - Onde: assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; testamentos, partilhas e escrituras (fundos notariais do arquivo distrital); passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); qualquer registo: ainda não há nenhuma fonte.
+
+### Geração 1
+
+- **Manuel Fernandes Magalhães** (`mfm`, Trisavô, 1848) — falta: onde viveu, fontes.
+  - Onde: assentos dos filhos (morada dos pais); róis de confessados da paróquia, onde existirem (casa a casa, ano a ano); qualquer registo: ainda não há nenhuma fonte.
+- **Maria Duarte** (`mdu`, Trisavó, 1852) — falta: onde viveu, ofício, história (alcunha, curiosidade, notícia), fontes.
+  - Onde: assentos dos filhos (morada dos pais); róis de confessados da paróquia, onde existirem (casa a casa, ano a ano); assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; testamentos, partilhas e escrituras (fundos notariais do arquivo distrital); passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); qualquer registo: ainda não há nenhuma fonte.
+- **António Tavares Carvalho** (`atc`, Trisavô, 1842) — falta: onde viveu, história (alcunha, curiosidade, notícia), fontes.
+  - Onde: assentos dos filhos (morada dos pais); róis de confessados da paróquia, onde existirem (casa a casa, ano a ano); testamentos, partilhas e escrituras (fundos notariais do arquivo distrital); passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; qualquer registo: ainda não há nenhuma fonte.
+- **Josefa Tavares** (`jsf`, Trisavó, 1846) — falta: onde viveu, ofício, história (alcunha, curiosidade, notícia), fontes.
+  - Onde: assentos dos filhos (morada dos pais); róis de confessados da paróquia, onde existirem (casa a casa, ano a ano); assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; testamentos, partilhas e escrituras (fundos notariais do arquivo distrital); passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; qualquer registo: ainda não há nenhuma fonte.
 
 ## Lado do Rui
 
@@ -115,29 +141,49 @@ Nenhuma: todas as fichas com nome têm biografia e ela bate com os campos.
   - Onde: família (só a terra, nunca a morada); passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; notícias e perfis públicos na web (nascidos a partir de 1950).
 - **Inês Freitas Rocha** (`ine`, Sogra, 1958, viva) — falta: onde viveu, história (alcunha, curiosidade, notícia).
   - Onde: família (só a terra, nunca a morada); passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; notícias e perfis públicos na web (nascidos a partir de 1950).
-- **Roberto Freitas** (`rob`, Tio do Rui, 1960, vivo) — falta: casamento, onde viveu, história (alcunha, curiosidade, notícia).
-  - Onde: família; família (só a terra, nunca a morada); imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; notícias e perfis públicos na web (nascidos a partir de 1950).
-- **Lourdes Seixas Freitas** (`lou`, Mulher do Roberto, 1962, viva) — falta: casamento, onde viveu, história (alcunha, curiosidade, notícia).
-  - Onde: família; família (só a terra, nunca a morada); imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; notícias e perfis públicos na web (nascidos a partir de 1950).
+- **Roberto Freitas** (`rob`, Tio do Rui, 1960, vivo) — falta: onde viveu, história (alcunha, curiosidade, notícia).
+  - Onde: família (só a terra, nunca a morada); imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; notícias e perfis públicos na web (nascidos a partir de 1950).
+- **Lourdes Seixas Freitas** (`lou`, Mulher do Roberto, 1962, viva) — falta: onde viveu, história (alcunha, curiosidade, notícia).
+  - Onde: família (só a terra, nunca a morada); imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; notícias e perfis públicos na web (nascidos a partir de 1950).
 - **Clara Freitas Castro** (`cla`, Tia do Rui, 1963, viva) — falta: onde viveu, história (alcunha, curiosidade, notícia).
   - Onde: família (só a terra, nunca a morada); imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; notícias e perfis públicos na web (nascidos a partir de 1950).
-- **Nuno Castro Freitas** (`nuno`, Tio do Rui, 1966, vivo) — falta: casamento, onde viveu, história (alcunha, curiosidade, notícia).
-  - Onde: família; família (só a terra, nunca a morada); imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; notícias e perfis públicos na web (nascidos a partir de 1950).
-- **Sara Lima** (`sar`, Mulher do Nuno, 1968, viva) — falta: casamento, onde viveu, história (alcunha, curiosidade, notícia).
-  - Onde: família; família (só a terra, nunca a morada); imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; notícias e perfis públicos na web (nascidos a partir de 1950).
+- **Nuno Castro Freitas** (`nuno`, Tio do Rui, 1966, vivo) — falta: onde viveu, história (alcunha, curiosidade, notícia).
+  - Onde: família (só a terra, nunca a morada); imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; notícias e perfis públicos na web (nascidos a partir de 1950).
+- **Sara Lima** (`sar`, Mulher do Nuno, 1968, viva) — falta: onde viveu, história (alcunha, curiosidade, notícia).
+  - Onde: família (só a terra, nunca a morada); imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; notícias e perfis públicos na web (nascidos a partir de 1950).
 
 ### Geração 3
 
-- **Fernando Rocha Vaz** (`fer`, Avô do Rui, 1929) — falta: casamento, história (alcunha, curiosidade, notícia), fontes.
-  - Onde: casamento civil ou paroquial: FamilySearch e digitarq, Arquivo Distrital de Évora; livros de recenseamento militar (altura, ofício, se sabia ler); passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
-- **Lurdes Branco Batista** (`lur`, Avó do Rui, 1932) — falta: casamento, ofício, história (alcunha, curiosidade, notícia), fontes.
-  - Onde: casamento civil ou paroquial: FamilySearch e digitarq, Arquivo Distrital de Évora; assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
-- **Amadeu Morais Freitas** (`ama`, Avô do Rui, 1927) — falta: casamento, fontes.
-  - Onde: casamento civil ou paroquial: FamilySearch e digitarq, Arquivo Distrital de Lisboa / Torre do Tombo; qualquer registo: ainda não há nenhuma fonte.
-- **Adelaide Castro Freitas** (`ade`, Avó do Rui, 1933) — falta: casamento, ofício, história (alcunha, curiosidade, notícia), fontes.
-  - Onde: casamento civil ou paroquial: FamilySearch e digitarq, Arquivo Distrital de Lisboa / Torre do Tombo; assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
+- **Fernando Rocha Vaz** (`fer`, Avô do Rui, 1929) — falta: história (alcunha, curiosidade, notícia), fontes.
+  - Onde: livros de recenseamento militar (altura, ofício, se sabia ler); passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
+- **Lurdes Branco Batista** (`lur`, Avó do Rui, 1932) — falta: ofício, história (alcunha, curiosidade, notícia), fontes.
+  - Onde: assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
+- **Manuel Branco Batista** (`mbb`, Tio-avô do Rui (irmão da avó Lurdes), 1930) — falta: onde viveu, ofício, história (alcunha, curiosidade, notícia), fontes.
+  - Onde: assentos dos filhos (morada dos pais); assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
+- **Amadeu Morais Freitas** (`ama`, Avô do Rui, 1927) — falta: fontes.
+  - Onde: qualquer registo: ainda não há nenhuma fonte.
+- **Adelaide Castro Freitas** (`ade`, Avó do Rui, 1933) — falta: ofício, fontes.
+  - Onde: assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; qualquer registo: ainda não há nenhuma fonte.
 - **Irene Morais Freitas** (`ire`, Tia-avó do Rui (irmã do avô Amadeu), 1936, viva) — falta: onde viveu, história (alcunha, curiosidade, notícia).
   - Onde: família (só a terra, nunca a morada); passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias.
+
+### Geração 2
+
+- **Guilherme de Jesus Freitas** (`gui`, Bisavô do Rui, 1892) — falta: onde viveu, história (alcunha, curiosidade, notícia), fontes.
+  - Onde: assentos dos filhos (morada dos pais); testamentos, partilhas e escrituras (fundos notariais do arquivo distrital); livros de recenseamento militar (altura, ofício, se sabia ler); Arquivo Histórico Militar: ficha do Corpo Expedicionário Português; passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); qualquer registo: ainda não há nenhuma fonte.
+- **Maria Morais** (`mmo`, Bisavó do Rui, 1903) — falta: onde viveu, ofício, história (alcunha, curiosidade, notícia), fontes.
+  - Onde: assentos dos filhos (morada dos pais); assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
+- **Augusto de Jesus Freitas** (`aug`, Bisavô do Rui, 1895) — falta: história (alcunha, curiosidade, notícia), fontes.
+  - Onde: testamentos, partilhas e escrituras (fundos notariais do arquivo distrital); livros de recenseamento militar (altura, ofício, se sabia ler); Arquivo Histórico Militar: ficha do Corpo Expedicionário Português; passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); qualquer registo: ainda não há nenhuma fonte.
+- **Laura Castro** (`lau`, Bisavó do Rui, 1906) — falta: onde viveu, ofício, história (alcunha, curiosidade, notícia), fontes.
+  - Onde: assentos dos filhos (morada dos pais); assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); família: histórias, alcunhas, fotografias; qualquer registo: ainda não há nenhuma fonte.
+
+### Geração 1
+
+- **Manuel Freitas** (`mfr`, Trisavô do Rui, 1862) — falta: história (alcunha, curiosidade, notícia), fontes.
+  - Onde: testamentos, partilhas e escrituras (fundos notariais do arquivo distrital); livros de recenseamento militar (altura, ofício, se sabia ler); passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); qualquer registo: ainda não há nenhuma fonte.
+- **Adelaide de Jesus** (`adj`, Trisavó do Rui, 1866) — falta: ofício, história (alcunha, curiosidade, notícia), fontes.
+  - Onde: assentos dos filhos e casamentos onde foi testemunha (dizem o ofício); Anuário Comercial de Portugal (Biblioteca Nacional Digital), se teve negócio; Diário do Governo / Diário da República (dre.pt), se foi funcionário; testamentos, partilhas e escrituras (fundos notariais do arquivo distrital); passaportes do Governo Civil (digitarq / AUC) e cartões de imigração do Brasil (FamilySearch), se emigrou; imprensa: Hemeroteca Digital e Biblioteca Nacional Digital (necrologias, notícias); qualquer registo: ainda não há nenhuma fonte.
 
 ## Filhos
 

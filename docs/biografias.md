@@ -82,7 +82,7 @@ _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Manuel Tavares Magalhães — Avô paterno (`man`)
 
-Manuel nasceu em Guimarães a 14 de março de 1928. Casou com a Maria da Graça a 12 de junho de 1954 e tiveram dois filhos, a Beatriz e o Carlos. Foi tecelão e depois encarregado numa fábrica de têxteis, onde trabalhou toda a vida; na terra era o Ti Manel. Morreu a 2 de novembro de 2004, com 76 anos. (Pessoa fictícia, só para exemplo.)
+Manuel nasceu em Guimarães a 14 de março de 1928, o mais novo dos seis filhos do Joaquim e da Rosa. Casou com a Maria da Graça a 12 de junho de 1954 e tiveram dois filhos, a Beatriz e o Carlos. Foi tecelão e depois encarregado numa fábrica de têxteis, onde trabalhou toda a vida; na terra era o Ti Manel. Morreu a 2 de novembro de 2004, com 76 anos. (Pessoa fictícia, só para exemplo.)
 
 > Pai do Carlos e da Beatriz. Trabalhou toda a vida numa fábrica de têxteis. (Pessoa fictícia, só para exemplo.)
 
@@ -109,6 +109,58 @@ Helena nasceu em Vila Verde a 11 de outubro de 1934. Era bordadeira, conhecida n
 > Mãe da Sílvia. Bordadeira, conhecida na terra pelos lenços de namorados.
 
 _Falta: ofício, história (alcunha, curiosidade, notícia), fontes._
+
+### Geração 2
+
+#### José Tavares Carvalho — Tio-bisavô (`jtc`)
+
+José nasceu no Moinho a 9 de novembro de 1869, filho do António e da Josefa. Casou com a Emília Magalhães a 13 de junho de 1908, no mesmo dia em que a irmã Rosa casou com o Joaquim, irmão da Emília. Tinha 39 anos quando nasceu o primeiro filho, o Luís. Era padeiro e morreu a 27 de fevereiro de 1941. (Pessoa fictícia, só para exemplo.)
+
+_Falta: onde viveu, história (alcunha, curiosidade, notícia), fontes._
+
+#### Emília Duarte Magalhães — Tia-bisavó (`emi`)
+
+Emília nasceu no Moinho a 30 de julho de 1873, filha do Manuel e da Maria Duarte. Casou com o José Carvalho a 13 de junho de 1908 e teve o primeiro filho, o Luís, aos 36 anos. Tinha com o marido uma padaria em São Torcato. Morreu a 12 de setembro de 1950. (Pessoa fictícia, só para exemplo.)
+
+_Falta: onde viveu, história (alcunha, curiosidade, notícia), fontes._
+
+#### Joaquim Duarte Magalhães — Bisavô (`jqm`)
+
+Joaquim nasceu no Moinho a 17 de maio de 1876, filho do Manuel e da Maria Duarte. Casou com a Rosa a 13 de junho de 1908 e tiveram seis filhos; tinha 51 anos quando nasceu o mais novo, o Manuel. Foi tecelão, ofício que passou ao filho, e morreu a 6 de abril de 1952. (Pessoa fictícia, só para exemplo.)
+
+_Falta: assento lido na imagem._
+
+#### Rosa Tavares Carvalha — Bisavó (`rtc`)
+
+Rosa nasceu no Moinho a 20 de fevereiro de 1884, filha do António Carvalho e da Josefa; nos registos o apelido do pai aparece no feminino, Carvalha. Casou com o Joaquim a 13 de junho de 1908 e teve seis filhos, o último, o Manuel, aos 44 anos. Morreu a 14 de agosto de 1963. (Pessoa fictícia, só para exemplo.)
+
+_Falta: ofício, história (alcunha, curiosidade, notícia), fontes._
+
+### Geração 1
+
+#### Manuel Fernandes Magalhães — Trisavô (`mfm`)
+
+Manuel nasceu no Moinho, em São Torcato (Guimarães), a 11 de fevereiro de 1848. Casou com a Maria Duarte a 21 de setembro de 1872 e foram pais da Emília e do Joaquim. Era moleiro e morreu a 3 de dezembro de 1919. (Pessoa fictícia, só para exemplo.)
+
+_Falta: onde viveu, fontes._
+
+#### Maria Duarte — Trisavó (`mdu`)
+
+Maria nasceu no Moinho a 19 de agosto de 1852. Casou com o Manuel Magalhães a 21 de setembro de 1872, com 20 anos, e foi mãe da Emília e do Joaquim. Morreu a 30 de janeiro de 1926. (Pessoa fictícia, só para exemplo.)
+
+_Falta: onde viveu, ofício, história (alcunha, curiosidade, notícia), fontes._
+
+#### António Tavares Carvalho — Trisavô (`atc`)
+
+António nasceu no Moinho a 23 de abril de 1842. Casou com a Josefa a 17 de outubro de 1868 e foram pais do José e da Rosa. Era lavrador e morreu a 8 de outubro de 1915. (Pessoa fictícia, só para exemplo.)
+
+_Falta: onde viveu, história (alcunha, curiosidade, notícia), fontes._
+
+#### Josefa Tavares — Trisavó (`jsf`)
+
+Josefa nasceu no Moinho a 5 de dezembro de 1846. Casou com o António Carvalho a 17 de outubro de 1868 e foi mãe do José e da Rosa. Morreu a 18 de março de 1921. (Pessoa fictícia, só para exemplo.)
+
+_Falta: onde viveu, ofício, história (alcunha, curiosidade, notícia), fontes._
 
 ## Lado do Rui
 
@@ -192,15 +244,15 @@ _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Roberto Freitas — Tio do Rui (`rob`)
 
-Roberto nasceu em Lisboa a 7 de julho de 1960, filho do Amadeu e da Adelaide. Casou com a Lourdes Seixas e têm três filhos: a Joana, o André e o Miguel.
+Roberto nasceu em Lisboa a 7 de julho de 1960, filho do Amadeu e da Adelaide. Casou com a Lourdes Seixas a 14 de fevereiro de 1987 e têm três filhos: a Joana, o André e o Miguel.
 
-_Falta: casamento, onde viveu, história (alcunha, curiosidade, notícia)._
+_Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Lourdes Seixas Freitas — Mulher do Roberto (`lou`)
 
-Lourdes nasceu em Sintra a 19 de maio de 1962. Casou com o Roberto Freitas e é mãe da Joana, do André e do Miguel.
+Lourdes nasceu em Sintra a 19 de maio de 1962. Casou com o Roberto Freitas a 14 de fevereiro de 1987 e é mãe da Joana, do André e do Miguel.
 
-_Falta: casamento, onde viveu, história (alcunha, curiosidade, notícia)._
+_Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Clara Freitas Castro — Tia do Rui (`cla`)
 
@@ -210,51 +262,95 @@ _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Nuno Castro Freitas — Tio do Rui (`nuno`)
 
-Nuno nasceu em Sintra a 24 de dezembro de 1966 e é o mais novo dos quatro filhos do Amadeu e da Adelaide. Casou com a Sara Lima e é pai da Leonor.
+Nuno nasceu em Sintra a 24 de dezembro de 1966 e é o mais novo dos quatro filhos do Amadeu e da Adelaide. Casou com a Sara Lima a 7 de setembro de 1996 e é pai da Leonor.
 
-_Falta: casamento, onde viveu, história (alcunha, curiosidade, notícia)._
+_Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 #### Sara Lima — Mulher do Nuno (`sar`)
 
-Sara nasceu em Lisboa a 4 de abril de 1968. Casou com o Nuno Freitas e é mãe da Leonor.
+Sara nasceu em Lisboa a 4 de abril de 1968. Casou com o Nuno Freitas a 7 de setembro de 1996 e é mãe da Leonor.
 
-_Falta: casamento, onde viveu, história (alcunha, curiosidade, notícia)._
+_Falta: onde viveu, história (alcunha, curiosidade, notícia)._
 
 ### Geração 3
 
 #### Fernando Rocha Vaz — Avô do Rui (`fer`)
 
-Fernando nasceu em Évora a 3 de maio de 1929 e era ferroviário em 1960. Casou com a Lurdes Batista e foi pai do Luís. Viveu em Évora e morreu a 21 de agosto de 2001.
+Fernando nasceu em Évora a 3 de maio de 1929 e era ferroviário em 1960. Casou com a Lurdes Batista a 3 de outubro de 1953 e foi pai do Luís. Viveu em Évora e morreu a 21 de agosto de 2001.
 
-_Falta: casamento, história (alcunha, curiosidade, notícia), fontes._
+_Falta: história (alcunha, curiosidade, notícia), fontes._
 
 #### Lurdes Branco Batista — Avó do Rui (`lur`)
 
-Lurdes nasceu em Estremoz a 8 de dezembro de 1932. Casou com o Fernando Rocha, viveu em Évora e foi mãe do Luís. Morreu a 12 de março de 2018.
+Lurdes nasceu em Estremoz a 8 de dezembro de 1932. Era irmã do Manuel Batista, que emigrou para o Brasil. Casou com o Fernando Rocha a 3 de outubro de 1953, viveu em Évora e foi mãe do Luís. Morreu a 12 de março de 2018.
 
-_Falta: casamento, ofício, história (alcunha, curiosidade, notícia), fontes._
+_Falta: ofício, história (alcunha, curiosidade, notícia), fontes._
+
+#### Manuel Branco Batista — Tio-avô do Rui (irmão da avó Lurdes) (`mbb`)
+
+Manuel nasceu em Estremoz a 24 de junho de 1930 e era irmão da Lurdes. Em 1955 emigrou para o Brasil, onde abriu uma mercearia. Morreu a 10 de fevereiro de 2006. (Pessoa fictícia, só para exemplo.)
+
+_Falta: onde viveu, ofício, história (alcunha, curiosidade, notícia), fontes._
 
 #### Amadeu Morais Freitas — Avô do Rui (`ama`)
 
-Amadeu nasceu em Lisboa a 19 de setembro de 1927 e era tipógrafo em 1952. Emigrou para França em 1963 e voltou em 1970. Casou com a Adelaide e tiveram quatro filhos: a Inês, o Roberto, a Clara e o Nuno. Morreu a 14 de fevereiro de 1999, com 71 anos. (Pessoa fictícia, só para exemplo.)
+Amadeu nasceu em Lisboa a 19 de setembro de 1927, filho do Guilherme e da Maria Morais, e era tipógrafo em 1952, como o pai. Emigrou para França em 1963 e voltou em 1970. Casou com a Adelaide, sua prima direita, a 23 de fevereiro de 1957, com dispensa da Igreja, e tiveram quatro filhos: a Inês, o Roberto, a Clara e o Nuno. Morreu a 14 de fevereiro de 1999, com 71 anos. (Pessoa fictícia, só para exemplo.)
 
-> Curiosidade: emigrou para França em 1963 e voltou em 1970.
-
-_Falta: casamento, fontes._
+_Falta: fontes._
 
 #### Adelaide Castro Freitas — Avó do Rui (`ade`)
 
-Adelaide nasceu em Sintra a 27 de abril de 1933. Casou com o Amadeu Freitas e tiveram quatro filhos: a Inês, o Roberto, a Clara e o Nuno. Viveu em Lisboa e depois em Sintra. Morreu a 5 de outubro de 2011.
+Adelaide nasceu em Sintra a 27 de abril de 1933, filha do Augusto e da Laura. Casou com o primo direito, o Amadeu Freitas, a 23 de fevereiro de 1957 e tiveram quatro filhos: a Inês, o Roberto, a Clara e o Nuno. Viveu em Lisboa e depois em Sintra. Morreu a 5 de outubro de 2011.
 
-_Falta: casamento, ofício, história (alcunha, curiosidade, notícia), fontes._
+_Falta: ofício, fontes._
 
 #### Irene Morais Freitas — Tia-avó do Rui (irmã do avô Amadeu) (`ire`)
 
-Irene nasceu em Lisboa a 2 de abril de 1936 e é irmã do Amadeu.
+Irene nasceu em Lisboa a 2 de abril de 1936, filha do Guilherme e da Maria Morais, e é irmã do Amadeu.
 
 > Irmã do Amadeu. Pessoa fictícia, para exemplo.
 
 _Falta: onde viveu, história (alcunha, curiosidade, notícia)._
+
+### Geração 2
+
+#### Guilherme de Jesus Freitas — Bisavô do Rui (`gui`)
+
+Guilherme nasceu em Lisboa a 30 de junho de 1892, filho do Manuel e da Adelaide. Esteve na Flandres com o Corpo Expedicionário Português, de 1917 a 1919. Casou com a Maria Morais a 30 de outubro de 1926 e foi pai do Amadeu e da Irene. Era tipógrafo, como o irmão Augusto, e morreu a 9 de março de 1959. (Pessoa fictícia, só para exemplo.)
+
+_Falta: onde viveu, história (alcunha, curiosidade, notícia), fontes._
+
+#### Maria Morais — Bisavó do Rui (`mmo`)
+
+Maria nasceu em Lisboa a 15 de janeiro de 1903. Casou com o Guilherme Freitas a 30 de outubro de 1926 e foi mãe do Amadeu e da Irene. Morreu a 2 de maio de 1988, com 85 anos. (Pessoa fictícia, só para exemplo.)
+
+_Falta: onde viveu, ofício, história (alcunha, curiosidade, notícia), fontes._
+
+#### Augusto de Jesus Freitas — Bisavô do Rui (`aug`)
+
+Augusto nasceu em Lisboa a 1 de dezembro de 1895, filho do Manuel e da Adelaide. Era tipógrafo, como o irmão Guilherme. Casou com a Laura Castro a 23 de maio de 1931, foi viver para Sintra e foi pai da Adelaide. Morreu a 17 de junho de 1968. (Pessoa fictícia, só para exemplo.)
+
+_Falta: história (alcunha, curiosidade, notícia), fontes._
+
+#### Laura Castro — Bisavó do Rui (`lau`)
+
+Laura nasceu em Sintra a 11 de outubro de 1906. Casou com o Augusto Freitas a 23 de maio de 1931 e foi mãe da Adelaide. Morreu a 20 de dezembro de 1990. (Pessoa fictícia, só para exemplo.)
+
+_Falta: onde viveu, ofício, história (alcunha, curiosidade, notícia), fontes._
+
+### Geração 1
+
+#### Manuel Freitas — Trisavô do Rui (`mfr`)
+
+Manuel nasceu em Sintra a 8 de abril de 1862. Casou com a Adelaide a 6 de setembro de 1890 e foram pais do Guilherme e do Augusto. Era cocheiro e morreu a 21 de novembro de 1934. (Pessoa fictícia, só para exemplo.)
+
+_Falta: história (alcunha, curiosidade, notícia), fontes._
+
+#### Adelaide de Jesus — Trisavó do Rui (`adj`)
+
+Adelaide nasceu em Sintra a 26 de janeiro de 1866. Casou com o Manuel Freitas a 6 de setembro de 1890 e foi mãe do Guilherme e do Augusto. A neta Adelaide tem o nome dela. Morreu a 4 de julho de 1940. (Pessoa fictícia, só para exemplo.)
+
+_Falta: ofício, história (alcunha, curiosidade, notícia), fontes._
 
 ## Filhos
 
