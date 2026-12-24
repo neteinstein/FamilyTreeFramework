@@ -313,6 +313,51 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     await p.evaluate(() => center('ana', false, true));
   });
 
+  test('décadas de cada geração por baixo do nome: da década do mais velho da linha à do mais novo; o nome, a lista e o endereço ficam sem elas', async () => {
+    // A mesma conta da página: nascimento, batismo ou ano aproximado; sem eles, o primeiro casamento (antes de 1900) menos 25 anos, com "c.".
+    const r0 = Math.min(...TREE.people.map(q => q.r)), cas = {}, dec = y => Math.floor(y / 10) * 10;
+    for (const [k, v] of Object.entries(TREE.cas)) { const y = +String(v).slice(0, 4); if (y && y < 1900) for (const id of k.split('|')) cas[id] = Math.min(cas[id] || y, y); }
+    const esperado = r => {
+      const L = TREE.people.filter(q => q.r - r0 === r && q.n).map(q => { const m = String(q.b || q.bap || q.cy || q.ca || '').match(/\d{4}/); return m ? [+m[0], 0] : cas[q.id] ? [cas[q.id] - 25, 1] : null; }).filter(Boolean);
+      if (!L.length) return '';
+      const a = L.reduce((m, x) => (x[0] < m[0] ? x : m)), b = L.reduce((m, x) => (x[0] > m[0] ? x : m)), da = dec(a[0]), db = dec(b[0]);
+      return (a[1] || b[1] ? 'c. ' : da === db ? 'anos ' : '') + da + (da === db ? '' : '–' + db);
+    };
+    const ler = () => p.locator('#gens .rl').evaluateAll(l => l.map(x => ({ r: +x.dataset.r, n: x.querySelector('.rn').textContent, d: x.querySelector('.rd')?.textContent || '', h: x.querySelector('.rd')?.title || '' })));
+    const L = await ler();
+    assert.ok(L.some(x => x.d), 'há gerações com décadas');
+    for (const x of L) {
+      assert.equal(x.d, esperado(x.r), `décadas de ${x.n}`);
+      if (x.d) assert.match(x.h, /^Nasceram (na década de \d{4}|entre as décadas de \d{4} e \d{4})( \(estimativa pelos casamentos\))?$/, x.h);
+      assert.doesNotMatch(x.n, /\d{4}/, 'o nome fica sem as décadas');
+    }
+    // Com outra pessoa ao centro, o nome de cada linha muda e as décadas ficam.
+    const centro = await p.locator('#egoSel').inputValue(), pai = TREE.couples.find(c => c[2].includes(centro))[0];
+    await p.evaluate(id => setEgo(id, true), pai);
+    const L2 = await ler();
+    assert.notDeepEqual(L2.map(x => x.n), L.map(x => x.n), 'os nomes das gerações contam-se a partir de quem está ao centro');
+    assert.deepEqual(L2.map(x => x.d), L.map(x => x.d), 'as décadas são as da linha, seja quem for que esteja ao centro');
+    await p.evaluate(id => setEgo(id, true), centro);
+    // Geração realçada: o endereço da página leva só o nome dela.
+    const com = p.locator('#gens .rl:visible', { has: p.locator('.rd') }).first();
+    await com.click();
+    assert.equal(await p.locator('#gens .rl.on').count(), 1);
+    assert.doesNotMatch(await p.evaluate(() => location.hash), /\d{4}/, 'endereço sem as décadas');
+    await com.click();
+    // Vista em lista: os títulos das gerações ficam só com o nome.
+    await p.click('#vList');
+    const tit = await p.locator('#list h3').allInnerTexts();
+    assert.ok(tit.length && tit.every(t => !/\d{4}/.test(t)), tit.join(', '));
+    await p.click('#vTree');
+    // Com a árvore no tamanho mais pequeno, os nomes não passam uns por cima dos outros: onde não cabem as duas coisas, as décadas somem-se.
+    const k = await p.locator('#stage').evaluate(e => new DOMMatrix(getComputedStyle(e).transform).a);
+    await p.evaluate(() => zoom(.4));
+    const cx = await p.locator('#gens .rl:visible').evaluateAll(l => l.map(x => { const r = x.getBoundingClientRect(); return { t: r.top, b: r.bottom }; }).sort((a, b) => a.t - b.t));
+    cx.forEach((c, i) => { if (i) assert.ok(c.t >= cx[i - 1].b - 1, 'os nomes das gerações não se sobrepõem'); });
+    await p.evaluate(v => zoom(v), k);
+    await p.evaluate(() => center('ana', false, true));
+  });
+
   test('controlos numa linha: as opções estão no menu "Ver", o tamanho dentro da caixa da árvore e as legendas só quando se aplicam', async () => {
     assert.equal(await p.locator('#hlT').isVisible(), false, 'as opções começam dentro do menu');
     await p.click('#verM summary');
@@ -1038,6 +1083,10 @@ describe('no telemóvel (ecrã estreito e de toque)', () => {
     const nomes = await p.locator('#gens .rl:visible').evaluateAll(l => l.map(x => { const r = x.getBoundingClientRect(); return { t: r.top, b: r.bottom, w: r.width, h: r.height }; }).sort((a, b) => a.t - b.t));
     assert.ok(nomes.length >= 4 && nomes.every(n => n.h > n.w), 'nomes ao alto');
     nomes.forEach((n, i) => { if (i) assert.ok(n.t >= nomes[i - 1].b - 1, 'os nomes das gerações não se sobrepõem'); });
+    // As décadas de cada geração também aparecem ao alto, ao lado do nome, e as duas linhas cabem na largura da coluna.
+    const decs = await p.locator('#gens .rl:visible').evaluateAll(l => l.map(x => ({ d: !!x.querySelector('.rd')?.getBoundingClientRect().width, cabe: x.scrollWidth <= x.clientWidth })));
+    assert.ok(decs.some(x => x.d), 'há décadas à vista');
+    assert.ok(decs.every(x => x.cabe), 'o nome e as décadas cabem na coluna');
     await p.tap('#verM summary');
     await p.setChecked('#clT', false);
     await p.keyboard.press('Escape');

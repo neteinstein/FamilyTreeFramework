@@ -114,7 +114,9 @@ button{font:inherit;color:inherit}
 .tw{--gut:92px}
 /* Telemóvel: a coluna das gerações fica estreita, com os nomes ao alto (lêem-se de baixo para cima), para sobrar largura para a árvore. */
 @media(max-width:700px){.tw{--gut:26px}.tw .fsB{right:10px}
-#gens .rl{left:0;right:0;padding:4px 0;border-radius:0;writing-mode:vertical-rl;transform:translateY(-50%) rotate(180deg);line-height:26px;font-size:9.5px;letter-spacing:.07em;white-space:nowrap;overflow:hidden}}
+#gens .rl{left:0;right:0;padding:4px 0;border-radius:0;writing-mode:vertical-rl;transform:translateY(-50%) rotate(180deg);line-height:13px;font-size:9.5px;letter-spacing:.07em;white-space:nowrap;overflow:hidden}
+/* Ao alto cabem duas linhas na coluna: o nome e, ao lado, as décadas. Sem décadas, o nome fica ao meio. */
+#gens .rl .rn:only-child,#gens .rl.sd .rn{line-height:25px}#gens .rl .rd{margin:0;font-size:9px;line-height:12px}}
 #gens{position:sticky;left:0;z-index:4;width:var(--gut);height:100%;background:var(--soft);border-right:1px solid var(--hair)}
 #stage{position:absolute;left:var(--gut);top:0;transform-origin:0 0}
 #stage svg{position:absolute;inset:0;overflow:visible}
@@ -296,6 +298,8 @@ dialog::backdrop{background:#0008}
 .ofc ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}.ofc li small{display:block;color:var(--mute);font-size:14px}
 .rl{position:absolute;left:6px;right:6px;transform:translateY(-50%);text-align:center;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;line-height:1.25;color:var(--mute);cursor:pointer;border-radius:8px;padding:5px 2px}.rl[hidden]{display:none}.rl:hover{color:var(--ink)}.rl:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .rl.on{color:var(--ink);background:color-mix(in srgb,var(--gold) 28%,transparent)}
+/* Décadas da geração, por baixo do nome; somem-se quando a linha fica baixa de mais para as duas coisas (.sd, posta em scale()). */
+.rl .rn,.rl .rd{display:block}.rl .rd{margin-top:2px;font-size:10px;font-weight:500;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums;white-space:nowrap}.rl.sd .rd{display:none}
 #wrap.row-on .p:not(.onr){opacity:.22}#wrap.row-on .p.onr{opacity:1;box-shadow:0 0 0 2px var(--gold)}#wrap.row-on #lines{opacity:.35}
 @media print{#wrap.row-on .p{opacity:1}#wrap.row-on #lines{opacity:1}}
 #mini.row-on rect[data-id]{opacity:.12}#mini.row-on rect[data-id].onr{opacity:1}

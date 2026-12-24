@@ -40,8 +40,24 @@ const known=people.filter(p=>p.n).length;
 document.getElementById('prog').style.width=(known/people.length*100)+'%';
 document.getElementById('progt').innerHTML='<b>'+known+' de '+people.length+'</b> pessoas preenchidas';
 
+// Décadas de cada geração: da década em que nasceu o mais velho da linha à do mais novo ("1840–1880"; numa só década, "anos 1650").
+// O ano de cada pessoa é o do nascimento ou do batismo e, sem eles, o ano aproximado da ficha (cy, ca). Quem não tem nenhum e casou
+// antes de CASATE entra pelo primeiro casamento, CASID anos antes: é uma estimativa e, se for ela a dar uma das pontas, o intervalo
+// leva "c.". Depois de CASATE há quase sempre a data de nascimento, e a idade ao casar já varia de mais para se estimar por ela.
+const CASID=25,CASATE=1900;
+const DEC=(()=>{const cas={};for(const k in CAS){const y=+String(CAS[k]).slice(0,4);if(y&&y<CASATE)k.split('|').forEach(id=>{cas[id]=Math.min(cas[id]||y,y)})}
+ const dec=y=>Math.floor(y/10)*10;
+ return rows.map((_,r)=>{const L=people.filter(p=>p.r===r&&p.n).map(p=>{const m=String(p.b||p.bap||p.cy||p.ca||'').match(/\d{4}/);return m?[+m[0],0]:cas[p.id]?[cas[p.id]-CASID,1]:null}).filter(Boolean);
+  if(!L.length)return null;const a=L.reduce((m,x)=>x[0]<m[0]?x:m),b=L.reduce((m,x)=>x[0]>m[0]?x:m),da=dec(a[0]),db=dec(b[0]),ap=!!(a[1]||b[1]);
+  return{t:(ap?'c. ':da===db?'anos ':'')+da+(da===db?'':'–'+db),h:(da===db?'Nasceram na década de '+da:'Nasceram entre as décadas de '+da+' e '+db)+(ap?' (estimativa pelos casamentos)':'')}})})();
 // Nomes das gerações: numa coluna fixa à esquerda da caixa da árvore (#gens), sempre à vista ao andar para os lados.
-gens.innerHTML=rows.map((r,i)=>'<div class="rl" role="button" tabindex="0" aria-pressed="false" title="Realçar esta geração" data-r="'+i+'">'+r+'</div>').join('');
+// Cada um tem o nome (.rn, que muda com a pessoa ao centro) e, por baixo, as décadas da linha (.rd), quando há datas.
+gens.innerHTML=rows.map((r,i)=>'<div class="rl" role="button" tabindex="0" aria-pressed="false" title="Realçar esta geração" data-r="'+i+'"><span class="rn">'+r+'</span>'+(DEC[i]?'<small class="rd" title="'+DEC[i].h+'">'+DEC[i].t+'</small>':'')+'</div>').join('');
+/** O nome da geração de uma linha da coluna (sem as décadas). */
+const rlNome=l=>l?l.querySelector('.rn').textContent:'';
+/** Numa linha baixa de mais para o nome e as décadas (árvore muito pequena, nome em duas linhas), fica só o nome (.sd).
+ *  Mede-se tudo de uma vez, antes de mexer nas classes. */
+function rlCabe(){const L=[...gens.querySelectorAll('.rl')];L.forEach(l=>l.classList.remove('sd'));L.filter(l=>!l.hidden&&l.scrollHeight>l.clientHeight+1).forEach(l=>l.classList.add('sd'))}
 // Anos de vida como "1931 – 2017"; só um deles conhecido: "n. 1931" ou "f. 2017".
 const anos=p=>{const b=p.b?pd(p.b).y:p.cy||'',d=p.d?pd(p.d).y:'';return b&&d?b+' – '+d:b?'n. '+b:d?'f. '+d:''};
 // Por baixo do nome: os anos e a terra, cada um na sua linha. Se o nome ocupar duas linhas, a terra deixa de caber e não aparece
@@ -236,7 +252,7 @@ function setEgo(key,keep,focus){if(!egoId(key))key=SHARE&&egoId(SHARE.root)?SHAR
  {const B=ramos();CARDS.forEach(b=>{b.dataset.s=sideOf(b.dataset.id);const br=B.get(b.dataset.id);if(br>=0)b.dataset.b=br;else delete b.dataset.b});
   document.querySelectorAll('#mini rect[data-id]').forEach(r=>{const br=B.get(r.dataset.id);r.dataset.f=br>=0?'var(--r'+br+')':SIDEC[sideOf(r.dataset.id)];r.setAttribute('fill',r.dataset.f)})}
  document.querySelectorAll('.p').forEach(b=>{b.querySelector('em').textContent=R[b.dataset.id]});
- document.querySelectorAll('.rl').forEach(l=>{const o=+l.dataset.r-E.r;l.textContent=o===0?(CASAL.includes(KEY[ego]||ego)?'Vocês':'Irmãos e primos'):RL[o]||''});
+ document.querySelectorAll('.rl').forEach(l=>{const o=+l.dataset.r-E.r;l.querySelector('.rn').textContent=o===0?(CASAL.includes(KEY[ego]||ego)?'Vocês':'Irmãos e primos'):RL[o]||''});rlCabe();
  document.querySelectorAll('.p').forEach(b=>b.classList.toggle('me',b.dataset.id===ego));
  {const M=meetOf(ego),lg=document.getElementById('meetLg'),bl=document.getElementById('bothLg');document.querySelectorAll('#stage .p').forEach(b=>{b.classList.toggle('meet',M.has(b.dataset.id));b.classList.toggle('both',M.both.has(b.dataset.id))});
   lgUpd()}
@@ -252,7 +268,7 @@ function setEgo(key,keep,focus){if(!egoId(key))key=SHARE&&egoId(SHARE.root)?SHAR
 egoSel.addEventListener('change',()=>setEgo(egoSel.value,true));
 // Endereço: #central[/pessoa aberta[/geração realçada]], ex.: #ana/rui/avos. Guardar ou partilhar o link volta à mesma vista.
 const slug=t=>norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-function rowSlug(r){const l=gens.querySelector('.rl[data-r="'+r+'"]');return(l&&slug(l.textContent))||'g'+r}
+function rowSlug(r){const l=gens.querySelector('.rl[data-r="'+r+'"]');return(l&&slug(rlNome(l)))||'g'+r}
 function rowOf(sl){if(!sl)return null;const l=[...gens.querySelectorAll('.rl')].find(x=>rowSlug(x.dataset.r)===sl);return l?l.dataset.r:/^g\d+$/.test(sl)?sl.slice(1):null}
 function hashNow(){const k=KEY[ego]||ego,s=selId&&selId!==ego?selId:'',rw=rowSel!==null?rowSlug(rowSel):'';return k+(s||rw?'/'+(s||k):'')+(rw?'/'+rw:'')}
 function updHash(){try{const h=hashNow();if(decodeURIComponent(location.hash.slice(1))!==h)history.replaceState(null,'','#'+h)}catch(err){}}
@@ -502,7 +518,7 @@ const gut=()=>gens.offsetWidth||0,vw=()=>Math.max(0,wrap.clientWidth-gut());
 function scrollToPt(x,y,beh,fy){wrap.scrollTo({left:x*sc-vw()/2,top:y*sc-wrap.clientHeight*(fy??.5),behavior:beh||'auto'})}
 /** Escala do desenho (k) com um desvio vertical (dy, só na impressão). Os nomes das gerações acompanham as linhas sem mudar de tamanho. */
 function scale(k,dy){stage.style.transform=(dy?'translate(0,'+dy+'px) ':'')+'scale('+k+')';sizer.style.width=gut()+stageW*k+'px';sizer.style.height=stageH*k+'px';
- gens.querySelectorAll('.rl').forEach(l=>{const r=+l.dataset.r,on=TOP[r]!==undefined;l.hidden=!on;if(on){l.style.top=((TOP[r]+ROWH[r]/2)*k+(dy||0))+'px';l.style.maxHeight=Math.max(18,(ROWH[r]+GAPMIN-10)*k)+'px'}})}
+ gens.querySelectorAll('.rl').forEach(l=>{const r=+l.dataset.r,on=TOP[r]!==undefined;l.hidden=!on;if(on){l.style.top=((TOP[r]+ROWH[r]/2)*k+(dy||0))+'px';l.style.maxHeight=Math.max(18,(ROWH[r]+GAPMIN-10)*k)+'px'}});rlCabe()}
 function zoom(v){sc=Math.min(1.6,Math.max(.4,v));scale(sc);mmU()}
 const fit=()=>zoom(Math.max(.6,(vw()-16)/stageW));
 document.getElementById('zi').addEventListener('click',()=>ESQ?esqZoom(EZ+.15):zoom(sc+.15));
@@ -666,7 +682,7 @@ document.addEventListener('keydown',e=>{if(e.defaultPrevented||e.metaKey||e.ctrl
 // --- list view
 const tw=document.querySelector('.tw'),listEl=document.getElementById('list'),vT=document.getElementById('vTree'),vL=document.getElementById('vList');
 function isList(){return !listEl.hidden}
-function renderList(){const L=[...document.querySelectorAll('.rl')].map(l=>l.textContent);
+function renderList(){const L=[...document.querySelectorAll('.rl')].map(rlNome);
  listEl.innerHTML=rows.map((_,r)=>r).map(r=>{const ps=people.filter(p=>p.r===r).sort((a,b)=>a.x-b.x);if(!ps.length)return'';
   return '<section><h3>'+esc(L[r]||rows[r])+'</h3><div class="lg">'+ps.map(p=>'<button type="button" class="li'+(p.id===ego?' me':'')+'" data-id="'+p.id+'" data-s="'+p.s+'">'+(p.foto?'<img src="'+fotoURL(p)+'" alt="">':'')+'<b>'+(p.dec?'† ':'')+esc(p.n?p.sh:p.ph)+'</b><small>'+esc(R[p.id]||'')+'</small></button>').join('')+'</div></section>'}).join('')}
 listEl.addEventListener('click',e=>{const b=e.target.closest('.li');if(b){show(b.dataset.id);info.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}});
@@ -887,7 +903,7 @@ document.getElementById('ex').addEventListener('change',e=>{const b=e.target.clo
 document.getElementById('exclr').addEventListener('click',()=>{EXP={};exRender();pubRender()});
 // PDF do ramo: as mesmas pessoas do GEDCOM, por geração, com os dados da ficha (sem emails nem moradas).
 function prxHTML(ids){const S=new Set(ids),r=byId[exRoot],L=[...ids].map(i=>byId[i]).sort((a,b)=>a.r-b.r||a.x-b.x),G=[...new Set(L.map(p=>p.r))];
- const lab=p=>{const l=stage.querySelector('.rl[data-r="'+p.r+'"]');return(l&&l.textContent)||rows[p.r]||''};
+ const lab=p=>{const l=stage.querySelector('.rl[data-r="'+p.r+'"]');return(l&&rlNome(l))||rows[p.r]||''};
  const nmx=i=>esc(byId[i].n||byId[i].ph);
  const row=p=>{const d=[];if(p.alc)d.push('Conhecido por '+esc(p.alc));
   const bn=p.b?fmt(p.b):p.bd?esc(p.bd):p.ca?'entre '+esc(p.ca.replace(/^entre /,'')):'';if(bn||p.pl)d.push('Nasceu'+(bn?' a '+bn:'')+(p.pl?' em '+esc(p.pl):''));
