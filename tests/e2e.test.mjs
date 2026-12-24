@@ -1138,3 +1138,29 @@ describe('estilo clássico', () => {
     assert.deepEqual(p.errs, []);
   });
 });
+
+test('curiosidades: os filhos escritos em texto contam para a idade dos pais, sem netos, casamentos nem dúvidas', async () => {
+  const fs = await import('node:fs');
+  const js = fs.readFileSync(path.join(ROOT, 'src/page/app.js'), 'utf8');
+  const fn = js.match(/function nascEm\(t\)\{[\s\S]*?\n return out\}/)[0];
+  const nascEm = new Function('plainT', fn + ';return nascEm')(t => String(t).replace(/\[\[([\w-]+)\|([^\]]+)\]\]/g, '$2'));
+  const anos = t => nascEm(t).map(x => x.y);
+  assert.deepEqual(nascEm('Rui (n. 1/02/1870; casou em 1895; m. 1940)'), [{ y: 1870, m: 2, d: 1, ap: false }]);
+  assert.deepEqual(anos('Rui (1751), Ana (1753–1820) e Zé (c. 1755)'), [1751, 1753]);
+  assert.deepEqual(anos('Rita, nascida a 30/12/1740 e batizada a 9/01/1741; Rui (bat. 1744)'), [1740, 1744], 'o batizado não conta duas vezes');
+  assert.deepEqual(anos('Clara (casou com Rui; mãe de Zé, n. c. 1771, e de Ana, n. 7/08/1772)'), [], 'netos');
+  assert.deepEqual(anos('Rui, casado com Ana (1777)'), [], 'ano do casamento');
+  assert.deepEqual(anos('Rui (n. 1870, por confirmar); provavelmente Zé (1872); meia-irmã Ana (1860)'), []);
+  assert.deepEqual(anos(null), []);
+});
+
+test('curiosidades: os pais e as mães mais velhos, em separado', async () => {
+  const p = await open(ADMIN);
+  await p.click('#t-tr');
+  const cartao = t => p.locator('#tr > div', { has: p.locator('h3', { hasText: t }) }).innerText();
+  const pais = await cartao('Os pais mais velhos'), maes = await cartao('As mães mais velhas');
+  assert.match(pais, /No primeiro filho.*\n+.+ aos 30 anos/);
+  assert.match(maes, /No primeiro filho.*\n+.+ aos 30 anos/);
+  assert.ok(!/No último filho/.test(pais + maes), 'no exemplo não há famílias com 5 filhos');
+  await done(p);
+});

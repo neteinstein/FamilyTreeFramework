@@ -707,6 +707,32 @@ function ninhadas(){const NW={um:1,uma:1,dois:2,duas:2,'três':3,tres:3,quatro:4
   for(const t of [p.note,p.tip])if(t){const m=String(t).match(new RegExp('(?:tem|teve|tiveram|pelo menos)\\s+(pelo menos\\s+)?'+NR+'\\s+'+FL+'(?:\\s+e\\s+'+NR+'\\s+'+FL+')?(?![\\p{L}])','iu'));
    if(m)put(c,num(m[2])+(m[3]?num(m[3]):0),/pelo menos/i.test(m[0]),p.id)}});
  return [...F.values()].sort((a,b)=>b.n-a.n||b.c[2].length-a.c[2].length)}
+// Nascimentos escritos em texto corrido nos "Outros filhos" e nos "Irmãos": "Fulano (n. 1/02/1870; …)", "Beltrano (1872)", "Sicrano, batizado a 3/04/1875".
+// Ficam de fora os dos netos ("mãe de Fulano, n. c. 1901"), os meios-irmãos, os casamentos e tudo o que o texto dá como incerto.
+function nascEm(t){const out=[];
+ plainT(t||'').replace(/(?<!\p{L})(?:mãe|pai|filh[oa]s?)(?!\p{L})[^);]*/giu,'').split(/;|\.\s+(?=\p{Lu})/u).forEach(s=>{
+  if(/confirmar|provavelmente|talvez|mei[oa]s?-irm|\?/i.test(s))return;let fim=-1;
+  for(const m of s.matchAll(/(?:(?<!\p{L})(n\.|nascid[oa]|nasceu|bat\.|bap\.|batizad[oa])[^;(),\d]*?|(\p{Lu}[\p{L} ]*)\()(?:(\d{1,2})\/(\d{1,2})\/)?(\d{4})(?!\d)/gu)){
+   if(m[2]&&/casad|casou|mulher|marido|viúv/i.test(s.slice(s.lastIndexOf(')',m.index)+1,m.index+m[2].length)))continue;
+   // O batizado de quem já teve o nascimento contado não é outro filho.
+   if(/^ba/.test(m[1]||'')&&fim>=0&&!/\)/.test(s.slice(fim,m.index)))continue;
+   if(m[1]&&/^–\d{4}/.test(s.slice(m.index+m[0].length)))continue; // "n. 1701–1719": vários irmãos juntos
+   fim=m.index+m[0].length;out.push({y:+m[5],m:+m[4]||0,d:+m[3]||0,ap:!m[3]})}});
+ return out}
+// Idade de cada pessoa no nascimento do primeiro e do último filho conhecidos: [{p, n, ult, pri}], com ult e pri = {a, y, ap, k}
+// (ap: idade aproximada, porque falta uma das datas certas). "pri" só existe quando os dados mostram que foi mesmo o primeiro:
+// a ficha di-lo, ou nasceu até dois anos depois do casamento de quem só casou uma vez.
+function idadesFilhos(){const NN=ninhadas(),W=WED(),
+ dt=p=>{if(p.b)return{...pd(p.b),ap:false};const m=String(p.bap||p.cy||p.ca||'').match(/\d{4}/);return m?{y:+m[0],m:0,d:0,ap:true}:null},
+ ord=x=>x.y*1e4+x.m*100+x.d;
+ return people.filter(p=>p.n).map(p=>{const P=dt(p),cs=couples.filter(c=>c[0]===p.id||c[1]===p.id);if(!P||!cs.length)return null;
+  const ks=cs.flatMap(c=>c[2]).filter(x=>byId[x]),n=Math.max(ks.length,...NN.filter(f=>cs.includes(f.c)).map(f=>f.n));
+  const B=[...ks.map(k=>{const x=dt(byId[k]);return x&&{...x,k}}).filter(Boolean),...nascEm(p.ofil),...ks.flatMap(k=>nascEm(byId[k].sib))]
+   .map(x=>{const ap=x.ap||P.ap;return{...x,ap,a:x.y-P.y-(!ap&&(x.m<P.m||(x.m===P.m&&x.d<P.d))?1:0)}}).filter(x=>x.a>=12&&x.a<=(p.g==='f'?52:85)).sort((a,b)=>ord(a)-ord(b));
+  if(!B.length)return null;const pri=B[0],ult=B[B.length-1],k=pri.k&&byId[pri.k],tx=x=>plainT([x.note,x.bio,x.sib].filter(Boolean).join(' '));
+  const w=W.filter(w=>w.A===p||w.B===p),umaVez=cs.length===1&&!/segund[ao]s? (?:casamento|núpcias|mulher|marido)|primeir[ao] (?:casamento|mulher|marido)|(?:era|já|ficou) viúv/i.test(tx(p));
+  const dito=k&&/(?:filh[oa] mais velh[oa]|primeir[oa] filh[oa])(?! (?:com este|conhecid))|[Ee]ra o mais velho/.test(plainT([k.note,k.sib].filter(Boolean).join(' '))),logo=umaVez&&w.length===1&&pri.y-w[0].x.y<=2;
+  return{p,n,ult,pri:dito||logo?pri:null}}).filter(Boolean)}
 // Resumo curto de um nome muito repetido: os nomes compostos que se repetem (ex.: "Maria de X (3)") e a lista
 // completa só quando se abre "Ver as N".
 function nameSum(g,l){const cm={},re=new RegExp('^'+g.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:\\s+(?:d[aoe]s?\\s+)?\\S+)?');
@@ -733,6 +759,12 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
   t+=k.length>=f.n?' Estão todos na árvore: '+k.map(i=>whoB(byId[i])).join(', ')+'.':' Na árvore '+(k.length===1?'só está ':'só estão ')+k.map(i=>whoB(byId[i])).join(', ')+(f.why&&!k.includes(f.why)?' (o número vem da ficha de '+whoB(byId[f.why])+')':'')+'.';
   const nx=n.slice(1,4).filter(x=>x.n>1);if(nx.length)t+='<br>A seguir: '+nx.map(x=>nm2(x.c)+' ('+q(x)+')').join(', ')+'.';
   out.push(['A maior ninhada',t])}}
+ // Os pais e as mães mais velhos, cada um no seu cartão: ao nascer o último filho, nas famílias com muitos (5 ou mais),
+ // e ao nascer o primeiro, quando se sabe que foi mesmo o primeiro.
+ {const IF=idadesFilhos(),top=(L,f,c)=>L.sort((a,b)=>f(b).a-f(a).a).slice(0,3).map(o=>{const x=f(o);return whoB(o.p)+' '+(x.ap?'com cerca de ':'aos ')+x.a+' anos ('+(x.k?whoB(byId[x.k])+', ':'')+x.y+(c?'; pelo menos '+o.n+' filhos':'')+')'}).join('<br>');
+  [['m','Os pais mais velhos'],['f','As mães mais velhas']].forEach(([g,t])=>{const G=IF.filter(o=>(o.p.g==='f')===(g==='f')),U=G.filter(o=>o.n>=5),I=G.filter(o=>o.pri);
+   const h=[U.length?'<b>No último filho</b> (famílias com 5 ou mais):<br>'+top(U,o=>o.ult,true):'',I.length?'<b>No primeiro filho</b> (quando se sabe qual foi):<br>'+top(I,o=>o.pri):''].filter(Boolean);
+   if(h.length)out.push([t,h.join('<br>')])})}
  const bm={};N.forEach(p=>{const x=md(p);if(x){const k=x.m+'-'+x.d;(bm[k]=bm[k]||[]).push(p)}});const bs=Object.entries(bm).filter(x=>x[1].length>1).sort((a,b)=>{const[m1,d1]=a[0].split('-'),[m2,d2]=b[0].split('-');return m1-m2||d1-d2});if(bs.length)out.push([bs.length>1?'Aniversários partilhados':'Aniversário partilhado',bs.map(([k,l])=>{const[m,d]=k.split('-');const w=l.map(whoB);return '<b>'+d+' de '+MES[m-1]+'</b>: '+(w.length>2?w.slice(0,-1).join(', ')+' e '+w.at(-1):w.join(' e '))}).join('<br>')]);
  const by={};born.forEach(p=>{const y=pd(p.b).y;(by[y]=by[y]||[]).push(p)});const cy=Object.entries(by).filter(x=>x[1].length>1).sort((a,b)=>a[0]-b[0]);if(cy.length)out.push([cy.length>1?'Colheitas (nascidos no mesmo ano)':'Colheita de '+cy[0][0],cy.map(([y,l])=>{const w=l.map(whoB);return '<b>'+y+'</b>: '+(w.length>2?w.slice(0,-1).join(', ')+' e '+w.at(-1):w.join(' e '))}).join('<br>')]);
  const pl={};N.filter(p=>p.pl).forEach(p=>(pl[p.pl]=pl[p.pl]||[]).push(p));const tp=Object.entries(pl).sort((a,b)=>b[1].length-a[1].length)[0];if(tp&&tp[1].length>1)out.push(['Terra natal','<b>'+esc(tp[0])+'</b> é a terra com mais nascimentos registados: '+tp[1].map(whoB).join(', ')+'.']);
