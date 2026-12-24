@@ -25,7 +25,7 @@ export function publicEdits(edits: Edits): Edits {
 }
 
 /** Só as pessoas indicadas, e só as ligações (casais, irmãos, casamentos, atalhos) entre elas. */
-export function filterTree(ids: Iterable<string>): Tree {
+export function filtra(TREE: Tree, ids: Iterable<string>): Tree {
   const set = new Set(ids), keep = (x: string | null) => (x && set.has(x) ? x : null);
   return {
     config: TREE.config,
@@ -36,9 +36,10 @@ export function filterTree(ids: Iterable<string>): Tree {
     sibl: TREE.sibl.filter(([a, b]) => set.has(a) && set.has(b)),
     cas: Object.fromEntries(Object.entries(TREE.cas).filter(([k]) => k.split('|').every(x => set.has(x)))),
     casn: Object.fromEntries(Object.entries(TREE.casn ?? {}).filter(([k]) => k.split('|').every(x => set.has(x)))),
-    jump: TREE.jump.filter(([id]) => set.has(id)),
+    jump: (TREE.jump ?? []).filter(([id]) => set.has(id)),
   };
 }
+export const filterTree = (ids: Iterable<string>) => filtra(TREE, ids);
 
 /** O título de origem, quando o administrador não escolheu outro. */
 export const TITULO0: string = (TREE.config?.titulo as string | undefined) || (PAGE.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
@@ -87,6 +88,21 @@ export function renderShared(edits: Edits, share: { t: string; label: string; id
     WHO: '""',
     ME: '""',
     EDITS: safe(publicEdits(mine)),
+    PERM: 'null',
+    CONTACT: 'null',
+  });
+}
+
+/** Página de uma árvore ligada (ver ligar.ts): a mesma página, só de leitura, com os dados que vieram da outra instalação. */
+export function renderLigada(arvore: { titulo: string }, x: { root: string; liga: { titulo: string } & Record<string, unknown> }) {
+  const page = withTitle(strip(strip(PAGE, 'ADM'), 'PRIV'), arvore.titulo).replace(/<select id="egoSel">[\s\S]*?<\/select>/, '<select id="egoSel"></select>');
+  return fill(page, {
+    TREE: safe({ casn: {}, jump: [], config: { titulo: arvore.titulo, ficheiro: 'arvore-ligada', egos: [], lados: { p: 'Um lado', m: 'O outro lado' }, falecidos: [] }, ...arvore }),
+    API: 'false',
+    SHARE: safe({ t: '', label: arvore.titulo, root: x.root, exp: null, liga: x.liga }),
+    WHO: '""',
+    ME: '""',
+    EDITS: 'null',
     PERM: 'null',
     CONTACT: 'null',
   });

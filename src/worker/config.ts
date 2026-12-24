@@ -19,6 +19,8 @@ export const MORADAS: Record<string, string> = privado.moradas;
 export const DEFAULT_PERMS: Omit<Perms, 'admin' | 'fechar' | 'ocultar' | 'verLado'> = { moradas: false, emails: false, editar: true, partilhar: true, profissoes: false };
 /** O casal central (os dois primeiros de `config.egos`): nunca pode ficar oculto. */
 export const CENTRO: string[] = tree.config.egos.slice(0, 2).map(e => e.id);
+/** Falecidos sem data de óbito (`config.falecidos`), como na página. */
+export const FALECIDOS: string[] = tree.config.falecidos;
 /** Limite de caracteres de cada campo editável. */
 export const FIELDS: Record<string, number> = { n: 120, sh: 40, b: 10, bd: 30, pl: 80, res: 80, pf: 160, d: 10, dl: 80, bio: 900, note: 800 };
 /** Validades possíveis de um link partilhado, em horas. */
