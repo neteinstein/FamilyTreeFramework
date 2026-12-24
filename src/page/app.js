@@ -66,6 +66,7 @@ function setRowTo(r){rowSel=r;document.getElementById('wrap').classList.toggle('
  gens.addEventListener('click',e=>{const l=e.target.closest('.rl');if(l)setRow(l.dataset.r)});
  gens.addEventListener('keydown',e=>{const l=e.target.closest('.rl');if(l&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setRow(l.dataset.r)}})}
 
+const LIGA=SHARE&&SHARE.liga;var COMUM=new Map();
 // COL: ramos fechados (descendentes); UP: pessoas com os ascendentes escondidos; AUTO: as de UP que a página recolheu sozinha ao abrir;
 // HID: quem está escondido agora; LN: altura (y) da faixa de cada casal, pelo índice em couples; LNS: as faixas de cada linha.
 var COL=new Set(),UP=new Set(),AUTO=new Set(),HID=new Set(),CFG='',LN=new Map(),LNS=[];
@@ -195,7 +196,7 @@ function isEx(a,b){const E=[];return E.includes(a+'|'+b)||E.includes(b+'|'+a)}
 function isNc(a,b){const E=[];return E.includes(a+'|'+b)||E.includes(b+'|'+a)}
 const wed=(g,a,b)=>isEx(a,b)?gf(g,'Ex-marido','Ex-mulher'):isPt(a,b)?gf(g,'Companheiro','Companheira'):isNc(a,b)?gf(g,'Pai do filho','Mãe do filho'):gf(g,'Marido','Mulher');
 function relOf(e,t){
- if(e===t)return 'Tu';
+ if(e===t)return LIGA?'Pessoa central':'Tu';
  const g=byId[t].g,b=blood(e,t);if(b)return bl(e,g,b);
  if((sp[e]||[]).includes(t))return wed(g,e,t);
  for(const s of sp[e]||[]){const b2=blood(s,t);if(b2){if(!isNc(e,s)){if(b2[0]===1&&!b2[1])return gf(g,'Sogro','Sogra');if(b2[0]===1&&b2[1]===1)return gf(g,'Cunhado','Cunhada')}return bl(s,g,b2)+' '+de(byId[s])}}
@@ -213,6 +214,8 @@ let ego=E0,R={},selId=E0;
 const SIDEC={p:'var(--pside)',m:'var(--mside)',k:'var(--gold)',x:'var(--xside)'},sideOf=id=>(byId[id]&&byId[id].s)||'p';
 const KEY={};for(const k in EGOS)KEY[EGOS[k]]=k;
 const egoId=k=>{const v=EGOS[k]||k;return byId[v]&&byId[v].n?v:null};
+// Num link partilhado ou numa árvore ligada, o casal central pode não estar: começa em quem lá está.
+if(!byId[ego])ego=selId=(SHARE&&byId[SHARE.root]||people.find(p=>p.n)||people[0]).id;
 const egoSel=document.getElementById('egoSel');
 egoSel.innerHTML=CONF.egos.map(e=>'<option value="'+esc(e.key||e.id)+'">'+esc(e.nome||e.id)+'</option>').join('');
 document.title=CONF.titulo;{const h=document.getElementById('titulo');if(h)h.textContent=CONF.titulo;const d=document.getElementById('desc');if(d&&CONF.descricao)d.textContent=CONF.descricao}
@@ -291,7 +294,7 @@ function card(id,tl){
  if(p.ofil)h+='<dt>'+(kids.length?'Outros filhos':'Filhos')+'</dt><dd>'+linkify(p.ofil,id,new Set(childrenOf(id)),true)+'</dd>';
  if(p.emi)h+='<dt>Emigração</dt><dd>'+p.emi.map(x=>linkify(x,id)).join('<br>')+'</dd>';
  if(p.mil)h+='<dt>Serviço militar</dt><dd>'+p.mil.map(x=>linkify(x,id)).join('<br>')+'</dd>';
- h+='</dl></div><div>';
+ h+='</dl></div><div>'+comumTxt(id);
  if(p.bio)h+='<h3>Biografia</h3><p class="bio">'+linkify(p.bio,id)+'</p>';
  {const so=surOrig(id).filter(o=>!o.solo||o.pk);
   if(p.note||so.length){h+='<h3>Apelidos</h3>'+(p.note?'<p>'+linkify(p.note,id)+'</p>':'');
@@ -922,7 +925,7 @@ const dlg=document.getElementById('dlg'),dlgB=document.getElementById('dlgb');
 function openDlg(title,body){document.getElementById('dlgt').textContent=title;dlgB.innerHTML=body;dlg.showModal()}
 document.getElementById('dlgx').addEventListener('click',()=>dlg.close());
 if(WHO)document.getElementById('acct').innerHTML=esc(WHO)+' · <a href="/cdn-cgi/access/logout">Sair</a>';
-if(SHARE){document.querySelector('header h1').textContent=SHARE.label;document.title=SHARE.label;document.getElementById('shares').remove();document.querySelector('header .in>p').textContent='Uma parte da árvore da família, partilhada por link. Escolhe quem és, carrega numa pessoa ou procura-a pelo nome para ver os detalhes.'+(SHARE.exp?' '+expTxt(SHARE.exp).replace('Expira','O link expira')+'.':'');
+if(SHARE){document.querySelector('header h1').textContent=SHARE.label;document.title=SHARE.label;document.getElementById('shares').remove();document.querySelector('header .in>p').textContent=LIGA?'':'Uma parte da árvore da família, partilhada por link. Escolhe quem és, carrega numa pessoa ou procura-a pelo nome para ver os detalhes.'+(SHARE.exp?' '+expTxt(SHARE.exp).replace('Expira','O link expira')+'.':'');
  egoSel.innerHTML=people.filter(p=>p.n).sort((a,b)=>a.r-b.r||a.x-b.x).map(p=>'<option value="'+p.id+'">'+esc(p.sh)+'</option>').join('')}
 function api(path,opt){return fetch(path,Object.assign({credentials:'same-origin'},opt)).then(async r=>{if(!r.ok)throw new Error((await r.text())||r.status);return r.json()})}
 const FLD=[['n','Nome completo','text',120],['sh','Nome curto (aparece na caixa)','text',40],['b','Data de nascimento','date'],['bd','Aniversário, se não souber o ano (ex.: 12 de dezembro)','text',30],['pl','Onde nasceu (terra, freguesia, concelho)','text',80],['res','Onde vive ou viveu (a terra, não a morada)','text',80],['pf','Profissão; o ano ou os anos são opcionais (ex.: Professora (1990–2015), Diretora (2015), Pintora)','text',160],['d','Data de falecimento','date'],['dl','Onde morreu','text',80],['bio','Biografia (um parágrafo curto, só com o que se sabe)','area',900],['note','Notas','area',800]].filter(x=>x[0]!=='pf'||PERM.profissoes);
@@ -1312,6 +1315,61 @@ esqMsg.addEventListener('click',e=>{const m=e.target.closest('[data-esmk]'),c=e.
 /** Setas esquerda e direita: quem está ao lado, na mesma geração do desenho. */
 function esqLado(id,d){const a=EN.find(n=>n.id===id);if(!a)return null;const k=ESQ==='ramo'?'py':'px';return EN.filter(n=>n.g===a.g&&(n[k]-a[k])*d>0).sort((x,y)=>Math.abs(x[k]-a[k])-Math.abs(y[k]-a[k]))[0]?.id||null}
 {let lw=0,lh=0,t=0;new ResizeObserver(()=>{const w=esqV.clientWidth,h=esqV.clientHeight;if(!ESQ||!w||(w===lw&&h===lh))return;const z=lw&&w!==lw;lw=w;lh=h;clearTimeout(t);t=setTimeout(()=>{esqRender(z);if(z)esqInicio()},80)}).observe(esqV)}
+
+// ===== Árvores ligadas =====
+// Outras instalações, ligadas em Configurações → Ligar árvores. Na nossa árvore (LIGAS) e na deles (LIGA, em /ligada/<id>)
+// quem parece ser a mesma pessoa nas duas fica realçado; COMUM: id da pessoa nesta página → onde está na outra.
+function comumTxt(id){const l=COMUM.get(id);if(!l)return'';
+ return l.map(c=>'<p class="comT"><b>'+(c.certeza==='confirmada'?'A mesma pessoa':c.certeza==='provavel'?'Deve ser a mesma pessoa':'Talvez seja a mesma pessoa')+'</b> em '+esc(c.onde)+': '+esc(c.nome||'')+' <small>('+esc(c.razoes.join(', '))+')</small><br><a href="'+esc(c.href)+'">'+(LIGA?'Ver na minha árvore':'Ver na outra árvore')+'</a></p>').join('')}
+function comumPoe(ficha){CARDS.forEach(b=>{const l=COMUM.get(b.dataset.id);b.classList.toggle('comum',!!l&&l.some(c=>c.certeza!=='possivel'));b.classList.toggle('comumP',!!l&&l.every(c=>c.certeza==='possivel'))});
+ // Ao abrir a página ainda não: show() muda o endereço, que só é lido mais abaixo.
+ if(ficha)show(selId)}
+const ligN=n=>n?n+(n===1?' pessoa em comum':' pessoas em comum'):'sem pessoas em comum encontradas';
+{const bar=document.getElementById('ligB');
+ if(LIGA){const cs=LIGA.comuns.filter(c=>byId[c.r]);cs.forEach(c=>COMUM.set(c.r,[{...c,onde:'a tua árvore',href:'/#-/'+c.l}]));
+  bar.hidden=false;
+  bar.innerHTML='<p><b>'+esc(LIGA.titulo)+'</b> <small>'+esc(LIGA.host)+' · árvore ligada à tua, só de leitura'+(LIGA.velha?' · a outra árvore não respondeu: esta é a cópia de '+fmt(LIGA.lido.slice(0,10)):'')+'</small></p><a class="mk2" href="/">Voltar à minha árvore</a>'+
+   (cs.length?'<details><summary>'+ligN(cs.length)+'</summary><ul>'+cs.map(c=>'<li data-l="'+esc(c.l)+'" data-r="'+esc(c.r)+'"><button type="button" class="who" data-lv="'+esc(c.r)+'">'+esc(byId[c.r].n)+'</button> = <a href="/#-/'+esc(c.l)+'">'+esc(c.nome||'')+'</a> <small>'+({confirmada:'Confirmada',provavel:'Provável',possivel:'Possível'})[c.certeza]+': '+esc(c.razoes.join(', '))+'</small>'+
+    (LIGA.admin?'<span>'+(c.certeza==='confirmada'?'<button type="button" class="mk2" data-lc="">Desfazer</button>':'<button type="button" class="mk2" data-lc="1">É a mesma</button>')+'<button type="button" class="mk2" data-lc="0">Não é</button></span>':'')+'</li>').join('')+'</ul></details>':'<p><small>Não há pessoas em comum que se reconheçam pelos nomes, datas e parentes.</small></p>');
+  bar.addEventListener('click',async e=>{const v=e.target.closest('[data-lv]'),d=e.target.closest('[data-lc]');if(v){reveal(v.dataset.lv);show(v.dataset.lv);center(v.dataset.lv,true)}
+   if(d){const li=d.closest('li');d.disabled=true;try{await api('/api/ligacoes/'+LIGA.id+'/comum',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({l:li.dataset.l,r:li.dataset.r,ok:d.dataset.lc===''?null:d.dataset.lc==='1'})});location.reload()}catch(err){alert('Não foi possível guardar: '+err.message);d.disabled=false}}});
+  document.querySelector('header .meter')?.remove();document.getElementById('t-cont')?.remove();document.getElementById('p-cont')?.remove();
+  {const i=tabs.findIndex(t=>t.id==='t-cont');if(i>=0)tabs.splice(i,1)}
+  comumPoe()}
+ else if(API&&!SHARE)ligasCarrega();
+ function ligasCarrega(){api('/api/ligadas').then(L=>{COMUM.clear();
+  for(const g of L)for(const c of g.comuns)if(byId[c.l])COMUM.set(c.l,[...(COMUM.get(c.l)||[]),{...c,onde:g.titulo,href:'/ligada/'+g.id+'#-/'+c.r}]);
+  bar.hidden=!L.length;bar.innerHTML=L.length?'<p><b>Árvores ligadas:</b> '+L.map(g=>'<a href="/ligada/'+esc(g.id)+'">'+esc(g.titulo)+'</a> <small>('+ligN(g.comuns.length)+')</small>').join(' · ')+'</p>':'';comumPoe(true)}).catch(()=>{})}
+ // Configurações (só o administrador): convites e ligações.
+ const lst=document.getElementById('ligl');
+ if(lst&&PERM.admin){
+  const post=(u,b)=>api(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}),opTxt=o=>(o.parte?'só o '+CONF.lados[o.parte].replace(/^L/,'l'):'a árvore toda')+', '+(o.vivos==='nomes'?'com o nome e o ano dos adultos vivos':'sem os nomes dos vivos');
+  const campos=o=>'<label>O que o outro lado vê da tua árvore<select name="parte"><option value="">A árvore toda</option><option value="p">Só o '+esc(CONF.lados.p.replace(/^L/,'l'))+'</option><option value="m">Só o '+esc(CONF.lados.m.replace(/^L/,'l'))+'</option></select></label><label>Pessoas vivas<select name="vivos"><option value="fora">Só falecidos (recomendado)</option><option value="nomes">Também o nome e o ano dos adultos vivos</option></select></label><div class="ligP" id="ligP" role="status"></div>';
+  const previa=async f=>{const el=document.getElementById('ligP'),q=new URLSearchParams({parte:f.elements.parte.value,vivos:f.elements.vivos.value});el.textContent='A contar…';try{const p=await api('/api/ligacoes/previa?'+q);if(q.get('parte')!==f.elements.parte.value||q.get('vivos')!==f.elements.vivos.value)return;
+    el.innerHTML='<p>Vão <b>'+p.n+' pessoas</b> com nome'+(p.vivos?', '+p.vivos+' delas vivas':'')+(p.sem?', e '+p.sem+' sem nome nem datas, só para não partir os ramos':'')+'.</p><details><summary>Ver os nomes</summary><p>'+p.nomes.map(esc).join(', ')+'</p></details>'}catch(err){el.textContent='Não foi possível contar: '+err.message}};
+  const nota='<p class="hint">Vão nomes, datas, terras e ofícios dos falecidos. Nunca vão moradas, emails, profissões, fotografias, notas, biografias nem menores.</p>';
+  const liga=(f,faz)=>{previa(f);f.addEventListener('change',e=>{if(e.target.name==='parte'||e.target.name==='vivos')previa(f)});f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('[type=submit]');b.disabled=true;document.getElementById('lge').textContent='';try{await faz(f)}catch(err){document.getElementById('lge').textContent=err.message}b.disabled=false}};
+  const fim='<p class="err" id="lge" role="alert"></p>';
+  document.getElementById('ligC').onclick=()=>{openDlg('Partilhar a minha árvore','<form id="lgf" class="edf"><p class="hint">Cria um URL e uma password para dares a outra família que use esta plataforma. Quando ela se ligar, tu também passas a ver a árvore dela.</p>'+campos()+nota+'<label>Validade do convite<select name="prazo"><option value="1">1 hora</option><option value="24">24 horas</option><option value="168" selected>7 dias</option><option value="720">30 dias</option><option value="0">Permanente</option></select></label><p class="hint">No fim do prazo acaba o convite; as ligações já feitas continuam até alguém as cortar.</p>'+fim+'<div class="row"><button type="submit" class="mk">Criar convite</button></div></form>');
+   liga(document.getElementById('lgf'),async f=>{const r=await post('/api/convites',{parte:f.elements.parte.value,vivos:f.elements.vivos.value,prazo:+f.elements.prazo.value});ligLista();
+    dlgB.innerHTML='<div class="edf"><label>URL<input readonly id="lgu" value="'+esc(r.url)+'"></label><label>Password<input readonly id="lgp" value="'+esc(r.password)+'"></label><p class="hint"><b>Guarda a password agora: não volta a aparecer.</b> Envia-a por um caminho diferente do URL. '+(r.exp?expTxt(r.exp):'O convite é permanente')+'.</p><div class="row"><button type="button" class="mk" data-cp="lgu">Copiar URL</button><button type="button" class="mk2" data-cp="lgp">Copiar password</button></div></div>';
+    dlgB.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{const i=document.getElementById(b.dataset.cp);try{await navigator.clipboard.writeText(i.value);b.textContent='Copiado'}catch(err){i.select()}})})};
+  document.getElementById('ligL').onclick=()=>{openDlg('Ligar a outra árvore','<form id="lgf" class="edf"><label>URL do convite<input name="url" type="url" required autocomplete="off" placeholder="https://…/p/ligar/…"></label><label>Password do convite<input name="pw" type="text" required autocomplete="off" spellcheck="false" autocapitalize="off"></label><p class="hint">A ligação é dos dois lados: ao ligar, a outra família passa a ver a tua árvore.</p>'+campos()+nota+fim+'<div class="row"><button type="submit" class="mk">Ligar as duas árvores</button></div></form>');
+   liga(document.getElementById('lgf'),async f=>{const r=await post('/api/ligacoes',{url:f.elements.url.value,password:f.elements.pw.value,parte:f.elements.parte.value,vivos:f.elements.vivos.value});dlg.close();ligLista();ligasCarrega();location.assign('/ligada/'+r.id)})};
+  const ligLista=async()=>{try{const{convites:C,ligacoes:L}=await api('/api/ligacoes');
+   lst.innerHTML=(L.length?'<h4>Árvores ligadas</h4><ul>'+L.map(g=>'<li data-id="'+esc(g.id)+'"><b>'+esc(g.titulo)+'</b> <small>'+esc(g.host)+' · desde '+fmt(g.at.slice(0,10))+(g.cortada?' · <b>cortada pelo outro lado em '+fmt(g.cortada.slice(0,10))+'</b>':' · vê '+esc(opTxt(g.op)))+'</small>'+
+     (g.cortada?'':'<label class="chk"><input type="checkbox" data-lf'+(g.familia?' checked':'')+'> Mostrar esta árvore a toda a família (senão, só tu a vês)</label>')+
+     '<span>'+(g.cortada?'<button type="button" class="mk2" data-lx="1">Tirar da lista</button>':'<a class="mk" href="/ligada/'+esc(g.id)+'">Ver árvore</a><button type="button" class="mk2" data-lo data-op="'+esc(JSON.stringify(g.op))+'">Mudar o que partilho</button><button type="button" class="mk2" data-lx>Cortar ligação</button>')+'</span></li>').join('')+'</ul>':'')+
+    (C.length?'<h4>Convites</h4><ul>'+C.map(v=>'<li data-t="'+esc(v.t)+'" data-n="'+v.n+'"><small>Criado em '+fmt(v.at.slice(0,10))+' · '+(v.exp?expTxt(v.exp):'Permanente')+' · mostra '+esc(opTxt(v.op))+' · '+(v.n===1?'1 ligação':v.n+' ligações')+'</small><span><input readonly value="'+esc(v.url)+'" aria-label="URL do convite"><button type="button" class="mk2" data-cx>Revogar</button></span></li>').join('')+'</ul>':'')||'<p>Ainda não há árvores ligadas nem convites.</p>'}catch(err){lst.textContent='Não foi possível carregar: '+err.message}};
+  const aviso=r=>{if(!r.avisados)alert('Ficou cortada deste lado. A outra árvore não respondeu; deixa de ver a tua assim que tentar voltar a lê-la.')};
+  lst.addEventListener('click',async e=>{const x=e.target.closest('[data-lx],[data-cx],[data-lo]');if(!x)return;const li=x.closest('li');
+   if(x.dataset.lo!==undefined){const o=JSON.parse(x.dataset.op);openDlg('O que partilho','<form id="lgf" class="edf">'+campos()+nota+fim+'<div class="row"><button type="submit" class="mk">Guardar</button></div></form>');const f=document.getElementById('lgf');f.elements.parte.value=o.parte;f.elements.vivos.value=o.vivos;
+    liga(f,async()=>{await post('/api/ligacoes/'+li.dataset.id,{parte:f.elements.parte.value,vivos:f.elements.vivos.value});dlg.close();ligLista()});return}
+   const conv=x.dataset.cx!==undefined,n=+li.dataset.n;
+   if(!x.dataset.lx&&!confirm(conv?'Revogar este convite?'+(n?' Também corta '+(n===1?'a ligação feita':'as '+n+' ligações feitas')+' com ele, dos dois lados.':''):'Cortar a ligação? Nenhum dos lados volta a ver a árvore do outro.'))return;
+   x.disabled=true;try{aviso(await api(conv?'/api/convites/'+li.dataset.t:'/api/ligacoes/'+li.dataset.id,{method:'DELETE'}));ligLista();ligasCarrega()}catch(err){x.disabled=false;alert('Não foi possível cortar: '+err.message)}});
+  lst.addEventListener('change',async e=>{const c=e.target.closest('[data-lf]');if(!c)return;c.disabled=true;try{await post('/api/ligacoes/'+c.closest('li').dataset.id,{familia:c.checked})}catch(err){c.checked=!c.checked;alert('Não foi possível guardar: '+err.message)}c.disabled=false});
+  document.getElementById('t-ex').addEventListener('click',ligLista)}}
 
 // Ao entrar, a árvore abre centrada em quem entrou (ME). Só sem pessoa associada ao email vale a última escolha guardada.
 let k0=egoId(ME)?ME:E0;if(!egoId(ME))try{k0=localStorage.getItem('arvore-ego:'+WHO)||k0}catch(err){}

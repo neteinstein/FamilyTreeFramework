@@ -37,6 +37,8 @@ Rui). Todas as pessoas, datas e notas do exemplo são inventadas.
 - **Publicar noutros sites** (FamilySearch, Ancestry, MyHeritage, Geni…): um GEDCOM sem pessoas vivas e o link para a página de importação de cada um.
 - No modo fechado: **login**, edição no site, fotografias, links partilhados com
   validade, e permissões por pessoa (moradas, emails, profissões).
+- **Ligar árvores** (modo fechado): duas famílias com esta plataforma veem a árvore uma da outra,
+  com as pessoas em comum realçadas, até uma delas cortar a ligação.
 
 A página está em português (de Portugal), e as dicas de pesquisa são para registos
 portugueses, mas o formato serve para qualquer família.
@@ -122,7 +124,7 @@ Há dois modos. Escolhe um com a variável do repositório **`MODO`**
 
 ### Modo aberto: GitHub Pages (público, grátis)
 
-A árvore fica num site público, só de leitura, sem login, edição nem partilha.
+A árvore fica num site público, só de leitura, sem login, edição, partilha nem ligação a outras árvores.
 **Tudo o que está em `src/data/tree.json` fica público**: não ponhas datas de
 nascimento nem outros dados de pessoas vivas que elas não queiram publicados.
 `src/data/privado.json` nunca é publicado neste modo.
@@ -160,7 +162,7 @@ validade e permissões por pessoa. Usa um **repositório privado**: o
    - Domínio: o da árvore (por exemplo `arvore.o-teu-dominio.pt`).
    - Política "Família": *Allow*, com os emails autorizados.
    - Uma segunda aplicação para `arvore.o-teu-dominio.pt/p/*` com a política
-     *Bypass* (são os links partilhados, que funcionam sem login).
+     *Bypass* (são os links partilhados e as ligações entre árvores, que funcionam sem login).
    - Copia o *Application Audience (AUD) Tag* e o nome da equipa
      (`https://<equipa>.cloudflareaccess.com`).
 4. **`src/worker/config.ts`**: muda `HOST`, `ACCESS_TEAM` e `ACCESS_AUD`.
@@ -328,9 +330,38 @@ O que cada site aceita, segundo a ajuda de cada um (visto a 23/12/2026):
 | Findmypast | 140 MB e 120 000 pessoas | O endereço direto da importação não está na ajuda: o botão abre a entrada do site. |
 | WikiTree | 5000 pessoas | Não importa: compara (GEDCOMpare) e cria perfis um a um. |
 
+### Ligar árvores
+
+Em Configurações → Ligar árvores (só o administrador), duas instalações desta plataforma podem ligar-se:
+
+1. Uma cria um **convite**: um URL e uma password, com prazo (1 hora a 30 dias) ou permanente. A password é gerada, só
+   aparece uma vez e no KV fica apenas o hash.
+2. A outra põe o URL e a password em "Ligar a outra árvore". A ligação é logo dos dois lados: cada um vê a árvore
+   do outro em `/ligada/<id>`, só de leitura.
+3. As **pessoas em comum** ficam realçadas (contorno e ⇄; tracejado e ? quando há dúvida), com as razões. O administrador confirma ou
+   recusa cada par. Nunca se juntam nem se alteram fichas. A comparação (`comuns.ts`) usa o nome, com as grafias antigas à
+   moderna, e datas, pais, cônjuge, filhos e terra: só o nome não chega.
+4. **Cortar** de qualquer dos lados acaba para os dois. Se o outro lado não responder, este corta logo e o outro descobre
+   quando voltar a ler. Revogar um convite corta as ligações feitas com ele; o fim do prazo só acaba com o convite.
+
+**O que sai** (`fora.ts`): por omissão só falecidos, pela mesma regra de "Publicar noutros sites", com nome, alcunha, datas,
+terras e ofícios. Um vivo que liga dois ramos vai como "Nome reservado". O administrador pode juntar o nome e o ano dos adultos vivos,
+ou partilhar só um lado da família. Nunca saem menores, emails, moradas, profissões, fotografias, notas, biografias nem os ids das fichas.
+O outro lado guarda uma cópia para comparar, que apaga quando a ligação é cortada; ninguém pode garantir que não tirou outra.
+
+**Quem vê** a árvore ligada: só o administrador, até marcar "Mostrar a toda a família". Quem tem ramos ocultos também não vê, na
+árvore ligada, as pessoas em comum desses ramos; os parentes delas que só existem na outra árvore podem aparecer.
+
+**Segurança** (`ligar.ts`): os pedidos são de Worker para Worker, em `/p/ligar/…`, que já está no *Bypass* do Access. Dez passwords erradas
+bloqueiam o convite 15 minutos; depois de ligar, cada lado usa um segredo próprio. Só se fazem pedidos a domínios https públicos, sem seguir
+redirecionamentos, com limite de tempo e de tamanho, e do que chega só passam os campos conhecidos (`limpa()`).
+
+O modo aberto (GitHub Pages) não tem servidor: não cria convites nem se liga a outras árvores.
+
 ### Dados guardados no KV (`DATA`)
 
-`edits` (alterações feitas no site), `foto:<id>`, `share:<token>`, `acl`
+`edits` (alterações feitas no site), `foto:<id>`, `share:<token>`, `convite:<token>`,
+`liga:<id>` e `retrato:<id>` (árvores ligadas), `acl`
 (permissões por email, incluindo `fechar` = ramos que começam fechados, `ocultar` = ramos que a pessoa não vê e
 `verLado` = vê também o outro lado da família) e `log`.
 

@@ -18,25 +18,28 @@ const AUD = 'aud-da-aplicacao-access';
 
 // ---- Worker -------------------------------------------------------------
 
-let built = null;
-/** Gera dist/page.html e compila o Worker, trocando privado.json pelos dados fictícios. */
-export function buildWorker() {
-  if (built) return built;
-  built = (async () => {
-    await import(pathToFileURL(path.join(ROOT, 'scripts/build-page.mjs')).href + '?' + Date.now());
-    const out = path.join(ROOT, 'tests/.tmp/worker.mjs');
+/** A segunda instalação, para testar a ligação entre árvores. */
+export const OUTRA = 'https://outra.example.org';
+const built = {};
+/** Gera dist/page.html e compila o Worker, trocando privado.json pelos dados fictícios. `outra`: a segunda instalação, noutro domínio. */
+export function buildWorker(outra = false) {
+  return built[outra] ??= (async () => {
+    if (outra) await buildWorker(); else await import(pathToFileURL(path.join(ROOT, 'scripts/build-page.mjs')).href + '?' + Date.now());
+    const out = path.join(ROOT, `tests/.tmp/worker${outra ? '-outra' : ''}.mjs`);
     await esbuild.build({
       entryPoints: [path.join(ROOT, 'src/worker/index.ts')],
       bundle: true, format: 'esm', platform: 'neutral', mainFields: ['module', 'main'],
       loader: { '.html': 'text' }, outfile: out, logLevel: 'warning',
       plugins: [{
         name: 'fixture',
-        setup(b) { b.onResolve({ filter: /privado\.json$/ }, () => ({ path: path.join(ROOT, 'tests/fixtures/privado.json') })); },
+        setup(b) {
+          b.onResolve({ filter: /privado\.json$/ }, () => ({ path: path.join(ROOT, 'tests/fixtures/privado.json') }));
+          if (outra) b.onLoad({ filter: /worker[\\/]config\.ts$/ }, a => ({ loader: 'ts', contents: fs.readFileSync(a.path, 'utf8').replace(new URL(HOST).host, new URL(OUTRA).host) }));
+        },
       }],
     });
     return (await import(pathToFileURL(out).href + '?' + Date.now())).default;
   })();
-  return built;
 }
 
 // ---- KV em memória ------------------------------------------------------
@@ -61,7 +64,19 @@ export function memoryKV() {
 const kp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
 const jwk = { ...(await crypto.subtle.exportKey('jwk', kp.publicKey)), kid: 'k1' };
 const realFetch = globalThis.fetch;
-globalThis.fetch = async (u, o) => String(u).startsWith(TEAM) ? new Response(JSON.stringify({ keys: [jwk] })) : realFetch(u, o);
+/** Rede entre as instalações simuladas: host → contexto. `baixo`: hosts que não respondem; `pedidos`: o que passou de uma para a outra. */
+export const rede = { hosts: new Map(), baixo: new Set(), pedidos: [], clear() { this.hosts.clear(); this.baixo.clear(); this.pedidos.length = 0; } };
+globalThis.fetch = async (u, o) => {
+  if (String(u).startsWith(TEAM)) return new Response(JSON.stringify({ keys: [jwk] }));
+  const h = URL.canParse(u) ? new URL(u).host : '', ctx = rede.hosts.get(h);
+  if (!ctx) return realFetch(u, o);
+  const reg = { url: String(u), corpo: JSON.parse(o.body) };
+  rede.pedidos.push(reg);
+  if (rede.baixo.has(h)) throw new TypeError('fetch failed');
+  const r = await ctx.worker.fetch(new Request(u, o), ctx.env);
+  reg.resposta = await r.clone().json().catch(() => null);
+  return r;
+};
 export { realFetch };
 
 const b64 = b => Buffer.from(b).toString('base64url');
@@ -74,16 +89,18 @@ export async function jwt(email, claims = {}) {
 }
 
 /** Contexto de teste: Worker + KV novo + atalho para pedidos. */
-export async function setup() {
-  const worker = await buildWorker();
+export async function setup({ outra = false } = {}) {
+  const worker = await buildWorker(outra), host = outra ? OUTRA : HOST;
   const DATA = memoryKV(), env = { DATA };
   const fetchAs = async (email, p, o = {}) => {
     const headers = new Headers(o.headers || {});
     if (email) headers.set('cf-access-jwt-assertion', await jwt(email));
     if (o.json !== undefined) { headers.set('content-type', 'application/json'); o = { ...o, body: JSON.stringify(o.json) }; }
-    return worker.fetch(new Request(HOST + p, { method: o.method, headers, body: o.body }), env);
+    return worker.fetch(new Request(host + p, { method: o.method, headers, body: o.body }), env);
   };
-  return { worker, DATA, env, fetchAs };
+  const ctx = { worker, DATA, env, fetchAs };
+  rede.hosts.set(new URL(host).host, ctx);
+  return ctx;
 }
 
 /** Servidor local que encaminha para o Worker, com login como `server.user`. */

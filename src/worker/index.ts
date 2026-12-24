@@ -4,6 +4,7 @@ import type { MiddlewareHandler } from 'hono';
 import { who } from './auth';
 import { ADMIN, COM_ACESSO, DATE, FIELDS, FOTO_TYPES, ID, MAX_FOTO, ORIGIN, PESSOAS, TOKEN, TTL } from './config';
 import { BASE_HEADERS, html, json, readJson, txt } from './http';
+import { ligar, ligarFora } from './ligar';
 import { ocultosDe, outroLado, podeOcultar } from './ocultos';
 import { TITULO0, exists, renderMain, renderShared } from './page';
 import { permsOf } from './perms';
@@ -47,6 +48,8 @@ const sharedLink: MiddlewareHandler<AppEnv> = async c => {
   if (parts.length > 2) return txt('Não encontrado.', 404);
   return html(renderShared(await getEdits(c.env.DATA), { t, label: s.label, ids: s.ids, exp: s.exp || null }, (await getConfig(c.env.DATA)).titulo));
 };
+// Ligações entre árvores: antes dos links partilhados, que apanham o resto de /p.
+app.route('/p/ligar', ligarFora);
 app.all('/p', sharedLink);
 app.all('/p/*', sharedLink);
 
@@ -217,5 +220,7 @@ app.delete('/api/share/:t', async c => {
   await c.env.DATA.delete('share:' + t);
   return json({ ok: true });
 });
+
+app.route('/', ligar);
 
 export default app;

@@ -21,6 +21,7 @@
 <nav class="tabs" role="tablist" aria-label="Secções"><button type="button" role="tab" id="t-arvore" aria-controls="p-arvore" aria-selected="true">Árvore genealógica</button><button type="button" role="tab" id="t-tl" aria-controls="p-tl" aria-selected="false" tabindex="-1">Linha do tempo</button><button type="button" role="tab" id="t-bd" aria-controls="p-bd" aria-selected="false" tabindex="-1">Aniversários</button><button type="button" role="tab" id="t-ap" aria-controls="p-ap" aria-selected="false" tabindex="-1">Apelidos</button><button type="button" role="tab" id="t-of" aria-controls="p-of" aria-selected="false" tabindex="-1">Ofícios</button><button type="button" role="tab" id="t-tr" aria-controls="p-tr" aria-selected="false" tabindex="-1">Curiosidades</button><button type="button" role="tab" id="t-pub" aria-controls="p-pub" aria-selected="false" tabindex="-1">Publicações</button><button type="button" role="tab" id="t-map" aria-controls="p-map" aria-selected="false" tabindex="-1">Mapas</button><button type="button" role="tab" id="t-cont" aria-controls="p-cont" aria-selected="false" tabindex="-1">Continuar</button><button type="button" role="tab" id="t-ex" aria-controls="p-ex" aria-selected="false" tabindex="-1">Configurações</button></nav>
 </div></header>
 
+<div id="ligB" class="ligB" hidden></div>
 <main class="band" id="p-arvore" role="tabpanel" aria-labelledby="t-arvore"><div class="in layout">
 <section>
 <div class="tools"><span id="egoNote"></span><div class="search"><input id="q" type="search" placeholder="Procurar pessoa pelo nome ( / )" aria-label="Procurar pessoa pelo nome" autocomplete="off"><div id="res" role="listbox"></div></div>
@@ -96,6 +97,10 @@
 <h3 style="margin-top:28px">Links partilhados</h3>
 <p>Todos os links criados por qualquer pessoa. Revogar um link faz com que deixe de funcionar logo.</p>
 <div id="adml"><p>A carregar…</p></div>
+<h3 style="margin-top:28px">Ligar árvores</h3>
+<p>Liga esta árvore à de outra família que use esta plataforma. Cada uma continua na sua instalação; os dois lados passam a ver a árvore do outro, só de leitura, com as pessoas em comum realçadas. Qualquer dos lados pode cortar a ligação, e corta-se para os dois.</p>
+<div class="keep"><button type="button" class="mk" id="ligC">Partilhar a minha árvore</button><button type="button" class="mk2" id="ligL">Ligar a outra árvore</button></div>
+<div id="ligl"><p>A carregar…</p></div>
 <p class="hint">Para dar ou retirar a entrada no site a um email, pede ao assistente de IA ou muda a regra da aplicação no Cloudflare Zero Trust.</p>
 </div><!--/ADM-->
 <h3 style="margin-top:28px">Exportar</h3>
