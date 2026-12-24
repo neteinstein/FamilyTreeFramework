@@ -331,7 +331,12 @@ O que cada site aceita, segundo a ajuda de cada um (visto a 23/12/2026):
 ### Dados guardados no KV (`DATA`)
 
 `edits` (alterações feitas no site), `foto:<id>`, `share:<token>`, `acl`
-(permissões por email, incluindo `fechar` = ramos que começam fechados) e `log`.
+(permissões por email, incluindo `fechar` = ramos que começam fechados e `ocultar` = ramos que a pessoa não vê) e `log`.
+
+**Ramos ocultos** (Configurações → Acessos): o Worker (`src/worker/ocultos.ts`) tira da página, das
+fotografias, da edição e dos links partilhados as pessoas do ramo e quem só se liga à árvore por elas.
+Não mexe nos textos: um nome escrito na nota ou na biografia de outra pessoa continua a ver-se. O
+administrador vê sempre tudo, e não se pode ocultar um ramo com a própria pessoa ou o casal central.
 
 ## Desenvolver
 

@@ -293,7 +293,7 @@ describe('acessos (administrador)', () => {
     assert.deepEqual(l.map(x => x.email), FIXTURE.comAcesso);
     assert.equal(l[0].admin, true);
     assert.equal(l.find(x => x.email === USER).id, 'rui');
-    assert.deepEqual(l.find(x => x.email === USER).p, { moradas: false, emails: false, editar: true, partilhar: true, profissoes: false, admin: false, fechar: [] });
+    assert.deepEqual(l.find(x => x.email === USER).p, { moradas: false, emails: false, editar: true, partilhar: true, profissoes: false, admin: false, fechar: [], ocultar: [] });
   });
 
   test('dar e tirar permissões muda o que a pessoa vê e pode fazer', async () => {
@@ -324,6 +324,45 @@ describe('acessos (administrador)', () => {
     assert.deepEqual(injected(await page(ADMIN), 'PERM').fechar, ['bea']);
     assert.equal((await set(ADMIN, { email: USER, perm: 'fechar', ids: ['<x>'] })).status, 400);
     assert.equal((await set(ADMIN, { email: USER, perm: 'fechar', ids: 'bea' })).status, 400);
+  });
+
+  test('ramos ocultos: a pessoa não recebe nada de quem está neles', async () => {
+    const H = ['hug', 'marta', 'mat'], visto = async e => injected(await page(e), 'TREE');
+    const post = (e, u, json) => as(e, u, { method: 'POST', json });
+    ctx.DATA.setJson('edits', { marta: { note: 'segredo-oculto' } });
+    await as(ADMIN, '/api/foto/mat', { method: 'POST', headers: { 'content-type': 'image/png' }, body: new Uint8Array([1, 2]) });
+    const { t: link } = await (await post(ADMIN, '/api/share', { ids: H, label: 'L', ttl: 1 })).json();
+    await set(ADMIN, { email: USER, perm: 'emails', on: true });
+    assert.equal((await as(USER, '/foto/mat')).status, 200);
+    assert.ok((await (await as(USER, '/api/share')).json()).some(s => s.t === link));
+
+    assert.equal((await set(ADMIN, { email: USER, perm: 'ocultar', ids: ['marta'] })).status, 200);
+    const h = await page(USER), T = injected(h, 'TREE'), ids = new Set(T.people.map(q => q.id));
+    assert.deepEqual(TREE.people.map(q => q.id).filter(x => !ids.has(x)).sort(), H);
+    assert.ok(!T.couples.flat(2).concat(T.sibl.flat(), T.jump.map(j => j[0])).some(x => H.includes(x)));
+    assert.ok(!Object.keys({ ...T.cas, ...T.casn }).some(k => k.split('|').some(x => H.includes(x))));
+    assert.ok(!h.includes('segredo-oculto'));
+    assert.ok(!H.some(x => x in injected(h, 'CONTACT')));
+    assert.equal(injected(h, 'PERM').ocultar, undefined, 'a página não diz que há ramos ocultos');
+
+    assert.equal((await as(USER, '/foto/mat')).status, 404);
+    assert.equal((await post(USER, '/api/edit', { id: 'marta', f: { note: 'x' } })).status, 400);
+    assert.equal((await as(USER, '/api/foto/mat', { method: 'DELETE' })).status, 404);
+    assert.equal((await post(USER, '/api/share', { ids: [T.people[0].id, 'marta'], ttl: 1 })).status, 400);
+    assert.ok(!(await (await as(USER, '/api/share')).json()).some(s => s.t === link), 'o link com ocultos não aparece');
+
+    assert.equal((await visto(ADMIN)).people.length, TREE.people.length, 'as outras pessoas veem tudo');
+    assert.equal((await set(ADMIN, { email: USER, perm: 'ocultar', ids: [] })).status, 200);
+    assert.equal((await visto(USER)).people.length, TREE.people.length, 'desocultar repõe tudo');
+  });
+
+  test('ramos ocultos: só o administrador, nunca a própria pessoa nem o casal central', async () => {
+    const oc = (por, email, ids) => set(por, { email, perm: 'ocultar', ids }).then(r => r.status);
+    assert.equal(await oc(USER, USER, []), 403);
+    assert.equal(await oc(ADMIN, ADMIN, ['marta']), 400);
+    assert.equal(await oc(ADMIN, USER, ['fer']), 400);
+    assert.equal(await oc(ADMIN, USER, ['naoexiste']), 400);
+    assert.equal(await oc(ADMIN, USER, 'marta'), 400);
   });
 });
 

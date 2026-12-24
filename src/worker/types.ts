@@ -17,9 +17,9 @@ export interface Tree {
 
 export const PERMS = ['moradas', 'emails', 'editar', 'partilhar', 'profissoes'] as const;
 export type Perm = (typeof PERMS)[number];
-export type Perms = Record<Perm, boolean> & { admin: boolean; fechar: string[] };
+export type Perms = Record<Perm, boolean> & { admin: boolean; fechar: string[]; ocultar: string[] };
 /** Permissões guardadas no KV (`acl`), por email. */
-export type Acl = Record<string, Partial<Record<Perm, boolean>> & { fechar?: string[] }>;
+export type Acl = Record<string, Partial<Record<Perm, boolean>> & { fechar?: string[]; ocultar?: string[] }>;
 
 /** Alterações feitas no site, por pessoa. `_by` e `_at` nunca chegam à página. */
 export type Edit = Record<string, string | number | null | undefined> & { _by?: string; _at?: string; pf?: string };
@@ -29,5 +29,6 @@ export interface Share { ids: string[]; label: string; by: string; at: string; e
 export interface Contact { a?: string; e?: string[]; pf?: string }
 
 export interface Bindings { DATA: KVNamespace }
-export interface Variables { email: string; acl: Acl; pm: Perms }
+/** `oc`: pessoas que quem entrou não pode ver (ver ocultos.ts). */
+export interface Variables { email: string; acl: Acl; pm: Perms; oc: Set<string> }
 export type AppEnv = { Bindings: Bindings; Variables: Variables };

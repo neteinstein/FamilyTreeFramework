@@ -4,6 +4,7 @@ import type { MiddlewareHandler } from 'hono';
 import { who } from './auth';
 import { ADMIN, COM_ACESSO, DATE, FIELDS, FOTO_TYPES, ID, MAX_FOTO, ORIGIN, PESSOAS, TOKEN, TTL } from './config';
 import { BASE_HEADERS, html, json, readJson, txt } from './http';
+import { ocultosDe, podeOcultar } from './ocultos';
 import { TITULO0, exists, renderMain, renderShared } from './page';
 import { permsOf } from './perms';
 import { appendLog, expired, getAcl, getConfig, getEdits, getShare, putAcl, putConfig, putEdits, randomToken } from './store';
@@ -61,18 +62,20 @@ app.use('*', async (c, next) => {
   const acl = await getAcl(c.env.DATA);
   c.set('email', email);
   c.set('acl', acl);
-  c.set('pm', permsOf(acl, email));
+  const pm = permsOf(acl, email);
+  c.set('pm', pm);
+  c.set('oc', ocultosDe(pm, email));
   await next();
 });
 
-app.get('/', async c => html(renderMain(await getEdits(c.env.DATA), c.var.email, c.var.pm, (await getConfig(c.env.DATA)).titulo)));
+app.get('/', async c => html(renderMain(await getEdits(c.env.DATA), c.var.email, c.var.pm, c.var.oc, (await getConfig(c.env.DATA)).titulo)));
 
 app.all('/sair', () => Response.redirect(ORIGIN + '/cdn-cgi/access/logout', 302));
 app.all('/entrar', () => Response.redirect(ORIGIN + '/', 302));
 
 app.get('/foto/:id', c => {
   const id = c.req.param('id');
-  return ID.test(id) ? photo(c.env.DATA, id) : txt('Não encontrado.', 404);
+  return ID.test(id) && !c.var.oc.has(id) ? photo(c.env.DATA, id) : txt('Não encontrado.', 404);
 });
 
 // Acessos (só o administrador)
@@ -89,12 +92,17 @@ app.all('/api/admin', async c => {
   const e = String(b.email || '').trim().toLowerCase();
   if (!/^[^@\s]{1,64}@[^@\s]{1,190}$/.test(e)) return txt('Email inválido.', 400);
   const cur = { ...(acl[e] || {}) };
-  if (b.perm === 'fechar') {
+  if (b.perm === 'fechar' || b.perm === 'ocultar') {
+    const k = b.perm;
     const ids = b.ids;
     if (!Array.isArray(ids) || ids.length > 100 || !ids.every(x => typeof x === 'string' && /^[a-z0-9_]{1,20}$/.test(x))) return txt('Lista inválida.', 400);
-    cur.fechar = [...new Set(ids as string[])];
+    if (k === 'ocultar') {
+      if (e === ADMIN) return txt('O administrador vê sempre tudo.', 400);
+      if (!ids.every(x => exists(x) && podeOcultar(e, x))) return txt('Esse ramo inclui a própria pessoa ou o casal central.', 400);
+    }
+    cur[k] = [...new Set(ids as string[])];
     await putAcl(c.env.DATA, { ...acl, [e]: cur });
-    await appendLog(c.env.DATA, { acl: e, perm: 'fechar', ids: cur.fechar, by: email, at: now() });
+    await appendLog(c.env.DATA, { acl: e, perm: k, ids: cur[k], by: email, at: now() });
     return json({ ok: true, p: permsOf({ ...acl, [e]: cur }, e) });
   }
   if (e === ADMIN) return txt('Email inválido.', 400);
@@ -134,7 +142,7 @@ app.post('/api/edit', async c => {
   const b = await readJson(c.req.raw);
   if (!b) return txt('Pedido inválido.', 400);
   const f = b.f as Record<string, unknown> | null;
-  if (!exists(b.id) || typeof f !== 'object' || !f) return txt('Pessoa desconhecida.', 400);
+  if (!exists(b.id) || c.var.oc.has(b.id) || typeof f !== 'object' || !f) return txt('Pessoa desconhecida.', 400);
   const edits = await getEdits(c.env.DATA), cur = { ...(edits[b.id] || {}) };
   for (const k of Object.keys(f)) {
     if (!(k in FIELDS)) return txt('Campo inválido: ' + k, 400);
@@ -154,7 +162,7 @@ app.post('/api/edit', async c => {
 
 app.all('/api/foto/:id', async c => {
   const id = c.req.param('id');
-  if (!exists(id)) return txt('Não encontrado.', 404);
+  if (!exists(id) || c.var.oc.has(id)) return txt('Não encontrado.', 404);
   const edits = await getEdits(c.env.DATA), cur = { ...(edits[id] || {}) };
   if (c.req.method === 'POST') {
     const ty = (c.req.header('content-type') || '').split(';')[0];
@@ -178,7 +186,8 @@ app.get('/api/share', async c => {
   const l = await c.env.DATA.list({ prefix: 'share:' }), out = [];
   for (const k of l.keys) {
     const s = await getShare(c.env.DATA, k.name.slice(6));
-    if (s && !expired(s)) out.push({ t: k.name.slice(6), label: s.label, n: s.ids.length, by: s.by, at: s.at, exp: s.exp || null });
+    // Um link com alguém oculto não aparece na lista: abri-lo mostrava essa pessoa.
+    if (s && !expired(s) && !s.ids.some(x => c.var.oc.has(x))) out.push({ t: k.name.slice(6), label: s.label, n: s.ids.length, by: s.by, at: s.at, exp: s.exp || null });
   }
   out.sort((a, b) => b.at.localeCompare(a.at));
   return json(out);
@@ -188,7 +197,7 @@ app.post('/api/share', async c => {
   const b = await readJson(c.req.raw);
   if (!b) return txt('Pedido inválido.', 400);
   const ids = b.ids;
-  if (!Array.isArray(ids) || !ids.length || ids.length > 200 || !ids.every(exists)) return txt('Pessoas inválidas.', 400);
+  if (!Array.isArray(ids) || !ids.length || ids.length > 200 || !ids.every(x => exists(x) && !c.var.oc.has(x))) return txt('Pessoas inválidas.', 400);
   const ttl = Number(b.ttl);
   if (!TTL.includes(ttl)) return txt('Validade inválida.', 400);
   const label = String(b.label || 'Ramo da família').trim().slice(0, 80), t = randomToken(), at = Date.now();

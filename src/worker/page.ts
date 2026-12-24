@@ -56,18 +56,22 @@ function fill(page: string, values: Record<MarkerKey, string>) {
 }
 const strip = (page: string, block: 'ADM' | 'PRIV') => page.replace(new RegExp(`<!--${block}-->[\\s\\S]*?<!--/${block}-->`, 'g'), '');
 
-/** Página de quem tem login. */
-export function renderMain(edits: Edits, who: string, pm: Perms, titulo?: string) {
+/** Página de quem tem login, sem as pessoas de `oc` (ramos ocultos). A página não diz que há ramos ocultos. */
+export function renderMain(edits: Edits, who: string, pm: Perms, oc: Set<string>, titulo?: string) {
+  const ve = <T>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).filter(([id]) => !oc.has(id)));
+  const f = filterTree(TREE.people.map(p => p.id).filter(id => !oc.has(id)));
+  const tree = !oc.size ? TREE : { ...f, config: TREE.config && { ...TREE.config, egos: TREE.config.egos.filter(e => !oc.has(e.id)) } };
+  const { ocultar: _o, ...perm } = pm, contact = contactsFor(pm, edits);
   const page = withTitle(pm.admin ? PAGE : strip(PAGE, 'ADM'), titulo);
   return fill(page, {
-    TREE: safe(titulo ? { ...TREE, config: { ...TREE.config, titulo } } : TREE),
+    TREE: safe(titulo ? { ...tree, config: { ...tree.config, titulo } } : tree),
     API: 'true',
     SHARE: 'null',
     WHO: safe(who),
     ME: safe(personOf(who)),
-    EDITS: safe(publicEdits(edits)),
-    PERM: safe(pm),
-    CONTACT: safe(contactsFor(pm, edits)),
+    EDITS: safe(publicEdits(ve(edits))),
+    PERM: safe(perm),
+    CONTACT: safe(contact && ve(contact)),
   });
 }
 

@@ -938,6 +938,27 @@ describe('com login', () => {
     assert.equal(await q.locator('#stage .p.col').count(), 0, 'o que a pessoa abriu fica aberto na sessão');
     await done(q);
   });
+
+  test('ramos ocultos pelo administrador não aparecem a essa pessoa', async () => {
+    const p = await open(ADMIN);
+    await p.click('#t-ex');
+    await p.locator('[data-oc="rui@example.test"]').click();
+    assert.equal(await p.locator('#fef input[value=fer]').count(), 0, 'um ramo com o casal central não se pode ocultar');
+    await p.check('#fef input[value=marta]');
+    await p.click('#fef button[type=submit]');
+    await p.waitForFunction(() => document.querySelector('[data-oc="rui@example.test"]')?.dataset.v === 'marta');
+    assert.equal(await p.locator('[data-oc="rui@example.test"]').count(), 1);
+    assert.equal(await p.locator('[data-oc="' + ADMIN + '"]').count(), 0, 'o administrador vê sempre tudo');
+    await done(p);
+
+    const q = await open('rui@example.test');
+    for (const id of ['hug', 'marta', 'mat']) assert.equal(await q.locator(`#stage .p[data-id=${id}]`).count(), 0, id);
+    assert.equal(await q.locator('#stage .p').count(), TREE.people.length - 3);
+    for (const e of ['foco', 'leque', 'corredores', 'ramo', '']) await q.selectOption('#esq', e);
+    for (const t of await q.locator('[role=tab]').all()) await t.click();
+    await done(q);
+    await ctx.fetchAs(ADMIN, '/api/admin', { method: 'POST', json: { email: 'rui@example.test', perm: 'ocultar', ids: [] } });
+  });
 });
 
 describe('no telemóvel (ecrã estreito e de toque)', () => {
