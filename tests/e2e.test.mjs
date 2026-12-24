@@ -1102,3 +1102,39 @@ describe('rodapé', () => {
     assert.ok(f.h > 0 && f.l >= 0 && f.r <= f.w + 1, 'rodapé dentro do ecrã estreito: ' + JSON.stringify(f));
   });
 });
+
+describe('estilo clássico', () => {
+  const cor = (p, sel, k) => p.locator(sel).first().evaluate((e, k) => getComputedStyle(e)[k], k);
+  const cinza = c => { const [r, g, b] = c.match(/[\d.]+/g).map(Number); return r === g && g === b; };
+  for (const colorScheme of ['light', 'dark']) test('preto e branco no site todo, guardado neste browser (' + colorScheme + ')', async () => {
+    const c = await browser.newContext({ viewport: { width: 1300, height: 950 }, colorScheme }), p = await c.newPage();
+    p.errs = [];
+    p.on('pageerror', e => p.errs.push(e.message));
+    server.user = ADMIN;
+    await p.goto(server.url);
+    await p.waitForSelector('#stage .p:not(.hid)');
+    const antes = await caixas(p), verde = await cor(p, 'header', 'backgroundColor');
+    assert.equal(await p.inputValue('#estilo'), '');
+    assert.ok(!cinza(verde));
+    await p.selectOption('#estilo', 'classico');
+    assert.deepEqual(await caixas(p), antes, 'as caixas não mudam de sítio nem de tamanho');
+    for (const [s, k] of [['body', 'backgroundColor'], ['body', 'color'], ['header', 'backgroundColor'], ['header h1', 'color'], ['#stage .p:not(.hid)', 'borderTopColor'], ['#stage .p:not(.hid)', 'backgroundColor'], ['.tabs [aria-selected=true]', 'color']])
+      assert.ok(cinza(await cor(p, s, k)), s + ' ' + k);
+    // Sem cor, os dois lados distinguem-se pela moldura.
+    const mold = s => cor(p, `#stage .p[data-s=${s}]:not(.hid):not(.empty):not(.me)`, 'borderLeftStyle');
+    assert.notEqual(await mold('p'), await mold('m'));
+    // O nome, as datas e o lugar cabem no cartão.
+    const fora = await p.locator('#stage .p:not(.hid):not(.col) small span:first-child').evaluateAll(l => l.filter(x => { const a = x.getBoundingClientRect(), b = x.closest('.p').getBoundingClientRect(); return a.width && (a.left < b.left - 1 || a.right > b.right + 1); }).length);
+    assert.equal(fora, 0);
+
+    await p.reload();
+    assert.equal(await p.inputValue('#estilo'), 'classico');
+    for (const v of ['foco', 'leque', 'corredores', 'ramo', '']) await p.selectOption('#esq', v);
+    await p.selectOption('#estilo', '');
+    assert.equal(await cor(p, 'header', 'backgroundColor'), verde);
+    await p.reload();
+    assert.equal(await p.inputValue('#estilo'), '');
+    await c.close();
+    assert.deepEqual(p.errs, []);
+  });
+});

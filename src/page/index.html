@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css">
+<script>/* Antes de desenhar, para não se verem primeiro as outras cores. */try{if(localStorage.getItem('arvore-estilo')==='classico')document.documentElement.classList.add('classico')}catch(e){}</script>
 </head>
 <body>
 <header class="band"><div class="in">
@@ -17,7 +18,7 @@
 <p id="desc">Dos dois lados da família, dos antepassados mais antigos que conhecemos aos filhos, com tios e primos. Escolhe quem és, carrega numa pessoa ou procura-a pelo nome para ver os detalhes. Em Continuar estão os próximos passos da pesquisa.</p>
 <div class="meter"><div class="bar"><i id="prog"></i></div><span id="progt"></span></div>
 <p class="acct" id="acct"></p>
-<label class="esqS">Esquema <select id="esq"><option value="">Árvore completa</option><option value="foco">Foco</option><option value="leque">Leque</option><option value="corredores">Corredores por ramo</option><option value="ramo">Um ramo de cada vez</option></select></label>
+<div class="topS"><label class="esqS">Estilo <select id="estilo"><option value="">Moderno</option><option value="classico">Clássico</option></select></label><label class="esqS">Esquema <select id="esq"><option value="">Árvore completa</option><option value="foco">Foco</option><option value="leque">Leque</option><option value="corredores">Corredores por ramo</option><option value="ramo">Um ramo de cada vez</option></select></label></div>
 <nav class="tabs" role="tablist" aria-label="Secções"><button type="button" role="tab" id="t-arvore" aria-controls="p-arvore" aria-selected="true">Árvore genealógica</button><button type="button" role="tab" id="t-tl" aria-controls="p-tl" aria-selected="false" tabindex="-1">Linha do tempo</button><button type="button" role="tab" id="t-bd" aria-controls="p-bd" aria-selected="false" tabindex="-1">Aniversários</button><button type="button" role="tab" id="t-ap" aria-controls="p-ap" aria-selected="false" tabindex="-1">Apelidos</button><button type="button" role="tab" id="t-of" aria-controls="p-of" aria-selected="false" tabindex="-1">Ofícios</button><button type="button" role="tab" id="t-tr" aria-controls="p-tr" aria-selected="false" tabindex="-1">Curiosidades</button><button type="button" role="tab" id="t-pub" aria-controls="p-pub" aria-selected="false" tabindex="-1">Publicações</button><button type="button" role="tab" id="t-map" aria-controls="p-map" aria-selected="false" tabindex="-1">Mapas</button><button type="button" role="tab" id="t-cont" aria-controls="p-cont" aria-selected="false" tabindex="-1">Continuar</button><button type="button" role="tab" id="t-ex" aria-controls="p-ex" aria-selected="false" tabindex="-1">Configurações</button></nav>
 </div></header>
 

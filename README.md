@@ -306,6 +306,13 @@ outro e latão para o que está escolhido. Os ramos de um lado usam tons frios e
 tons quentes. Os nomes usam Fraunces (com serifa) e o resto Inter. Está tudo nas variáveis
 do início do `style.css`, com par claro/escuro.
 
+### Estilo clássico
+
+"Estilo → Clássico", no topo, põe o site todo a preto e branco, com ar de árvore impressa. É independente do esquema da árvore e
+fica guardado em cada browser (`arvore-estilo`). É só CSS: a classe `classico` no `<html>` troca as variáveis de cor, num bloco próprio de `style.css`;
+cores novas devem ser variáveis, para o estilo as apanhar. Os lados da família distinguem-se pela moldura e pelo traço, e não pela cor. A
+"Ajuda de cores" (menu "Ver") continua a cores.
+
 ### Publicar noutros sites
 
 No fundo das Configurações. A página gera um GEDCOM 5.5.1 e abre a página de importação de cada

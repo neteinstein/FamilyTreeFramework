@@ -920,6 +920,9 @@ document.getElementById('prt').addEventListener('click',()=>{tab(tabs[0]);setVie
   PRT=null;if(part){if(lp)lp.hidden=lh[0];if(lm)lm.hidden=lh[1]}applyCol();if(eq)setEsq(eq,true)},{once:true});
  setTimeout(()=>print(),150)});
 
+// --- Estilo do site: moderno ou clássico (preto e branco). A classe já vem posta pelo script do <head>; aqui só se muda.
+{const s=document.getElementById('estilo'),H=document.documentElement;s.value=H.classList.contains('classico')?'classico':'';
+ s.addEventListener('change',()=>{H.classList.toggle('classico',s.value==='classico');try{localStorage.setItem('arvore-estilo',s.value)}catch(err){}fitH()})}
 // --- account, editing, photos, sharing (only on the real site)
 const dlg=document.getElementById('dlg'),dlgB=document.getElementById('dlgb');
 function openDlg(title,body){document.getElementById('dlgt').textContent=title;dlgB.innerHTML=body;dlg.showModal()}
