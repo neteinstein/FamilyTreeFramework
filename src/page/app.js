@@ -99,7 +99,7 @@ function drawLines(){const V=x=>!HID.has(x),B=ramos();let dl='',dc='',dx='',dots
   o.kids.forEach((k,i)=>{const K=byId[k],kx=o.ks[i],d=Math.abs(kx-o.m)<1.5?rpath([[o.m,ys],[o.m,top(K)]],0):rpath([[o.m,ys],[o.m,ly],[kx,ly],[kx,top(K)]],7),br=B.has(k)?B.get(k):null;
    if(br!==null&&br>=0)db[br]=(db[br]||'')+d;else if(br!==null&&o.ps.some(x=>B.has(x))){const c=sideOf(o.ps[0]);dd[c]=(dd[c]||'')+d}else dl+=d})}
  for(const[a,b]of couples){if(!b||!V(a)||!V(b))continue;const A=byId[a],Bq=byId[b],y=cy(A),x1=Math.min(A.L,Bq.L)+cw(A),x2=Math.max(A.L,Bq.L),d='M'+x1+' '+y+'H'+x2;
-  if(isEx(a,b))dx+=d;else dc+=d;dots+='<circle cx="'+(x1+x2)/2+'" cy="'+y+'" r="'+(szOf(A)==='l'?4:3)+'"/>'}
+  if(isEx(a,b)||isNc(a,b))dx+=d;else dc+=d;dots+='<circle cx="'+(x1+x2)/2+'" cy="'+y+'" r="'+(szOf(A)==='l'?4:3)+'"/>'}
  // Irmãos sem pais desenhados: linha tracejada por cima. Se estiverem em gerações diferentes, a linha sai do de baixo e chega ao fundo da caixa do de cima.
  const ds=sibl.map(([a,b],i)=>{if(!V(a)||!V(b))return'';let A=byId[a],Bq=byId[b];if(A.r<Bq.r)[A,Bq]=[Bq,A];const y=top(A)-12-8*i;return 'M'+cx(A)+' '+top(A)+'V'+y+'H'+cx(Bq)+'V'+(Bq.r<A.r?top(Bq)+ch(Bq):top(Bq))}).join('')+dx;
  svg.innerHTML='<path class="ll" d="'+dl+'"/><path class="ll" d="'+dc+'"/><path class="ll lx" d="'+ds+'"/>'+Object.keys(db).map(b=>'<path class="lb" style="stroke:var(--r'+b+')" d="'+db[b]+'"/>').join('')+
@@ -191,13 +191,15 @@ function bl(e,g,[a,c,k]){
 }
 function isPt(a,b){const E=['jst|mjb','it1|atx'];return E.includes(a+'|'+b)||E.includes(b+'|'+a)}
 function isEx(a,b){const E=[];return E.includes(a+'|'+b)||E.includes(b+'|'+a)}
-const wed=(g,a,b)=>isEx(a,b)?gf(g,'Ex-marido','Ex-mulher'):isPt(a,b)?gf(g,'Companheiro','Companheira'):gf(g,'Marido','Mulher');
+// Casais que tiveram filhos sem nunca casarem nem viverem juntos: não são marido e mulher, nem sogros ou cunhados um do outro.
+function isNc(a,b){const E=[];return E.includes(a+'|'+b)||E.includes(b+'|'+a)}
+const wed=(g,a,b)=>isEx(a,b)?gf(g,'Ex-marido','Ex-mulher'):isPt(a,b)?gf(g,'Companheiro','Companheira'):isNc(a,b)?gf(g,'Pai do filho','Mãe do filho'):gf(g,'Marido','Mulher');
 function relOf(e,t){
  if(e===t)return 'Tu';
  const g=byId[t].g,b=blood(e,t);if(b)return bl(e,g,b);
  if((sp[e]||[]).includes(t))return wed(g,e,t);
- for(const s of sp[e]||[]){const b2=blood(s,t);if(b2){if(b2[0]===1&&!b2[1])return gf(g,'Sogro','Sogra');if(b2[0]===1&&b2[1]===1)return gf(g,'Cunhado','Cunhada');return bl(s,g,b2)+' '+de(byId[s])}}
- for(const s of sp[t]||[]){const b3=blood(e,s);if(b3){const S=byId[s];if(isEx(t,s))return wed(g,t,s)+' '+de(S);if(!b3[0]&&b3[1]===1)return gf(g,'Genro','Nora');if(b3[0]===1&&b3[1]===1)return gf(g,'Cunhado','Cunhada');
+ for(const s of sp[e]||[]){const b2=blood(s,t);if(b2){if(!isNc(e,s)){if(b2[0]===1&&!b2[1])return gf(g,'Sogro','Sogra');if(b2[0]===1&&b2[1]===1)return gf(g,'Cunhado','Cunhada')}return bl(s,g,b2)+' '+de(byId[s])}}
+ for(const s of sp[t]||[]){const b3=blood(e,s);if(b3){const S=byId[s];if(isEx(t,s)||isNc(t,s))return wed(g,t,s)+' '+de(S);if(!b3[0]&&b3[1]===1)return gf(g,'Genro','Nora');if(b3[0]===1&&b3[1]===1)return gf(g,'Cunhado','Cunhada');
   if(b3[1]===1&&b3[0]>=2)return bl(e,g,b3)+' ('+gf(g,'marido','mulher')+' '+de(S)+')';return wed(g,t,s)+' '+de(S)}}
  for(const s of sp[e]||[])for(const s2 of sp[t]||[])if(blood(s,s2))return wed(g,t,s2)+' '+de(byId[s2]);
  for(const s2 in sp){if(s2===t||s2===e)continue;const b4=blood(s2,t);if(b4&&sp[s2].some(r=>blood(e,r)||(sp[e]||[]).some(z=>blood(z,r))))return bl(s2,g,b4)+' '+de(byId[s2])}
@@ -855,7 +857,7 @@ function prxHTML(ids){const S=new Set(ids),r=byId[exRoot],L=[...ids].map(i=>byId
  const row=p=>{const d=[];if(p.alc)d.push('Conhecido por '+esc(p.alc));
   const bn=p.b?fmt(p.b):p.bd?esc(p.bd):p.ca?'entre '+esc(p.ca.replace(/^entre /,'')):'';if(bn||p.pl)d.push('Nasceu'+(bn?' a '+bn:'')+(p.pl?' em '+esc(p.pl):''));
   if(p.bap)d.push('Batismo a '+fmt(p.bap)+(p.bapl?', '+esc(p.bapl):''));
-  (sp[p.id]||[]).filter(x=>byId[x]).forEach(x=>{const c=casOf(p.id,x);d.push('Casou'+(c?' a '+fmt(c):'')+' com '+nmx(x))});
+  (sp[p.id]||[]).filter(x=>byId[x]).forEach(x=>{if(isNc(p.id,x)){const k=childrenOf(p.id).filter(y=>(par[y]||[]).includes(x));d.push('Teve '+(k.length===1?gf(byId[k[0]].g,'um filho','uma filha'):'filhos')+' com '+nmx(x)+', sem casarem');return}const c=casOf(p.id,x);d.push('Casou'+(c?' a '+fmt(c):'')+' com '+nmx(x))});
   if(p.res)d.push((p.dec?'Viveu em ':'Vive em ')+esc(p.res));
   if(p.d||p.dl)d.push('Faleceu'+(p.d?' a '+fmt(p.d):'')+(p.dl?' em '+esc(p.dl):'')+(p.cm?' ('+esc(plainT(p.cm))+')':''));if(p.emi)d.push('Emigração: '+esc(plainT(p.emi.join('; '))));
   const pa=(par[p.id]||[]).filter(x=>byId[x]);if(pa.length)d.push(gf(p.g,'Filho','Filha')+' de '+pa.map(nmx).join(' e '));
