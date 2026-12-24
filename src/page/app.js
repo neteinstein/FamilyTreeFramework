@@ -750,7 +750,7 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
  if(topS)out.push(['O apelido mais comum','<b>'+esc(topS[0])+'</b>, em '+topS[1].length+' pessoas.']);
  // Nomes que na árvore são ao mesmo tempo nome próprio e apelido: uma tabela pequena, só com as contagens.
  {const bg={};N.forEach(p=>{const f=p.n.split(' ')[0];if(sc[f])bg[f]=(bg[f]||0)+1});const L=Object.entries(bg).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
-  if(L.length)out.push(['Nome próprio e apelido',L.length+' nomes que são ao mesmo tempo nome próprio e apelido (número de pessoas):<table class="nta"><thead><tr><th></th><th>Nome</th><th>Apelido</th></tr></thead><tbody>'+L.map(([f,n])=>'<tr><th>'+esc(f)+'</th><td>'+n+'</td><td>'+sc[f].length+'</td></tr>').join('')+'</tbody></table>'])}
+  if(L.length)out.push(['Nome próprio e apelido',(L.length>1?L.length+' nomes que são':'Um nome que é')+' ao mesmo tempo nome próprio e apelido (número de pessoas):<table class="nta"><thead><tr><th></th><th>Nome</th><th>Apelido</th></tr></thead><tbody>'+L.map(([f,n])=>'<tr><th>'+esc(f)+'</th><td>'+n+'</td><td>'+sc[f].length+'</td></tr>').join('')+'</tbody></table>'])}
  // A maior ninhada: não só os filhos que estão na árvore, mas também o que está escrito nos dados: na ficha de um filho
  // ("6 irmãos: …", "2 irmãs e 1 irmão", "Pelo menos 9 irmãos", "dos quatro irmãos") e na de um dos pais ("Outros filhos",
  // "Teve pelo menos 9 filhos", "Tem uma filha e dois filhos"). Fica o maior número de cada casal.
@@ -778,7 +778,7 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
  {const wm={};WD.forEach(w=>(wm[w.x.m]=wm[w.x.m]||[]).push(w));const mx=Math.max(0,...Object.values(wm).map(l=>l.length)),ms=Object.entries(wm).filter(x=>x[1].length>1).sort((a,b)=>a[0]-b[0]);if(mx>2)out.push(['O mês dos casamentos',ms.map(([m,l])=>'<b>'+MES[m-1]+'</b> ('+l.length+(l.length===mx?', o mais escolhido':'')+'): '+l.sort((a,b)=>a.x.y-b.x.y).map(w=>whoB(w.A)+' e '+whoB(w.B)+' ('+w.x.y+')').join('; ')).join('<br>')])}
  {const em=N.filter(p=>p.emi);if(em.length)out.push(['Emigração',em.map(p=>whoB(p)+': '+esc(plainT(p.emi.join('; ')))).join('<br>')])}
  {const ml=N.filter(p=>p.mil);if(ml.length)out.push(['Serviço militar',ml.map(p=>whoB(p)+': '+esc(plainT(p.mil.join('; ')))).join('<br>')])}
- {const al=N.filter(p=>p.alc);if(al.length)out.push(['Alcunhas',al.map(p=>whoB(p)+' é '+(p.g==='f'?'a':'o')+' <b>'+esc(p.alc)+'</b>').join('; ')+'.'])}
+ {const al=N.filter(p=>p.alc);if(al.length)out.push(['Alcunhas',al.map(p=>whoB(p)+' é '+(p.g==='f'?'a':'o')+' <b>'+esc(p.alc.replace(/^[oa] /,''))+'</b>').join('; ')+'.'])}
  {const T0=new Date(),bv=[];WD.forEach(w=>{let n=new Date(T0.getFullYear(),w.x.m-1,w.x.d);if(n<T0)n=new Date(T0.getFullYear()+1,w.x.m-1,w.x.d);const k=n.getFullYear()-w.x.y;if([10,15,20,25,30,40,50,60,70,75].includes(k))bv.push([n,k,w])});bv.sort((a,b)=>a[0]-b[0]);if(bv.length)out.push(['Bodas à vista',bv.map(([n,k,w])=>'<b>'+w.x.d+' de '+MES[w.x.m-1]+' de '+n.getFullYear()+'</b> ('+k+' anos): '+whoB(w.A)+' e '+whoB(w.B)).join('<br>')])}
  // --- locais: freguesia de cada pessoa (res e pl "lugar, freguesia, concelho" ou "freguesia, concelho"; bapl "igreja, freguesia")
  const fr=(str,k)=>{const seg=str.split(';').map(x=>x.replace(/^\s*depois\s+/,'').split(',').map(y=>y.trim()).filter(Boolean)).filter(x=>x.length);

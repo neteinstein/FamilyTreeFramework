@@ -49,6 +49,11 @@ const ancsDe = (tree, id, max = 99) => {
  *  grande o bastante para abrir recolhida e ter os três tamanhos de caixa. Devolve a árvore e o endereço da página. */
 function arvoreFunda() {
   const tree = structuredClone(TREE), avos = ancsDe(TREE, 'ana', 2).concat(ancsDe(TREE, 'rui', 2)).filter(id => TREE.people.find(q => q.id === id).r === 3);
+  // Tira os antepassados do exemplo acima dos avós: aqui cada avô recebe três gerações completas.
+  const fica = new Set(tree.people.filter(q => q.r >= 3).map(q => q.id));
+  tree.people = tree.people.filter(q => fica.has(q.id));
+  tree.couples = tree.couples.filter(c => fica.has(c[0]));
+  tree.cas = Object.fromEntries(Object.entries(tree.cas).filter(([k]) => k.split('|').every(x => fica.has(x))));
   let n = 0, linha = avos.map(id => tree.people.find(q => q.id === id)).sort((a, b) => a.x - b.x);
   for (let r = 2; r >= 0; r--) {
     const nova = [];
@@ -380,13 +385,12 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     assert.deepEqual(erros, []);
   });
 
-  test('antepassados comuns: sem ramos que se cruzem, nada fica marcado e a legenda fica escondida', async () => {
-    for (const ego of await p.locator('#egoSel option').evaluateAll(l => l.map(o => o.value))) {
+  test('antepassados comuns: marcados onde os ramos se cruzam, e a legenda só aparece com eles', async () => {
+    // Os avós Freitas do Rui eram primos direitos; do lado da Ana nenhum ramo se cruza.
+    for (const [ego, comuns] of [['ana', []], ['rui', ['adj', 'mfr']]]) {
       await p.selectOption('#egoSel', ego);
-      assert.equal(await p.locator('#stage .p.meet').count(), 0, ego);
-      assert.equal(await p.locator('#meetLg').isVisible(), false, ego);
-      assert.equal(await p.locator('#stage .p.both').count(), 0, ego);
-      assert.equal(await p.locator('#bothLg').isVisible(), false, ego);
+      assert.deepEqual(await p.locator('#stage .p.meet').evaluateAll(l => l.map(b => b.dataset.id).sort()), comuns, ego);
+      assert.equal(await p.locator('#meetLg').isVisible(), comuns.length > 0, ego);
     }
     await p.selectOption('#egoSel', await p.locator('#egoSel option').first().getAttribute('value'));
   });
@@ -1159,8 +1163,24 @@ test('curiosidades: os pais e as mães mais velhos, em separado', async () => {
   await p.click('#t-tr');
   const cartao = t => p.locator('#tr > div', { has: p.locator('h3', { hasText: t }) }).innerText();
   const pais = await cartao('Os pais mais velhos'), maes = await cartao('As mães mais velhas');
-  assert.match(pais, /No primeiro filho.*\n+.+ aos 30 anos/);
-  assert.match(maes, /No primeiro filho.*\n+.+ aos 30 anos/);
-  assert.ok(!/No último filho/.test(pais + maes), 'no exemplo não há famílias com 5 filhos');
+  assert.match(pais, /No último filho.*\n+Joaquim Duarte Magalhães aos 51 anos \(Manuel Tavares Magalhães, 1928; pelo menos 6 filhos\)/);
+  assert.match(pais, /No primeiro filho.*\n+José Tavares Carvalho aos 39 anos \(1909\)/);
+  assert.match(maes, /No último filho.*\n+Rosa Tavares Carvalha aos 44 anos/);
+  assert.match(maes, /No primeiro filho.*\n+Emília Duarte Magalhães aos 36 anos/);
+  await done(p);
+});
+
+test('curiosidades: a árvore de exemplo tem um caso de cada uma', async () => {
+  const p = await open(ADMIN);
+  await p.click('#t-tr');
+  const h = await p.locator('#tr h3').allInnerTexts();
+  // "Bodas à vista" depende do dia de hoje: não se testa aqui.
+  for (const t of ['O nome mais repetido', 'Tantas Marias', 'O apelido mais comum', 'Nome próprio e apelido', 'A maior ninhada', 'Os pais mais velhos',
+    'As mães mais velhas', 'Aniversários partilhados', 'Colheitas (nascidos no mesmo ano)', 'Terra natal', 'A década mais fértil', 'Decano da família',
+    'O casal mais "sincronizado"', 'O casamento mais antigo', 'O casamento mais longo', 'O casamento mais recente', 'Ano de casamentos', 'O mês dos casamentos',
+    'Emigração', 'Serviço militar', 'Alcunhas', 'A freguesia da família', 'O lugar com mais gente', 'Gerações na mesma terra', 'Irmãos casados com irmãos',
+    'Casamentos com dispensa', 'Casamento em família', 'As profissões mais frequentes', 'De pais para filhos', 'Irmãos com a mesma profissão',
+    'Casais com a mesma profissão', 'Nome herdado dos avós', 'Ofícios de antigamente', 'A vida mais longa conhecida', 'Quem casou mais novo', 'Apelidos no feminino']) assert.ok(h.includes(t), 'falta: ' + t);
+  assert.doesNotMatch(await p.locator('#tr').innerText(), /é [oa] [oa] /, 'alcunha com o artigo repetido');
   await done(p);
 });
