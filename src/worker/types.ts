@@ -17,9 +17,10 @@ export interface Tree {
 
 export const PERMS = ['moradas', 'emails', 'editar', 'partilhar', 'profissoes'] as const;
 export type Perm = (typeof PERMS)[number];
-export type Perms = Record<Perm, boolean> & { admin: boolean; fechar: string[]; ocultar: string[] };
+/** `verLado`: vê também o outro lado da família (por omissão fica oculto, ver ocultos.ts). */
+export type Perms = Record<Perm, boolean> & { admin: boolean; fechar: string[]; ocultar: string[]; verLado: boolean };
 /** Permissões guardadas no KV (`acl`), por email. */
-export type Acl = Record<string, Partial<Record<Perm, boolean>> & { fechar?: string[]; ocultar?: string[] }>;
+export type Acl = Record<string, Partial<Record<Perm, boolean>> & { fechar?: string[]; ocultar?: string[]; verLado?: boolean }>;
 
 /** Alterações feitas no site, por pessoa. `_by` e `_at` nunca chegam à página. */
 export type Edit = Record<string, string | number | null | undefined> & { _by?: string; _at?: string; pf?: string };

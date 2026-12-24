@@ -959,6 +959,29 @@ describe('com login', () => {
     await done(q);
     await ctx.fetchAs(ADMIN, '/api/admin', { method: 'POST', json: { email: 'rui@example.test', perm: 'ocultar', ids: [] } });
   });
+
+  test('o outro lado está oculto por omissão e o administrador pode mostrá-lo', async () => {
+    const n = async () => {
+      const q = await open('silvia@example.test');
+      const c = await q.locator('#stage .p').count();
+      for (const e of ['foco', 'leque', 'corredores', 'ramo', '']) await q.selectOption('#esq', e);
+      for (const t of await q.locator('[role=tab]').all()) await t.click();
+      await done(q);
+      return c;
+    };
+    const outro = TREE.people.filter(x => x.s === 'm' && x.id !== 'rui').length;
+    assert.equal(await n(), TREE.people.length - outro);
+    const p = await open(ADMIN), b = p.locator('[data-oc="silvia@example.test"]');
+    await p.click('#t-ex');
+    assert.match(await b.innerText(), /^Lado d/);
+    await b.click();
+    await p.uncheck('#fef input[name=lado]');
+    await p.click('#fef button[type=submit]');
+    await p.waitForFunction(() => document.querySelector('[data-oc="silvia@example.test"]')?.innerText === 'Nenhum');
+    await done(p);
+    assert.equal(await n(), TREE.people.length);
+    await ctx.fetchAs(ADMIN, '/api/admin', { method: 'POST', json: { email: 'silvia@example.test', perm: 'ocultar', ids: [], verLado: false } });
+  });
 });
 
 describe('no telemóvel (ecrã estreito e de toque)', () => {

@@ -4,7 +4,8 @@ import { CENTRO } from './config';
 import { personOf } from './perms';
 import type { Perms, Tree } from './types';
 
-const { couples, sibl } = treeData as unknown as Tree;
+const { people, couples, sibl } = treeData as unknown as Tree;
+const LADO = new Map(people.map(p => [p.id, p.s as string]));
 
 /** Um ramo, como em branchOf() da página: a pessoa, os descendentes e os cônjuges de cada um. */
 export function ramoDe(id: string): Set<string> {
@@ -33,6 +34,13 @@ export const podeOcultar = (email: string, id: string) => {
   return !protegidos(email).some(x => r.has(x));
 };
 
+/** O outro lado da família ('p' ou 'm'), que por omissão fica oculto a quem é só de um dos lados.
+ *  '' para o casal central, os filhos e os emails sem pessoa na árvore. */
+export function outroLado(email: string): '' | 'p' | 'm' {
+  const id = personOf(email), s = LADO.get(id);
+  return CENTRO.includes(id) ? '' : s === 'p' ? 'm' : s === 'm' ? 'p' : '';
+}
+
 const viz = new Map<string, string[]>();
 const liga = (a: string | null, b: string | null) => {
   if (!a || !b) return;
@@ -47,11 +55,14 @@ function alcance(de: string[], sem: Set<string>) {
   return S;
 }
 
-/** Todas as pessoas ocultas a este email: os ramos escolhidos e quem só se liga à árvore por eles (os pais de um cônjuge, por exemplo). */
+/** Todas as pessoas ocultas a este email: o outro lado da família (salvo `verLado`), os ramos escolhidos e quem só se liga à árvore por eles (os pais de um cônjuge, por exemplo). */
 export function ocultosDe(pm: Perms, email: string): Set<string> {
   const H = new Set<string>();
-  if (pm.admin || !pm.ocultar.length) return H;
+  if (pm.admin) return H;
+  const outro = pm.verLado ? '' : outroLado(email);
+  if (outro) for (const [id, s] of LADO) if (s === outro) H.add(id);
   for (const r of pm.ocultar) for (const x of ramoDe(r)) H.add(x);
+  if (!H.size) return H;
   const P = protegidos(email);
   for (const x of P) H.delete(x);
   const com = alcance(P, H);

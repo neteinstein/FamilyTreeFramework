@@ -61,7 +61,7 @@ export function renderMain(edits: Edits, who: string, pm: Perms, oc: Set<string>
   const ve = <T>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).filter(([id]) => !oc.has(id)));
   const f = filterTree(TREE.people.map(p => p.id).filter(id => !oc.has(id)));
   const tree = !oc.size ? TREE : { ...f, config: TREE.config && { ...TREE.config, egos: TREE.config.egos.filter(e => !oc.has(e.id)) } };
-  const { ocultar: _o, ...perm } = pm, contact = contactsFor(pm, edits);
+  const { ocultar: _o, verLado: _v, ...perm } = pm, contact = contactsFor(pm, edits);
   const page = withTitle(pm.admin ? PAGE : strip(PAGE, 'ADM'), titulo);
   return fill(page, {
     TREE: safe(titulo ? { ...tree, config: { ...tree.config, titulo } } : tree),

@@ -4,9 +4,9 @@ import type { Acl, Contact, Edits, Perms } from './types';
 export function permsOf(acl: Acl, email: string | null | undefined): Perms {
   const e = (email || '').toLowerCase();
   const fechar = acl[e] && Array.isArray(acl[e].fechar) ? acl[e].fechar! : [];
-  if (e === ADMIN) return { moradas: true, emails: true, editar: true, partilhar: true, profissoes: true, admin: true, fechar, ocultar: [] };
-  const { fechar: _f, ocultar: oc, ...stored } = acl[e] || {};
-  return { ...DEFAULT_PERMS, ...stored, admin: false, fechar, ocultar: Array.isArray(oc) ? oc : [] };
+  if (e === ADMIN) return { moradas: true, emails: true, editar: true, partilhar: true, profissoes: true, admin: true, fechar, ocultar: [], verLado: true };
+  const { fechar: _f, ocultar: oc, verLado, ...stored } = acl[e] || {};
+  return { ...DEFAULT_PERMS, ...stored, admin: false, fechar, ocultar: Array.isArray(oc) ? oc : [], verLado: verLado === true };
 }
 
 /** Id da pessoa na árvore a que corresponde este email ('' se nenhuma). */

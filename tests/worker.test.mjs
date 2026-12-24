@@ -293,7 +293,7 @@ describe('acessos (administrador)', () => {
     assert.deepEqual(l.map(x => x.email), FIXTURE.comAcesso);
     assert.equal(l[0].admin, true);
     assert.equal(l.find(x => x.email === USER).id, 'rui');
-    assert.deepEqual(l.find(x => x.email === USER).p, { moradas: false, emails: false, editar: true, partilhar: true, profissoes: false, admin: false, fechar: [], ocultar: [] });
+    assert.deepEqual(l.find(x => x.email === USER).p, { moradas: false, emails: false, editar: true, partilhar: true, profissoes: false, admin: false, fechar: [], ocultar: [], verLado: false });
   });
 
   test('dar e tirar permissões muda o que a pessoa vê e pode fazer', async () => {
@@ -363,6 +363,27 @@ describe('acessos (administrador)', () => {
     assert.equal(await oc(ADMIN, USER, ['fer']), 400);
     assert.equal(await oc(ADMIN, USER, ['naoexiste']), 400);
     assert.equal(await oc(ADMIN, USER, 'marta'), 400);
+  });
+
+  test('o outro lado da família fica oculto por omissão e pode mostrar-se', async () => {
+    const ve = async e => new Set(injected(await page(e), 'TREE').people.map(q => q.id));
+    const falta = async e => { const v = await ve(e); return TREE.people.filter(q => !v.has(q.id)); };
+    const lado = (s, menos) => TREE.people.filter(q => q.s === s && q.id !== menos).map(q => q.id).sort();
+    assert.deepEqual((await falta('silvia@example.test')).map(q => q.id).sort(), lado('m', 'rui'));
+    assert.deepEqual((await falta('nuno@example.test')).map(q => q.id).sort(), lado('p', 'ana'));
+    assert.equal((await falta(USER)).length, 0, 'o casal central vê os dois lados');
+    assert.equal((await falta(ADMIN)).length, 0);
+    const l = await (await as(ADMIN, '/api/admin')).json();
+    assert.equal(l.find(u => u.email === 'silvia@example.test').outro, 'm');
+    assert.equal(l.find(u => u.email === USER).outro, '');
+
+    const muda = verLado => set(ADMIN, { email: 'silvia@example.test', perm: 'ocultar', ids: [], verLado });
+    assert.equal((await muda('sim')).status, 400);
+    assert.equal((await muda(true)).status, 200);
+    assert.equal((await falta('silvia@example.test')).length, 0);
+    assert.equal(injected(await page('silvia@example.test'), 'PERM').verLado, undefined);
+    assert.equal((await muda(false)).status, 200);
+    assert.ok((await falta('silvia@example.test')).length);
   });
 });
 

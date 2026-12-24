@@ -4,7 +4,7 @@ import type { MiddlewareHandler } from 'hono';
 import { who } from './auth';
 import { ADMIN, COM_ACESSO, DATE, FIELDS, FOTO_TYPES, ID, MAX_FOTO, ORIGIN, PESSOAS, TOKEN, TTL } from './config';
 import { BASE_HEADERS, html, json, readJson, txt } from './http';
-import { ocultosDe, podeOcultar } from './ocultos';
+import { ocultosDe, outroLado, podeOcultar } from './ocultos';
 import { TITULO0, exists, renderMain, renderShared } from './page';
 import { permsOf } from './perms';
 import { appendLog, expired, getAcl, getConfig, getEdits, getShare, putAcl, putConfig, putEdits, randomToken } from './store';
@@ -84,7 +84,7 @@ app.all('/api/admin', async c => {
   if (!pm.admin) return txt('Sem permissão.', 403);
   if (c.req.method === 'GET') {
     const all = [...new Set([ADMIN, ...COM_ACESSO, ...Object.keys(acl)])];
-    return json(all.map(e => ({ email: e, id: PESSOAS[e] || null, admin: e === ADMIN, p: permsOf(acl, e) })));
+    return json(all.map(e => ({ email: e, id: PESSOAS[e] || null, admin: e === ADMIN, outro: outroLado(e), p: permsOf(acl, e) })));
   }
   if (c.req.method !== 'POST') return txt('Método não permitido.', 405);
   const b = await readJson(c.req.raw);
@@ -99,10 +99,12 @@ app.all('/api/admin', async c => {
     if (k === 'ocultar') {
       if (e === ADMIN) return txt('O administrador vê sempre tudo.', 400);
       if (!ids.every(x => exists(x) && podeOcultar(e, x))) return txt('Esse ramo inclui a própria pessoa ou o casal central.', 400);
+      if (b.verLado !== undefined && typeof b.verLado !== 'boolean') return txt('Permissão inválida.', 400);
+      if (typeof b.verLado === 'boolean') cur.verLado = b.verLado;
     }
     cur[k] = [...new Set(ids as string[])];
     await putAcl(c.env.DATA, { ...acl, [e]: cur });
-    await appendLog(c.env.DATA, { acl: e, perm: k, ids: cur[k], by: email, at: now() });
+    await appendLog(c.env.DATA, { acl: e, perm: k, ids: cur[k], ...(k === 'ocultar' ? { verLado: cur.verLado === true } : {}), by: email, at: now() });
     return json({ ok: true, p: permsOf({ ...acl, [e]: cur }, e) });
   }
   if (e === ADMIN) return txt('Email inválido.', 400);

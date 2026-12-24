@@ -16,7 +16,7 @@ export const PESSOAS: Record<string, string> = privado.pessoas;
 export const PROFISSOES: Record<string, string> = privado.profissoes;
 export const MORADAS: Record<string, string> = privado.moradas;
 
-export const DEFAULT_PERMS: Omit<Perms, 'admin' | 'fechar' | 'ocultar'> = { moradas: false, emails: false, editar: true, partilhar: true, profissoes: false };
+export const DEFAULT_PERMS: Omit<Perms, 'admin' | 'fechar' | 'ocultar' | 'verLado'> = { moradas: false, emails: false, editar: true, partilhar: true, profissoes: false };
 /** O casal central (os dois primeiros de `config.egos`): nunca pode ficar oculto. */
 export const CENTRO: string[] = tree.config.egos.slice(0, 2).map(e => e.id);
 /** Limite de caracteres de cada campo editável. */
