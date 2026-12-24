@@ -285,7 +285,12 @@ geração (`r`) e a ordem de partida em cada linha (`x`).
   Só acontece com `FOLDMIN` pessoas ou mais acima dos bisavós (a família de exemplo abre toda
   à vista), nunca nos links partilhados, e a impressão ignora-o. O que cada pessoa abriu fica
   guardado na sessão.
-- Os nomes das gerações ficam numa coluna fixa à esquerda (`#gens`).
+- Os nomes das gerações ficam numa coluna fixa à esquerda (`#gens`). Por baixo de cada nome vêm
+  as décadas da linha, da década em que nasceu o mais velho à do mais novo ("1840–1880").
+  O ano é o do nascimento ou do batismo (`b`, `bap`) ou o aproximado (`cy`, `ca`); quem não tem
+  nenhum e casou antes de 1900 entra pelo primeiro casamento, 25 anos antes, e nesse caso o
+  intervalo leva "c." se for essa estimativa a dar uma das pontas. Sem datas na linha, fica só
+  o nome; com a árvore muito pequena, também.
 - Controlos: uma só linha (pesquisa, "Ir para…", Árvore/Lista, menu "Ver", atalhos). O menu
   "Ver" tem "Realçar ligação", "Ajuda de cores", "Só incompletas" e "Árvore pequena". Os
   botões de tamanho, o mapa pequeno e as legendas ficam dentro da caixa da árvore; as
@@ -296,7 +301,7 @@ geração (`r`) e a ordem de partida em cada linha (`x`).
   - Os controlos ficam em duas linhas e o botão dos atalhos de teclado desaparece nos ecrãs de toque.
   - Por cima do desenho ficam só os botões de tamanho e o de ecrã completo. "Ver como", a
     contagem de caixas realçadas e as legendas passam para uma faixa por baixo da árvore.
-  - A coluna das gerações fica estreita, com os nomes ao alto.
+  - A coluna das gerações fica estreita, com os nomes ao alto e as décadas ao lado.
   - Dois dedos aumentam e diminuem a árvore (só a árvore, não a página).
   - A ficha começa minimizada e fica presa ao fundo do ecrã; um toque abre-a. Controlos,
     árvore, faixa e ficha cabem num ecrã.
