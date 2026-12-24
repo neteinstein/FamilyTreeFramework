@@ -336,6 +336,39 @@ kbd{font:600 13px/1 Inter,system-ui,sans-serif;border:1px solid var(--line);bord
 @media (prefers-reduced-motion:reduce){.pubp summary::before{transition:none}}
 /* Esquemas (src/page/app.js, "Esquemas"): escolha no topo da página e cores dos ramos (0-3 da pessoa central, 4-7 do cônjuge) */
 /* Tons frios para os quatro ramos da pessoa central, quentes para os do cônjuge; ramos vizinhos têm cores bem diferentes. */
+/* ===== Estilo clássico ("Estilo" no topo; app.js, no fim): preto e branco, com ar de árvore impressa =====
+   Os lados deixam de se distinguir pela cor: moldura dupla e linha contínua num, moldura simples e linha tracejada no outro, moldura
+   grossa para as duas famílias e fina cinzenta para as outras. A "Ajuda de cores" continua a cores, porque só serve para isso. */
+.topS{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 16px;margin-top:10px}.topS .esqS{position:static;margin:0}
+@media(min-width:760px){.topS{position:absolute;top:34px;right:0;margin:0}}@media(min-width:760px) and (max-width:1180px){.topS{flex-direction:column;align-items:flex-end;top:20px}}
+:root.classico{--bg:light-dark(#fff,#0c0c0c);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#555,#b0b0b0);--forest:var(--bg);--card:light-dark(#fff,#141414);--line:light-dark(#777,#888);--hair:light-dark(#ccc,#3a3a3a);
+--band:light-dark(#00000008,#ffffff0a);--pside:light-dark(#111,#f2f2f2);--mside:light-dark(#4a4a4a,#c4c4c4);--xside:light-dark(#767676,#8f8f8f);--gold:light-dark(#111,#f2f2f2);--meet:light-dark(#111,#f2f2f2);--both:light-dark(#666,#aaa);
+--soft:light-dark(#f6f6f6,#181818);--empty:light-dark(#fafafa,#101010);--rx:light-dark(#767676,#8f8f8f);--r0:light-dark(#000,#fff);--r1:light-dark(#3d3d3d,#d4d4d4);--r2:light-dark(#5e5e5e,#b0b0b0);--r3:light-dark(#767676,#8f8f8f);
+--r4:light-dark(#000,#fff);--r5:light-dark(#3d3d3d,#d4d4d4);--r6:light-dark(#5e5e5e,#b0b0b0);--r7:light-dark(#767676,#8f8f8f)}
+.classico body,.classico :is(button,input,select,textarea){font-family:"Times New Roman",Times,Georgia,serif}
+.classico :is(h1,h2,h3,.p b){font-family:"Times New Roman",Times,Georgia,serif}
+.classico :is(a,a:visited){color:var(--ink)}
+.classico :is(img,.wmac .wb){filter:grayscale(1)}
+.classico header{color:var(--ink);border-bottom:4px double var(--ink)}
+.classico :is(header p,.acct,.acct a,.esqS){color:var(--ink)}
+.classico #esqC rect{rx:0}
+.classico .esqS select{color:var(--ink);background:var(--card);border-color:var(--ink)}
+.classico .tabs{border-bottom-color:var(--hair)}.classico .tabs button{color:var(--mute)}.classico .tabs button:is(:hover,[aria-selected=true]){color:var(--ink)}.classico .tabs button:focus-visible{outline-color:var(--ink)}
+.classico header .bar{background:var(--hair)}
+.classico body :not(.wb):not([type=radio]){border-radius:0!important}
+.classico input{accent-color:var(--ink)!important}
+.classico #esqC text{font-family:"Times New Roman",Times,Georgia,serif}
+.classico :is(.mk,.mk:visited){background:var(--ink);color:var(--bg)}
+.classico .pin text{fill:var(--bg)}
+.classico .p{border:3px double var(--c);border-radius:0;box-shadow:none;text-align:center}
+.classico .p em{color:var(--mute)}
+.classico .p[data-s=m]{border:1px solid var(--ink)}.classico .p[data-s=k]{border:3px solid var(--ink)}.classico .p[data-s=x]{border:1px solid var(--xside)}
+.classico .p:hover{background:var(--soft);box-shadow:none}
+.classico .p:is(.empty,.col){border:1px dashed var(--mute)}.classico .p.upc{border-top-style:dashed}
+.classico .p.me{background:var(--ink)}.classico .p.me :is(b,small,em,span){color:var(--bg)}
+.classico .p.sel{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
+.classico #lines path:is([style*="--r4"],[style*="--r5"],[style*="--r6"],[style*="--r7"],[style*="--mside"]){stroke-dasharray:9 5;stroke-linecap:butt}
+.classico #lsM i{background:repeating-linear-gradient(90deg,var(--mside) 0 9px,transparent 9px 14px)!important}
 :root{--rx:light-dark(#6b756d,#98a39b);--r0:light-dark(#2e6b50,#6cc39b);--r1:light-dark(#4a5a9a,#98a6ea);--r2:light-dark(#1f7a85,#5fc3cf);--r3:light-dark(#77802c,#b9c26a);--r4:light-dark(#8c2f45,#e58a9c);--r5:light-dark(#9a741f,#d9b765);--r6:light-dark(#7a4a86,#c79bd6);--r7:light-dark(#b85c2e,#e89a72)}
 .esqS{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin:10px 0 0 auto;font-size:14px;color:#d9d8c8}
 .esqS select{min-height:36px;padding:0 8px;border-radius:8px;border:1px solid #ffffff40;background:#ffffff14;color:#f7f3e8;font:inherit;font-size:15px;cursor:pointer}
@@ -387,36 +420,3 @@ body[data-esq=ramo] :is(#zi,#zo,#fit){display:none}
 @media(max-width:700px){.layout>#info.min{position:sticky;bottom:max(8px,env(safe-area-inset-bottom,0px));z-index:6;box-shadow:0 6px 22px #0000003d}
 /* Em ecrã completo fica por baixo da faixa, em vez de tapar o cimo da árvore. */
 .tw>#info.min{position:relative;top:auto;right:auto;width:auto;max-height:none;margin:0 12px max(8px,env(safe-area-inset-bottom,0px))}.tw:has(>#info.min) .tbar{padding-bottom:8px}}
-/* ===== Estilo clássico ("Estilo" no topo; app.js, no fim): preto e branco, com ar de árvore impressa =====
-   Os lados deixam de se distinguir pela cor: moldura dupla e linha contínua num, moldura simples e linha tracejada no outro, moldura
-   grossa para as duas famílias e fina cinzenta para as outras. A "Ajuda de cores" continua a cores, porque só serve para isso. */
-.topS{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px 16px;margin-top:10px}.topS .esqS{position:static;margin:0}
-@media(min-width:760px){.topS{position:absolute;top:34px;right:0;margin:0}}@media(min-width:760px) and (max-width:1180px){.topS{flex-direction:column;align-items:flex-end;top:20px}}
-:root.classico{--bg:light-dark(#fff,#0c0c0c);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#555,#b0b0b0);--forest:var(--bg);--card:light-dark(#fff,#141414);--line:light-dark(#777,#888);--hair:light-dark(#ccc,#3a3a3a);
---band:light-dark(#00000008,#ffffff0a);--pside:light-dark(#111,#f2f2f2);--mside:light-dark(#4a4a4a,#c4c4c4);--xside:light-dark(#767676,#8f8f8f);--gold:light-dark(#111,#f2f2f2);--meet:light-dark(#111,#f2f2f2);--both:light-dark(#666,#aaa);
---soft:light-dark(#f6f6f6,#181818);--empty:light-dark(#fafafa,#101010);--rx:light-dark(#767676,#8f8f8f);--r0:light-dark(#000,#fff);--r1:light-dark(#3d3d3d,#d4d4d4);--r2:light-dark(#5e5e5e,#b0b0b0);--r3:light-dark(#767676,#8f8f8f);
---r4:light-dark(#000,#fff);--r5:light-dark(#3d3d3d,#d4d4d4);--r6:light-dark(#5e5e5e,#b0b0b0);--r7:light-dark(#767676,#8f8f8f)}
-.classico body,.classico :is(button,input,select,textarea){font-family:"Times New Roman",Times,Georgia,serif}
-.classico :is(h1,h2,h3,.p b){font-family:"Times New Roman",Times,Georgia,serif}
-.classico :is(a,a:visited){color:var(--ink)}
-.classico :is(img,.wmac .wb){filter:grayscale(1)}
-.classico header{color:var(--ink);border-bottom:4px double var(--ink)}
-.classico :is(header p,.acct,.acct a,.esqS){color:var(--ink)}
-.classico #esqC rect{rx:0}
-.classico .esqS select{color:var(--ink);background:var(--card);border-color:var(--ink)}
-.classico .tabs{border-bottom-color:var(--hair)}.classico .tabs button{color:var(--mute)}.classico .tabs button:is(:hover,[aria-selected=true]){color:var(--ink)}.classico .tabs button:focus-visible{outline-color:var(--ink)}
-.classico header .bar{background:var(--hair)}
-.classico body :not(.wb):not([type=radio]){border-radius:0!important}
-.classico input{accent-color:var(--ink)!important}
-.classico #esqC text{font-family:"Times New Roman",Times,Georgia,serif}
-.classico :is(.mk,.mk:visited){background:var(--ink);color:var(--bg)}
-.classico .pin text{fill:var(--bg)}
-.classico .p{border:3px double var(--c);border-radius:0;box-shadow:none;text-align:center}
-.classico .p em{color:var(--mute)}
-.classico .p[data-s=m]{border:1px solid var(--ink)}.classico .p[data-s=k]{border:3px solid var(--ink)}.classico .p[data-s=x]{border:1px solid var(--xside)}
-.classico .p:hover{background:var(--soft);box-shadow:none}
-.classico .p:is(.empty,.col){border:1px dashed var(--mute)}.classico .p.upc{border-top-style:dashed}
-.classico .p.me{background:var(--ink)}.classico .p.me :is(b,small,em,span){color:var(--bg)}
-.classico .p.sel{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
-.classico #lines path:is([style*="--r4"],[style*="--r5"],[style*="--r6"],[style*="--r7"],[style*="--mside"]){stroke-dasharray:9 5;stroke-linecap:butt}
-.classico #lsM i{background:repeating-linear-gradient(90deg,var(--mside) 0 9px,transparent 9px 14px)!important}

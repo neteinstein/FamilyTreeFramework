@@ -307,7 +307,7 @@ do início do `style.css`, com par claro/escuro.
 ### Estilo clássico
 
 "Estilo → Clássico", no topo, põe o site todo a preto e branco, com ar de árvore impressa. É independente do esquema da árvore e
-fica guardado em cada browser (`arvore-estilo`). É só CSS: a classe `classico` no `<html>` troca as variáveis de cor, no fim de `style.css`;
+fica guardado em cada browser (`arvore-estilo`). É só CSS: a classe `classico` no `<html>` troca as variáveis de cor, num bloco próprio de `style.css`;
 cores novas devem ser variáveis, para o estilo as apanhar. Os lados da família distinguem-se pela moldura e pelo traço, e não pela cor. A
 "Ajuda de cores" (menu "Ver") continua a cores.
 
