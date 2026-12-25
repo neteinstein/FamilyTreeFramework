@@ -1286,3 +1286,19 @@ test('antepassados comuns: cada casal tem o seu tom de vermelho, igual em todos 
   await p.selectOption('#egoSel', ego);
   await done(p);
 });
+test('quem entrou é a pessoa central nos esquemas, mesmo com um endereço centrado em quem não tem família à vista, e pode sempre voltar a si', async () => {
+  const p = await open('marta@example.test', '/#ana');
+  const centro = () => p.locator('#esqC .eq.me').first().getAttribute('data-id');
+  assert.equal(await p.locator('#egoSel').inputValue(), 'marta');
+  for (const k of ['foco', 'leque', 'corredores']) {
+    await p.selectOption('#esq', k);
+    assert.equal(await centro(), 'marta', k);
+    await p.selectOption('#egoSel', 'rui');
+    assert.equal(await centro(), 'rui', k + ': outra pessoa central');
+    assert.equal(await p.locator('#esqMsg').isVisible(), false, k + ': a ficha acompanha a pessoa central');
+    await p.selectOption('#egoSel', 'marta');
+    assert.equal(await centro(), 'marta', k + ': de volta a quem entrou');
+  }
+  await p.selectOption('#esq', '');
+  await done(p);
+});
