@@ -28,13 +28,14 @@ test('datas no formato AAAA-MM-DD', () => {
 });
 
 test('campos dos registos (bap, bh, ofi, esc, casn) bem formados', () => {
-  const TXT = ['bapl', 'pad', 'res', 'ob', 'ofil', 'sib', 'sep', 'cm', 'fis'];
+  const TXT = ['bapl', 'pad', 'res', 'ob', 'ofil', 'sib', 'sep', 'cm', 'fis', 'hist'];
   const LST = ['ofi', 'mor', 'emi', 'mil'];
   for (const p of TREE.people) {
     if (p.bap !== undefined) assert.ok(validDate(p.bap), `${p.id}.bap = ${p.bap}`);
     if (p.bap && p.b) assert.ok(p.b <= p.bap, `${p.id}: batizado antes de nascer`);
     if (p.bh !== undefined) assert.match(p.bh, /^([01]\d|2[0-3]):[0-5]\d$/, `${p.id}.bh = ${p.bh}`);
     for (const k of LST) if (p[k] !== undefined) assert.ok(Array.isArray(p[k]) && p[k].length && p[k].every(o => typeof o === 'string' && o), `${p.id}.${k}`);
+    if (p.rod !== undefined) assert.ok(p.rod === true && !TREE.couples.some(c => c[2].includes(p.id)), `${p.id}.rod: só true, e só em quem não tem pais na árvore`);
     if (p.esc !== undefined) assert.equal(typeof p.esc, 'boolean', `${p.id}.esc`);
     for (const k of TXT) if (p[k] !== undefined) assert.ok(typeof p[k] === 'string' && p[k], `${p.id}.${k}`);
   }
