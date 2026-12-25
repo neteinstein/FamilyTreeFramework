@@ -493,7 +493,8 @@ describe('página aberta diretamente (dist/preview.html)', () => {
   test('esquema Leque: os antepassados em anéis, e carregar num abre a ficha', async () => {
     await p.selectOption('#esq', 'leque');
     const ids = await eqs();
-    for (const id of ancs('ana', 8)) assert.ok(ids.includes(id), id);
+    for (const id of ancs('ana')) assert.ok(ids.includes(id), id + ' no leque');
+    assert.equal(await p.locator('#esqC .esqN').count(), 0, 'sem aviso de antepassados de fora');
     const avo = ancs('ana', 2).at(-1);
     await p.locator(`#esqC .eq[data-id="${avo}"]`).first().click();
     assert.equal(await p.locator('#esqC .eq.sel').first().getAttribute('data-id'), avo);
