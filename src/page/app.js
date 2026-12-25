@@ -280,7 +280,8 @@ function setEgo(key,keep,focus){if(!egoId(key))key=SHARE&&egoId(SHARE.root)?SHAR
  show(keep&&byId[selId]?selId:ego);
  if(focus)center(ego,true);
 }
-egoSel.addEventListener('change',()=>setEgo(egoSel.value,true));
+// Num esquema, a ficha e a vista vão para a nova pessoa central: a que estava aberta pode não estar lá desenhada.
+egoSel.addEventListener('change',()=>ESQ?setEgo(egoSel.value,false,true):setEgo(egoSel.value,true));
 // Endereço: #central[/pessoa aberta[/geração realçada]], ex.: #ana/rui/avos. Guardar ou partilhar o link volta à mesma vista.
 const slug=t=>norm(t).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function rowSlug(r){const l=gens.querySelector('.rl[data-r="'+r+'"]');return(l&&slug(rlNome(l)))||'g'+r}
@@ -1211,6 +1212,8 @@ async function loadAdm(){const el=document.getElementById('adm');if(!el||!PERM.a
  el.innerHTML='<table><thead><tr><th>Email</th><th>Pessoa</th>'+ADMP.map(x=>'<th class="c">'+x[1]+'</th>').join('')+'<th>Ramos fechados</th><th>Ramos ocultos</th></tr></thead><tbody>'+l.map(u=>'<tr><td>'+esc(u.email)+(u.admin?' <small>· administrador</small>':'')+'</td><td>'+(u.id&&byId[u.id]?whoB(byId[u.id]):'<small>sem pessoa</small>')+'</td>'+ADMP.map(([k,t])=>'<td class="c"><input type="checkbox" aria-label="'+t+': '+esc(u.email)+'" data-u="'+esc(u.email)+'" data-k="'+k+'"'+(u.p[k]?' checked':'')+(u.admin?' disabled':'')+'></td>').join('')+'<td><button type="button" class="mk2" data-fe="'+esc(u.email)+'" data-v="'+esc((u.p.fechar||[]).join(','))+'">'+feLbl(u.p.fechar)+'</button></td><td>'+(u.admin?'<small>vê tudo</small>':'<button type="button" class="mk2" data-oc="'+esc(u.email)+'" data-p="'+esc(u.id||'')+'" data-v="'+esc((u.p.ocultar||[]).join(','))+(u.outro?'" data-l="'+u.outro+(u.p.verLado?'':'" data-lo="1'):'')+'">'+ocLbl(u)+'</button>')+'</td></tr>').join('')+'</tbody></table>'}catch(err){el.textContent='Não foi possível carregar: '+err.message}}
 document.getElementById('adm')?.addEventListener('change',async e=>{const c=e.target.closest('input[data-k]');if(!c)return;c.disabled=true;try{await api('/api/admin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:c.dataset.u,perm:c.dataset.k,on:c.checked})})}catch(err){c.checked=!c.checked;alert('Não foi possível guardar: '+err.message)}c.disabled=false});
 [...egoSel.options].forEach(o=>{if(!egoId(o.value))o.remove()});
+// Quem entrou está sempre na lista, para poder voltar a si depois de escolher outra pessoa.
+if(egoId(ME)&&!KEY[ME]&&![...egoSel.options].some(o=>o.value===ME))egoSel.insertAdjacentHTML('afterbegin','<option value="'+ME+'">'+esc(byId[ME].sh)+'</option>');
 
 // ===== Esquemas: outras maneiras de desenhar a árvore, à escolha no topo da página =====
 // '' é a árvore completa (a de sempre, em #wrap). Os outros desenham-se em #esqV a partir da pessoa central, com posições calculadas
@@ -1365,7 +1368,7 @@ function esqSel(id){if(!ESQ)return;let foc=false;
  esqC.querySelectorAll('.eq').forEach(g=>{const on=g.dataset.id===id;g.classList.toggle('sel',on);g.setAttribute('tabindex',on&&!foc?0:-1);if(on)foc=true});if(!foc)esqC.querySelector('.eq')?.setAttribute('tabindex',0);
  const on=new Set();EN.forEach(n=>{if(n.id===id)for(let x=n;x&&x.prev;x=x.prev)on.add(EN.indexOf(x))});
  esqC.querySelectorAll('.el[data-n]').forEach(l=>l.classList.toggle('on',on.has(+l.dataset.n)));
- const fora=byId[id]&&!foc;esqMsg.hidden=!fora;if(fora)esqMsg.innerHTML='<span><b>'+esc(esqNome(byId[id]))+'</b> não aparece neste esquema.</span>'+(byId[id].n?'<button type="button" class="mk2" data-esmk="'+id+'">Tornar central</button>':'')+'<button type="button" class="mk2" data-escl="'+id+'">Ver na árvore completa</button>'}
+ const fora=byId[id]&&!foc&&id!==ego;esqMsg.hidden=!fora;if(fora)esqMsg.innerHTML='<span><b>'+esc(esqNome(byId[id]))+'</b> não aparece neste esquema.</span>'+(byId[id].n?'<button type="button" class="mk2" data-esmk="'+id+'">Tornar central</button>':'')+'<button type="button" class="mk2" data-escl="'+id+'">Ver na árvore completa</button>'}
 /** Põe a pessoa à vista: abre o que for preciso (antepassados, irmãos, ramo) e centra-a. */
 function esqCenter(id,smooth){if(!ESQ||!byId[id])return;const tem=()=>EN.find(n=>n.id===id&&!n.dup)||EN.find(n=>n.id===id);
  if(!tem()&&(ESQ==='foco'||ESQ==='corredores')){for(const r of[ego,...esqConj()]){const L=[r,...ancOf(r)];
@@ -1376,7 +1379,7 @@ function esqCenter(id,smooth){if(!ESQ||!byId[id])return;const tem=()=>EN.find(n=
  esqV.scrollTo({left:esqV.scrollLeft+a.left-v.left+n.px-esqV.clientWidth/2,top:esqV.scrollTop+a.top-v.top+n.py-esqV.clientHeight/2,behavior:smooth&&!rm?'smooth':'auto'})}
 function esqZoom(v){const n=EN.find(x=>x.id===selId)||EN.find(x=>x.id===ego);EZ=Math.min(1.6,Math.max(Math.min(.4,esqAjusta()),v));esqRender();if(n)esqCenter(n.id)}
 /** Ao abrir um esquema: se quase coubesse em altura, começa em cima; senão, centra na pessoa. */
-function esqInicio(){esqCenter(selId);if(esqC.offsetHeight<esqV.clientHeight*1.25)esqV.scrollTop=0}
+function esqInicio(){esqCenter(selId);if(!EN.some(n=>n.id===selId))esqCenter(ego);if(esqC.offsetHeight<esqV.clientHeight*1.25)esqV.scrollTop=0}
 /** Muda de esquema. temp: só por agora (para imprimir), sem guardar. */
 function setEsq(k,temp){if(!temp){ABR.clear();IRM.clear();ESR=[]}ESQ=ESQS.includes(k)?k:'';esqSl.value=ESQ;document.body.classList.toggle('esq-on',!!ESQ);document.body.dataset.esq=ESQ;esqV.hidden=!ESQ;if(!ESQ){esqLg.hidden=true;esqMsg.hidden=true}
  if(!temp)try{localStorage.setItem('arvore-esquema',ESQ)}catch(err){}
@@ -1457,7 +1460,8 @@ const ligN=n=>n?n+(n===1?' pessoa em comum':' pessoas em comum'):'sem pessoas em
 
 // Ao entrar, a árvore abre centrada em quem entrou (ME). Só sem pessoa associada ao email vale a última escolha guardada.
 let k0=egoId(ME)?ME:E0;if(!egoId(ME))try{k0=localStorage.getItem('arvore-ego:'+WHO)||k0}catch(err){}
-const H0=readHash();if(egoId(H0.k))k0=H0.k;
+// O endereço manda, salvo se levar a alguém sem família à vista (os ramos ocultos a quem entrou): aí fica quem entrou.
+const H0=readHash();if(egoId(H0.k)&&!(egoId(ME)&&ancOf(ME).length&&!ancOf(egoId(H0.k)).length))k0=H0.k;
 {CFG=(PERM.fechar||[]).join(',');let c=null;try{c=JSON.parse(sessionStorage.getItem('arvore-col:'+WHO)||'null')}catch(err){}const ok=c&&c.cfg===CFG;
  (ok&&Array.isArray(c.col)?c.col:PERM.fechar||[]).forEach(x=>{if(byId[x]&&childrenOf(x).length)COL.add(x)});
  // Sem estado guardado nesta sessão, a árvore abre recolhida nos bisavós (ver foldDef).
