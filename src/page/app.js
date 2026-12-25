@@ -248,6 +248,18 @@ function meetOf(e){const out=new Set();out.both=new Set();
   const up=new Set(C.flatMap(ancOf));for(const c of C)(up.has(c)?out.both:out).add(c)}
  for(const c of out)out.both.delete(c);
  return out}
+/** Tom de vermelho (0–7) de cada antepassado comum: um por casal, igual em todos os sítios onde o casal aparece. Os casais em que
+ *  os ramos se unem escolhem primeiro; os outros evitam o tom dos filhos e o dos dois casais ao lado na mesma geração. */
+const TONS=8;let MCOR=new Map();
+function meetCor(M){const S=new Set([...M,...M.both]),G=[],de=new Map(),T=new Map(),uso=new Array(TONS).fill(0);
+ for(const id of S){if(de.has(id))continue;const c=couples.find(c=>c[1]&&(c[0]===id||c[1]===id)&&S.has(c[0])&&S.has(c[1])&&!de.has(c[0])&&!de.has(c[1])),g=c?[c[0],c[1]]:[id];G.push(g);g.forEach(x=>de.set(x,g))}
+ const ord=(a,b)=>byId[b[0]].r-byId[a[0]].r||byId[a[0]].x-byId[b[0]].x,un=g=>g.some(x=>M.has(x));
+ const L=[...G].sort(ord);
+ for(const g of [...G.filter(un).sort(ord),...G.filter(g=>!un(g)).sort(ord)]){const i=L.indexOf(g),v=[-2,-1,1,2].map(d=>L[i+d]).filter(h=>h&&byId[h[0]].r===byId[g[0]].r),nao=new Set();
+  for(const h of v)if(T.has(h))nao.add(T.get(h));
+  for(const k of g.flatMap(childrenOf)){const h=de.get(k);if(h&&T.has(h))nao.add(T.get(h))}
+  let t=-1;for(let k=0;k<TONS;k++)if(!nao.has(k)&&(t<0||uso[k]<uso[t]))t=k;T.set(g,t);uso[t]++}
+ return new Map([...de].map(([id,g])=>[id,T.get(g)]))}
 function setEgo(key,keep,focus){if(!egoId(key))key=SHARE&&egoId(SHARE.root)?SHARE.root:egoId(E0)?E0:(people.find(p=>p.n&&p.gen===5)||people.find(p=>p.n)).id;if(KEY[key])key=KEY[key];ego=egoId(key);const E=byId[ego];
  for(const p of people)R[p.id]=relOf(ego,p.id);
  if(LNS.length){drawLines();pills()}
@@ -257,7 +269,7 @@ function setEgo(key,keep,focus){if(!egoId(key))key=SHARE&&egoId(SHARE.root)?SHAR
  document.querySelectorAll('.p').forEach(b=>{b.querySelector('em').textContent=R[b.dataset.id]});
  document.querySelectorAll('.rl').forEach(l=>{const o=+l.dataset.r-E.r;l.querySelector('.rn').textContent=o===0?(CASAL.includes(KEY[ego]||ego)?'Vocês':'Irmãos e primos'):RL[o]||''});rlCabe();
  document.querySelectorAll('.p').forEach(b=>b.classList.toggle('me',b.dataset.id===ego));
- {const M=meetOf(ego),lg=document.getElementById('meetLg'),bl=document.getElementById('bothLg');document.querySelectorAll('#stage .p').forEach(b=>{b.classList.toggle('meet',M.has(b.dataset.id));b.classList.toggle('both',M.both.has(b.dataset.id))});
+ {const M=meetOf(ego),lg=document.getElementById('meetLg'),bl=document.getElementById('bothLg');MCOR=meetCor(M);document.querySelectorAll('#stage .p').forEach(b=>{const t=MCOR.get(b.dataset.id);if(t>=0)b.dataset.m=t;else delete b.dataset.m;b.classList.toggle('meet',M.has(b.dataset.id));b.classList.toggle('both',M.both.has(b.dataset.id))});
   lgUpd()}
  const og=document.getElementById('egoOther');if(og)og.remove();
  if(!EGOS[key]&&![...egoSel.options].some(o=>o.value===key))egoSel.insertAdjacentHTML('beforeend','<optgroup id="egoOther" label="Pessoa central"><option value="'+key+'">'+esc(E.sh)+'</option></optgroup>');
@@ -1220,7 +1232,7 @@ const esqCorta=(s,w,f)=>{const n=Math.max(3,Math.floor(w/(f*.56)));return s.leng
 function esqLin(p){const w=esqNome(p).split(' ');return w.length>1?[w[0],w[w.length-1]]:[w[0],'']}
 const esqTxt=(x,y,s,f,c,w,ex)=>s?'<text x="'+x+'" y="'+y+'" font-size="'+f+'"'+(c?' class="'+c+'"':'')+(w?' font-weight="'+w+'"':'')+(ex||'')+'>'+esc(s)+'</text>':'';
 /** Abre um elemento que se pode carregar: a pessoa (data-id) com o nome completo para leitores de ecrã e no título. */
-const esqG=(id,cls,ex)=>'<g class="eq '+cls+'" data-id="'+id+'" role="button" tabindex="-1" aria-label="'+esc((byId[id].n||byId[id].ph)+', '+(R[id]||''))+'"'+(ex||'')+'><title>'+esc((byId[id].n||byId[id].ph)+(esqAnos(byId[id])?' ('+esqAnos(byId[id])+')':'')+(R[id]?' · '+R[id]:''))+'</title>';
+const esqG=(id,cls,ex)=>'<g class="eq '+cls+'" data-id="'+id+'"'+(MCOR.has(id)?' data-m="'+MCOR.get(id)+'"':'')+' role="button" tabindex="-1" aria-label="'+esc((byId[id].n||byId[id].ph)+', '+(R[id]||''))+'"'+(ex||'')+'><title>'+esc((byId[id].n||byId[id].ph)+(esqAnos(byId[id])?' ('+esqAnos(byId[id])+')':'')+(R[id]?' · '+R[id]:''))+'</title>';
 const esqPil=(x,y,w,t,act,id,lab,cor)=>'<g class="epl'+(cor?' cor':'')+'" data-'+act+'="'+id+'" role="button" tabindex="0" aria-label="'+esc(lab)+'"'+(cor?' style="--c:'+cor+'"':'')+'><title>'+esc(lab)+'</title><rect x="'+x+'" y="'+y+'" width="'+w+'" height="20" rx="10"/><text x="'+(x+w/2)+'" y="'+(y+14)+'" font-size="'+(cor?12:11)+'">'+t+'</text></g>';
 
 // --- foco e corredores: a árvore para cima, com cada ramo dentro do seu intervalo de colunas
