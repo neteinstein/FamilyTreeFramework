@@ -771,6 +771,10 @@ describe('página aberta diretamente (dist/preview.html)', () => {
   test('tab Mapas: filtro só com ascendentes e descendentes diretos de uma pessoa', async () => {
     await p.click('#t-map');
     const n = async () => p.evaluate(() => [...document.querySelectorAll('#maps .map:first-of-type g.pin text')].reduce((a, t) => a + Number(t.textContent), 0));
+    assert.equal(await p.inputValue('#mapw'), 'l', 'abre na linha direta da pessoa central');
+    assert.equal(await p.inputValue('#mapp'), 'ana');
+    await p.selectOption('#mapw', '');
+    assert.ok(await p.locator('#mapl').isHidden(), 'com "todas as pessoas", o campo Pessoa esconde-se');
     const all = await n();
     await p.selectOption('#mapw', 'l');
     await p.selectOption('#mapp', 'man');
@@ -1300,5 +1304,28 @@ test('quem entrou é a pessoa central nos esquemas, mesmo com um endereço centr
     assert.equal(await centro(), 'marta', k + ': de volta a quem entrou');
   }
   await p.selectOption('#esq', '');
+  await done(p);
+});
+test('ao entrar, todas as tabs ficam centradas em quem entrou, seja qual for o endereço', async () => {
+  const p = await open('marta@example.test', '/#rui');
+  const nome = TREE.people.find(x => x.id === 'marta').n, um = nome.split(' ')[0];
+  assert.equal(await p.locator('#egoSel').inputValue(), 'marta');
+  assert.equal(await p.locator('#stage .p.me').getAttribute('data-id'), 'marta', 'árvore');
+  assert.match(await p.locator('#sn h3').first().textContent(), new RegExp('^Família d[oa] ' + um), 'apelidos');
+  assert.match(await p.locator('#tr > div').first().textContent(), new RegExp('^À volta d[oa] ' + um), 'curiosidades');
+  // O parentesco escrito em cada tab é com quem entrou, não com o casal central.
+  const mae = TREE.couples.find(c => c[2].includes('marta'))[1];
+  assert.match(await p.locator(`#tl li.b:has([data-go=${mae}])`).first().textContent(), /Mãe/, 'linha do tempo');
+  await p.click('#t-map');
+  assert.equal(await p.locator('#mapp').inputValue(), 'marta', 'mapas');
+  await p.click('#t-ex');
+  assert.match(await p.locator('#exroot').textContent(), new RegExp(um), 'exportar');
+  // Quem escolhe outra pessoa muda também as tabs, e ao recarregar a escolha mantém-se.
+  await p.click('#t-arvore');
+  await p.selectOption('#egoSel', 'rui');
+  assert.doesNotMatch(await p.locator('#tr > div').first().textContent(), new RegExp('^À volta d[oa] ' + um));
+  await p.reload();
+  await p.waitForSelector('#stage .p:not(.hid)');
+  assert.equal(await p.locator('#egoSel').inputValue(), 'rui', 'ao recarregar');
   await done(p);
 });
