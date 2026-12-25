@@ -1227,9 +1227,37 @@ test('curiosidades: a árvore de exemplo tem um caso de cada uma', async () => {
   for (const t of ['O nome mais repetido', 'Tantas Marias', 'O apelido mais comum', 'Nome próprio e apelido', 'A maior ninhada', 'Os pais mais velhos',
     'As mães mais velhas', 'Aniversários partilhados', 'Colheitas (nascidos no mesmo ano)', 'Terra natal', 'A década mais fértil', 'Decano da família',
     'O casal mais "sincronizado"', 'O casamento mais antigo', 'O casamento mais longo', 'O casamento mais recente', 'Ano de casamentos', 'O mês dos casamentos',
-    'Emigração', 'Serviço militar', 'Alcunhas', 'A freguesia da família', 'O lugar com mais gente', 'Gerações na mesma terra', 'Irmãos casados com irmãos',
+    'Relevância histórica', 'Emigração', 'Serviço militar', 'Alcunhas', 'A freguesia da família', 'O lugar com mais gente', 'Gerações na mesma terra', 'Irmãos casados com irmãos',
     'Casamentos com dispensa', 'Casamento em família', 'As profissões mais frequentes', 'De pais para filhos', 'Irmãos com a mesma profissão',
     'Casais com a mesma profissão', 'Nome herdado dos avós', 'Ofícios de antigamente', 'A vida mais longa conhecida', 'Quem casou mais novo', 'Apelidos no feminino']) assert.ok(h.includes(t), 'falta: ' + t);
   assert.doesNotMatch(await p.locator('#tr').innerText(), /é [oa] [oa] /, 'alcunha com o artigo repetido');
+  await done(p);
+});
+
+test('quem foi abandonado em bebé tem uma marca no lugar da linha dos pais', async () => {
+  const p = await open(ADMIN);
+  const rod = TREE.people.filter(x => x.rod).map(x => x.id).sort(), id = rod[0];
+  assert.ok(rod.length, 'há pelo menos um caso');
+  assert.deepEqual((await p.locator('#stage .p .rod').evaluateAll(l => l.map(e => e.closest('.p').dataset.id))).sort(), rod);
+  const txt = await card(p, id);
+  assert.match(field(txt, 'PAIS|Pais'), /^Desconhecidos: foi abandonad[oa] em bebé/);
+  // A marca fica por cima da caixa, no espaço entre as gerações.
+  await p.evaluate(i => center(i), id); // abre o ramo, se estiver recolhido
+  await p.waitForSelector(`#stage .p[data-id=${id}]:not(.hid) .rod`);
+  const [m, c] = await p.locator(`#stage .p[data-id=${id}]`).evaluate(b => [b.querySelector('.rod').getBoundingClientRect(), b.getBoundingClientRect()].map(r => ({ t: r.top, b: r.bottom, l: r.left, r: r.right })));
+  assert.ok(m.b < c.t, 'por cima da caixa');
+  assert.ok(m.l >= c.l - 2 && m.r <= c.r + 2, 'não passa a largura da caixa');
+  await done(p);
+});
+
+test('relevância histórica: cargos e títulos na ficha e nas Curiosidades', async () => {
+  const p = await open(ADMIN);
+  const hs = TREE.people.filter(x => x.hist);
+  assert.ok(hs.length, 'há pelo menos um caso');
+  assert.match(await card(p, hs[0].id), /relevância histórica/i);
+  await p.locator('[role=tab]', { hasText: 'Curiosidades' }).click();
+  const txt = await p.locator('#p-tr').innerText();
+  assert.match(txt, /relevância histórica/i);
+  for (const x of hs) assert.ok(txt.includes(x.hist.replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, '$1')), x.id);
   await done(p);
 });

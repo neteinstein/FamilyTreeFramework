@@ -625,6 +625,7 @@
     {
       "id": "mdu",
       "r": 1,
+      "rod": true,
       "x": -2,
       "s": "p",
       "rel": "Trisavó",
@@ -639,6 +640,7 @@
     {
       "id": "atc",
       "r": 1,
+      "hist": "Regedor da freguesia de São Torcato de 1884 a 1890. O regedor representava na freguesia o administrador do concelho e tratava do policiamento.",
       "x": 0,
       "s": "p",
       "rel": "Trisavô",

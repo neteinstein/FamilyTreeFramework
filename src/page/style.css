@@ -131,6 +131,9 @@ button{font:inherit;color:inherit}
 background:var(--card);border-radius:9px;padding:9px 10px 8px;cursor:pointer;display:flex;flex-direction:column;gap:1px;
 box-shadow:0 1px 2px #2a1f0a12}
 .p:hover{box-shadow:0 4px 14px #2a1f0a24;border-color:color-mix(in srgb,var(--c) 45%,var(--hair));border-left-color:var(--c)}
+/* Abandonado em bebé: em vez da linha dos pais, um traço curto que acaba num círculo com um ✕. */
+.rod{position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font:700 12px/1 system-ui,sans-serif}
+.rod::after{content:"";position:absolute;left:50%;top:100%;height:10px;border-left:2px solid var(--ink)}
 .p.mv{transition:left .3s,top .3s,box-shadow .15s}
 .p b{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:14.5px;line-height:1.18;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 /* Anos e terra: cada linha que não caiba inteira passa para uma coluna ao lado, que fica cortada (não se vê meia linha). */
@@ -399,6 +402,7 @@ body[data-esq=ramo] :is(#zi,#zo,#fit){display:none}
 .eq:hover :is(rect,circle){stroke-width:3}.eq.ft:hover path{fill:color-mix(in srgb,var(--c) 58%,var(--card))}
 #esqC .eq.sel :is(rect,circle,path),#esqC .eq:focus-visible :is(rect,circle,path){stroke:var(--gold);stroke-width:3.5}
 .epl rect{fill:var(--card);stroke:var(--line)}.epl text{font-weight:600}.epl.cor rect{fill:var(--c);stroke:none}#esqC .epl.cor text{fill:light-dark(#fff,#0e1813);font-weight:700}
+.rodE circle{fill:var(--ink)}.rodE path{fill:none;stroke:var(--ink);stroke-width:2}.rodE .x{stroke:var(--bg)}
 .epl:hover rect,.epl:focus-visible rect{stroke:var(--gold);stroke-width:2.5}
 .esqN{margin:8px 0;text-align:center;font-size:14px;color:var(--mute)}
 #esqTop{position:sticky;left:0;top:-8px;z-index:1;margin:-8px 0 0;padding:8px 52px 8px 0;background:var(--soft)}#esqTop:empty{display:none}

@@ -65,10 +65,13 @@ const anos=p=>{const b=p.b?pd(p.b).y:p.cy||'',d=p.d?pd(p.d).y:'';return b&&d?b+'
 function subOf(p){if(!p.n)return[p.hint?'Apelido provável: '+p.hint:'Por preencher'];
  const y=anos(p),bd=!p.b&&p.bd?'aniv. '+p.bd.replace(/ de (\S{3})\S*/,' $1.'):'',pl=p.pl?(szOf(p)==='l'?p.pl:p.pl.split(',')[0]):'',l=[y||bd,pl].filter(Boolean);
  return l.length?l:['Data por saber']}
+/** Marca de quem foi abandonado em bebé (`rod`: enjeitado ou exposto da roda): fica no lugar da linha dos pais, que não se conhecem. */
+const rodM=p=>p.rod&&!couples.some(c=>c[2].includes(p.id))?'<i class="rod" role="img" title="'+esc(rodT(p))+'" aria-label="'+esc(rodT(p))+'">✕</i>':'';
+const rodT=p=>'Pais desconhecidos: foi '+(p.g==='f'?'abandonada':'abandonado')+' em bebé e '+(p.g==='f'?'criada':'criado')+' por outros';
 let html='<div class="lbl ls" id="lsP">'+esc(CONF.lados.p)+'<i style="background:var(--pside)"></i></div><div class="lbl ls" id="lsM">'+esc(CONF.lados.m)+'<i style="background:var(--mside)"></i></div>';
 html+=people.map(p=>{const e=!p.n;
  return '<button class="p'+(e?' empty':'')+(p.ex?' ex':'')+'" data-id="'+p.id+'" data-s="'+p.s+'" data-r="'+p.r+'" data-sz="'+szOf(p)+'">'+
- (p.foto?'<img class="ph" src="'+fotoURL(p)+'" alt="" loading="lazy">':'')+'<b>'+(p.dec&&szOf(p)==='l'?'† ':'')+esc(e?p.ph:p.sh)+'</b><small>'+subOf(p).map(t=>'<span>'+esc(t)+'</span>').join('')+'</small><em></em></button>'}).join('');
+ (p.foto?'<img class="ph" src="'+fotoURL(p)+'" alt="" loading="lazy">':'')+'<b>'+(p.dec&&szOf(p)==='l'?'† ':'')+esc(e?p.ph:p.sh)+'</b><small>'+subOf(p).map(t=>'<span>'+esc(t)+'</span>').join('')+'</small><em></em>'+rodM(p)+'</button>'}).join('');
 stage.insertAdjacentHTML('beforeend',html);
 // Carregar no título de uma geração realça essa linha e esbate as outras; carregar outra vez volta ao normal.
 // A geração realçada também se vê no minimapa e fica no endereço da página.
@@ -285,7 +288,7 @@ function center(id,smooth,keep){if(ESQ)return esqCenter(id,smooth);if(!keep)reve
 // Os outros só aparecem na ficha: fotografia, pais e, para quem nasceu antes de 1911, um registo (fonte).
 function missing(p){const M=[];if(!p.n)return[['Nome',1]];
  if(!p.b&&!p.bd&&!p.ca&&!p.cy)M.push(['Data de nascimento',1]);if(!p.pl)M.push(['Local de nascimento',1]);
- if(!parentsOf(p.id))M.push(['Pais',0]);if(!p.foto&&p.gen>=2)M.push(['Fotografia',0]);
+ if(!parentsOf(p.id)&&!p.rod)M.push(['Pais',0]);if(!p.foto&&p.gen>=2)M.push(['Fotografia',0]);
  const y=p.b?pd(p.b).y:p.gen<2?1800:null;if(y&&y<1911&&!(p.src||[]).length)M.push(['Registo (fonte)',0]);
  if(p.dec&&!p.d&&p.gen>=1)M.push(['Data de falecimento',0]);return M}
 const incomplete=p=>missing(p).some(x=>x[1]);
@@ -305,9 +308,11 @@ function card(id,tl){
  if(p.sep)h+='<dt>Sepultura</dt><dd>'+linkify(p.sep,id)+'</dd>';
  if(par&&!par[1]&&p.mae)h+='<dt>Pai</dt><dd>'+ref(par[0])+'</dd><dt>Mãe</dt><dd>'+esc(p.mae)+'</dd>';
  else if(par)h+=par[1]?'<dt>Pais</dt><dd>'+ref(par[0])+' e '+ref(par[1])+'</dd>':/a$/.test(nm(par[0]).split(' ')[0])?'<dt>Mãe</dt><dd>'+ref(par[0])+'</dd><dt>Pai</dt><dd>Por saber</dd>':'<dt>Pai</dt><dd>'+ref(par[0])+'</dd><dt>Mãe</dt><dd>Por saber</dd>';
+ if(p.rod&&!par)h+='<dt>Pais</dt><dd>'+esc(rodT(p).replace('Pais desconhecidos: foi','Desconhecidos: foi'))+'</dd>';
  if(p.sib)h+='<dt>Irmãos</dt><dd>'+linkify(p.sib,id,sibCircle(id),true)+'</dd>';
  if(kids.length)h+='<dt>Filhos</dt><dd>'+kids.map(k=>ref(k)).join(', ')+'</dd>';
  if(p.ofil)h+='<dt>'+(kids.length?'Outros filhos':'Filhos')+'</dt><dd>'+linkify(p.ofil,id,new Set(childrenOf(id)),true)+'</dd>';
+ if(p.hist)h+='<dt>Relevância histórica</dt><dd>'+linkify(p.hist,id)+'</dd>';
  if(p.emi)h+='<dt>Emigração</dt><dd>'+p.emi.map(x=>linkify(x,id)).join('<br>')+'</dd>';
  if(p.mil)h+='<dt>Serviço militar</dt><dd>'+p.mil.map(x=>linkify(x,id)).join('<br>')+'</dd>';
  h+='</dl></div><div>'+comumTxt(id);
@@ -792,6 +797,7 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
  if(WD.length>1){const w=WD[WD.length-1];out.push(['O casamento mais recente',whoB(w.A)+' e '+whoB(w.B)+' casaram a '+fmt(w.t)+'.'])}
  {const wy={};WD.forEach(w=>(wy[w.x.y]=wy[w.x.y]||[]).push(w));const ys=Object.entries(wy).filter(x=>x[1].length>1).sort((a,b)=>a[0]-b[0]);if(ys.length)out.push([ys.length>1?'Anos de casamentos':'Ano de casamentos',ys.map(([y,l])=>'<b>'+y+'</b> ('+l.length+'): '+l.sort((a,b)=>a.x.m-b.x.m||a.x.d-b.x.d).map(w=>whoB(w.A)+' e '+whoB(w.B)+' ('+w.x.d+' de '+MES[w.x.m-1]+')').join('; ')).join('<br>')])}
  {const wm={};WD.forEach(w=>(wm[w.x.m]=wm[w.x.m]||[]).push(w));const mx=Math.max(0,...Object.values(wm).map(l=>l.length)),ms=Object.entries(wm).filter(x=>x[1].length>1).sort((a,b)=>a[0]-b[0]);if(mx>2)out.push(['O mês dos casamentos',ms.map(([m,l])=>'<b>'+MES[m-1]+'</b> ('+l.length+(l.length===mx?', o mais escolhido':'')+'): '+l.sort((a,b)=>a.x.y-b.x.y).map(w=>whoB(w.A)+' e '+whoB(w.B)+' ('+w.x.y+')').join('; ')).join('<br>')])}
+ {const hs=N.filter(p=>p.hist);if(hs.length)out.push(['Relevância histórica',hs.map(p=>whoB(p)+': '+esc(plainT(p.hist))).join('<br>')])}
  {const em=N.filter(p=>p.emi);if(em.length)out.push(['Emigração',em.map(p=>whoB(p)+': '+esc(plainT(p.emi.join('; ')))).join('<br>')])}
  {const ml=N.filter(p=>p.mil);if(ml.length)out.push(['Serviço militar',ml.map(p=>whoB(p)+': '+esc(plainT(p.mil.join('; ')))).join('<br>')])}
  {const al=N.filter(p=>p.alc);if(al.length)out.push(['Alcunhas',al.map(p=>whoB(p)+' é '+(p.g==='f'?'a':'o')+' <b>'+esc(p.alc.replace(/^[oa] /,''))+'</b>').join('; ')+'.'])}
@@ -1272,6 +1278,7 @@ function esqDesArv(){const A=esqArv(),M=meetOf(ego),mini=EZ<.45,cls=n=>(M.has(n.
   if(mini)continue;const t=T(n),bo=B(n),na=ancOf(n.id).length,nome=esqNome(byId[n.id]);
   if(n.dup)b+=esqPil(n.x-18,t-24,36,'↗','ir',n.id,nome+' já está desenhado noutro ramo: ir para lá',esqCor(n.br));
   else if(!n.ab&&na)b+=esqPil(n.x-23,t-24,46,'+'+na,'abre',n.id,'Mostrar antepassados de '+nome+' ('+na+')',n.conj&&n.br<0?'var(--r4)':esqCor(n.br));
+  else if(byId[n.id].rod&&!na)b+='<g class="rodE"><title>'+esc(rodT(byId[n.id]))+'</title><path d="M'+n.x+' '+t+'v-8"/><circle cx="'+n.x+'" cy="'+(t-17)+'" r="9"/><path class="x" d="M'+(n.x-3.5)+' '+(t-20.5)+'l7 7m0 -7l-7 7"/></g>';
   else if(n.ab&&ABR.has(n.id))b+=esqPil(n.j?n.x-32:n.x+6,t-23,26,'−','fecha',n.id,'Esconder antepassados de '+nome);
   const ni=n.dup?0:esqIrm(n.id).length;if(ni){const cur=ebw(n.g)<100;b+=esqPil(n.x+5,bo+4,cur?32:76,(n.sib.length?'−':'+')+(cur?ni:n.sib.length?' irmãos':ni+(ni>1?' irmãos':' irmão')),'irm',n.id,(n.sib.length?'Esconder':'Mostrar')+' irmãos de '+nome+' ('+ni+')')}}
  for(const f of A.fl){f.y=(T(f)+B(f))/2;b+=caixa(f.id,f.x,f)}
