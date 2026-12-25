@@ -213,11 +213,21 @@ footer{color:var(--mute);font-size:14px}
 #hl{pointer-events:none}
 #wrap.hl-on .p:not(.onp){opacity:.4}
 .p.onp{box-shadow:0 0 0 2px var(--gold)}
-.p.meet{background:color-mix(in srgb,var(--meet) 15%,var(--card));border-color:var(--meet);border-left-color:var(--c)}
+/* Antepassados comuns: um tom de vermelho por casal (ver meetCor em app.js). O estilo clássico fica a preto e branco. */
+[data-m="0"]{--meet:light-dark(#d32020,#ff5a52);--both:var(--meet)}
+[data-m="1"]{--meet:light-dark(#7a1020,#a83246);--both:var(--meet)}
+[data-m="2"]{--meet:light-dark(#f0643c,#ff8f5e);--both:var(--meet)}
+[data-m="3"]{--meet:light-dark(#d6246e,#f0559a);--both:var(--meet)}
+[data-m="4"]{--meet:light-dark(#f28b82,#ffc0b8);--both:var(--meet)}
+[data-m="5"]{--meet:light-dark(#a34a28,#c97a52);--both:var(--meet)}
+[data-m="6"]{--meet:light-dark(#8e2457,#b85a8c);--both:var(--meet)}
+[data-m="7"]{--meet:light-dark(#f472a0,#ffa6c9);--both:var(--meet)}
+.classico [data-m]{--meet:light-dark(#111,#f2f2f2);--both:light-dark(#666,#aaa)}
+.p.meet{background:color-mix(in srgb,var(--meet) 30%,var(--card));border-color:var(--meet);border-left-color:var(--c)}
 .meetlg:not([hidden]){display:flex;align-items:center;gap:8px;font-size:14px;margin:4px 0 8px}
-.p.both{border-color:var(--both);border-left-color:var(--c);box-shadow:inset 0 0 0 1px var(--both)}
+.p.both{border-color:var(--both);border-left-color:var(--c);box-shadow:inset 0 0 0 2px var(--both)}
 .bothlg i{border:2px solid var(--both)!important;background:var(--card)!important}
-.meetlg i{flex:none;width:22px;height:14px;border-radius:3px;border:1px solid var(--meet);background:color-mix(in srgb,var(--meet) 16%,var(--card))}
+.meetlg i{flex:none;width:22px;height:14px;border-radius:3px;border:1px solid var(--meet);background:linear-gradient(90deg,#d32020 33%,#f28b82 33% 66%,#7a1020 66%)}.classico .meetlg i{background:color-mix(in srgb,var(--meet) 16%,var(--card))}
 .p .ph{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:50%;object-fit:cover;border:1px solid var(--hair)}
 .p:has(.ph) b,.p:has(.ph) small{padding-right:38px}
 .p:is([data-sz=m],[data-sz=s]) .ph{width:24px;height:24px;right:6px;top:6px}.p:is([data-sz=m],[data-sz=s]):has(.ph) :is(b,small){padding-right:26px}
@@ -395,10 +405,10 @@ body[data-esq=ramo] :is(#zi,#zo,#fit){display:none}
 .eq,.epl{cursor:pointer;outline:none}
 .eq.cx rect,.eq.cx circle{fill:var(--card);stroke:var(--c);stroke-width:2}
 .eq.meet{--c:var(--meet)!important}.eq.both{--c:var(--both)!important}
-.eq.cx.meet rect{fill:color-mix(in srgb,var(--c) 15%,var(--card))}.eq.cx.both rect{stroke-width:3}
+.eq.cx.meet rect{fill:color-mix(in srgb,var(--c) 30%,var(--card))}.eq.cx.both rect{stroke-width:3}
 .eq.empty rect{stroke-dasharray:5 4}.eq.irm rect,.eq.dup rect{stroke-dasharray:4 3;fill:var(--soft)}
 .mini .eq.cx rect{fill:var(--c);stroke:none}.mini .eq.dup circle{fill:var(--soft)}
-.eq.ft path{fill:color-mix(in srgb,var(--c) 26%,var(--card));stroke:var(--soft);stroke-width:1.5}.eq.ft.meet path{fill:color-mix(in srgb,var(--c) 40%,var(--card))}.eq.ft.both path{stroke:var(--both);stroke-width:2.5}
+.eq.ft path{fill:color-mix(in srgb,var(--c) 26%,var(--card));stroke:var(--soft);stroke-width:1.5}.eq.ft.meet path{fill:color-mix(in srgb,var(--c) 50%,var(--card))}.eq.ft.both path{fill:color-mix(in srgb,var(--c) 35%,var(--card));stroke:var(--both);stroke-width:2.5}
 .eq:hover :is(rect,circle){stroke-width:3}.eq.ft:hover path{fill:color-mix(in srgb,var(--c) 58%,var(--card))}
 #esqC .eq.sel :is(rect,circle,path),#esqC .eq:focus-visible :is(rect,circle,path){stroke:var(--gold);stroke-width:3.5}
 .epl rect{fill:var(--card);stroke:var(--line)}.epl text{font-weight:600}.epl.cor rect{fill:var(--c);stroke:none}#esqC .epl.cor text{fill:light-dark(#fff,#0e1813);font-weight:700}

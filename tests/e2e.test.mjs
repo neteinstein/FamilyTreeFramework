@@ -1262,3 +1262,27 @@ test('relevância histórica: cargos e títulos na ficha e nas Curiosidades', as
   for (const x of hs) assert.ok(txt.includes(x.hist.replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g, '$1')), x.id);
   await done(p);
 });
+
+test('antepassados comuns: cada casal tem o seu tom de vermelho, igual em todos os esquemas', async () => {
+  const p = await open(ADMIN);
+  const ego = await p.locator('#egoSel').evaluate(s => s.value);
+  let algum = false;
+  for (const e of await p.locator('#egoSel option').evaluateAll(l => l.map(o => o.value))) {
+    await p.selectOption('#egoSel', e);
+    const L = await p.locator('#stage .p:is(.meet,.both)').evaluateAll(l => l.map(b => [b.dataset.id, b.dataset.m, b.classList.contains('meet')]));
+    const tom = new Map(L.map(([id, m]) => [id, m])), une = new Set(L.filter(x => x[2]).map(x => x[0]));
+    assert.equal(await p.locator('#stage .p[data-m]:not(.meet,.both)').count(), 0);
+    const casais = TREE.couples.filter(([a, b]) => tom.has(a) && tom.has(b));
+    for (const [a, b] of casais) assert.equal(tom.get(a), tom.get(b), `${a} e ${b}: o mesmo tom`);
+    const u = casais.filter(([a, b]) => une.has(a) && une.has(b)).map(([a]) => tom.get(a));
+    if (u.length <= 8) assert.equal(new Set(u).size, u.length, 'os casais em que os ramos se unem têm tons diferentes');
+    if (!L.length) continue;
+    algum = true;
+    await p.selectOption('#esq', 'leque');
+    for (const [id, m] of await p.locator('#esqC .eq:is(.meet,.both)').evaluateAll(l => l.map(b => [b.dataset.id, b.dataset.m]))) assert.equal(m, tom.get(id), id + ' no Leque');
+    await p.selectOption('#esq', '');
+  }
+  assert.ok(algum, 'há pelo menos uma pessoa com antepassados comuns');
+  await p.selectOption('#egoSel', ego);
+  await done(p);
+});
