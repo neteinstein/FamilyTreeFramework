@@ -25,7 +25,8 @@ Rui). Todas as pessoas, datas e notas do exemplo são inventadas.
   nos bisavós, com um "+N" por cima de cada um para abrir esse ramo.
 - **Esquema** (no topo da página): a árvore completa ou outra maneira de a desenhar a
   partir da pessoa central, sem linhas cruzadas: **Foco** (4 gerações que se abrem),
-  **Leque**, **Corredores por ramo** e **Um ramo de cada vez**.
+  **Leque** (todos os antepassados, de todas as gerações), **Corredores por ramo** e
+  **Um ramo de cada vez**.
 - **Fichas** com datas, lugares, batismo e padrinhos, ofícios, alcunhas, casamentos,
   irmãos, notas, fontes (com links para os registos) e "onde procurar a seguir".
 - **Pesquisa** por nome, ramos que se fecham e abrem, link para cada vista.

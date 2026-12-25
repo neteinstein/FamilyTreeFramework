@@ -1285,25 +1285,39 @@ function esqDesArv(){const A=esqArv(),M=meetOf(ego),mini=EZ<.45,cls=n=>(M.has(n.
  const W1=A.w*z+(mini?90:4),H1=B({g:-A.fundo})+(mini?14:30),k=mini?1:EZ;EN.forEach(n=>{n.px=X(n.x)*k;n.py=n.y*k});
  esqC.innerHTML='<svg width="'+Math.ceil(W1*k)+'" height="'+Math.ceil(H1*k)+'" viewBox="-2 0 '+W1+' '+H1+'" class="'+(mini?'mini':'')+'">'+l+b+'</svg>'}
 
-// --- leque: só antepassados, cada geração num anel
-const ELR=[82,82,82,82,62,50,38,30],ELR0=66;
-function esqLeque(){const M=meetOf(ego),F=n=>+n.toFixed(1);let d=0;const sobe=(id,g)=>{d=Math.max(d,g);if(g<ELR.length)esqPais(id).forEach(([p])=>sobe(p,g+1))};sobe(ego,0);
- const raio=g=>ELR0+ELR.slice(0,g).reduce((a,x)=>a+x,0),Rm=raio(Math.max(d,1)),W1=2*Rm+8,cx0=W1/2,cy0=Rm+4,H1=cy0+ELR0+4,pt=(r,a)=>[F(cx0+r*Math.cos(a)),F(cy0-r*Math.sin(a))];
+// --- leque: só antepassados, cada geração num anel, todas as gerações
+// Cada pessoa recebe um ângulo à medida dos antepassados que tem por trás (e nunca menos do que o preciso para se ver e
+// ler o nome), em vez de metade do ângulo do filho: assim cabem todos, por mais gerações que haja.
+// Os anéis a partir da 4.ª geração (nome ao longo do raio) alargam até o semicírculo chegar para todos.
+const ELR0=66,ELMX=40;
+const elT=(g,s)=>g<=3?82:Math.round(64*s),elPx=g=>g<=2?96:g===3?72:13;
+function esqLeque(){const M=meetOf(ego),F=n=>+n.toFixed(1);let d=0;const sobe=(id,g)=>{d=Math.max(d,g);if(g<ELMX)esqPais(id).forEach(([p])=>sobe(p,g+1))};sobe(ego,0);
+ let s=1;const raio=g=>{let r=ELR0;for(let i=1;i<=g;i++)r+=elT(i,s);return r},rmd=g=>(raio(g-1)+raio(g))/2;
+ // Ângulo de que cada um precisa (o dele ou o dos pais, o que for maior); um pai desconhecido guarda o seu lugar.
+ let MEM=new Map();const dem=(id,g)=>{const k=id+'|'+g;if(MEM.has(k))return MEM.get(k);const P=g<ELMX?esqPais(id):[];let t=0;
+  if(P.length)t=P.reduce((a,[p])=>a+dem(p,g+1),0)+(P.length===1?elPx(g+1)/rmd(g+1):0);const v=Math.max(g?elPx(g)/rmd(g):0,t);MEM.set(k,v);return v};
+ const cabe=()=>{MEM=new Map();return dem(ego,0)<=Math.PI};
+ if(!cabe()){let lo=1,hi=2;while(s=hi,!cabe()&&hi<64)hi*=2;for(let i=0;i<20;i++){s=(lo+hi)/2;if(cabe())hi=s;else lo=s}s=hi;cabe()}
+ const Rm=raio(Math.max(d,1)),W1=2*Rm+8,cx0=W1/2,cy0=Rm+4,H1=cy0+ELR0+4,pt=(r,a)=>[F(cx0+r*Math.cos(a)),F(cy0-r*Math.sin(a))];
  let b='';EN=[];const rec=(id,g,a0,a1,j,br)=>{const p=byId[id];
-  if(g){const r0=raio(g-1),r1=raio(g)-3,am=(a0+a1)/2,rm=(r0+r1)/2,[x0,y0]=pt(r0,a0),[x1,y1]=pt(r1,a0),[x2,y2]=pt(r1,a1),[x3,y3]=pt(r0,a1),[x,y]=pt(rm,am);
+  if(g){const r0=raio(g-1),r1=raio(g)-3,am=(a0+a1)/2,rm=(r0+r1)/2,[x0,y0]=pt(r0,a0),[x1,y1]=pt(r1,a0),[x2,y2]=pt(r1,a1),[x3,y3]=pt(r0,a1),[x,y]=pt(rm,am),arc=(a0-a1)*rm,gr=am*180/Math.PI;
    EN.push({id,g,px:x*EZ,py:y*EZ});
    b+=esqG(id,'ft'+(M.has(id)?' meet':M.both.has(id)?' both':'')+(p.n?'':' empty'),' style="--c:'+esqCor(br)+'"')+'<path d="M'+x0+' '+y0+'L'+x1+' '+y1+'A'+r1+' '+r1+' 0 0 1 '+x2+' '+y2+'L'+x3+' '+y3+'A'+r0+' '+r0+' 0 0 0 '+x0+' '+y0+'Z"/>';
-   if(g<=6){const rad=g>=4,gr=am*180/Math.PI,rot=F(rad?-gr+(am>Math.PI/2?180:0):90-gr),f=g<=2?13:g===3?11:g===4?10.5:g===5?9:8.5,w=rad?r1-r0-6:(a0-a1)*rm-8,[pn,ap]=esqLin(p);
-    const ls=g<=3?[[g<=2&&p.n?givenOf(p):pn,f,600],[ap,f,600],[esqAnos(p),f-2,400]]:g===4?[[pn,f,600],[ap,f,600]]:[[pn,f,500]],V=ls.filter(q=>q[0]);
-    V.forEach(([s,fs,wt],k)=>{b+=esqTxt(x,F(y+(k-(V.length-1)/2)*(f+3)+f*.35),esqCorta(s,w,fs),fs,'',wt,' transform="rotate('+rot+' '+x+' '+y+')"')})}
+   const[pn,ap]=esqLin(p);let V,f,w,rot;
+   if(g<=3){f=g<=2?13:11;w=arc-8;rot=F(90-gr);V=[[g<=2&&p.n?givenOf(p):pn,f,600],[ap,f,600],[esqAnos(p),f-2,400]]}
+   else{f=Math.min(10.5,arc-2);w=r1-r0-6;rot=F(-gr+(am>Math.PI/2?180:0));const nl=Math.max(1,Math.min(3,Math.floor(arc/(f+3))));
+    V=(nl>=3?[[pn,f,600],[ap,f,600],[esqAnos(p),f-1.5,400]]:nl===2?[[pn,f,600],[ap,f,600]]:[[esqNome(p),f,500]])}
+   V=V.filter(q=>q[0]);if(f>=6)V.forEach(([t,fs,wt],k)=>{b+=esqTxt(x,F(y+(k-(V.length-1)/2)*(f+3)+f*.35),esqCorta(t,w,fs),F(fs),'',wt,' transform="rotate('+rot+' '+x+' '+y+')"')});
    b+='</g>'}
-  if(g<ELR.length){const m=(a0+a1)/2;for(const[q,k]of esqPais(id))rec(q,g+1,k?m:a0,k?a1:m,k,esqRamo(g+1,br,k,j*2))}};
+  if(g<ELMX){const P=esqPais(id),ph=P.length===1?elPx(g+1)/rmd(g+1):0,tot=P.reduce((a,[q])=>a+dem(q,g+1),0)+ph;let a=a0;
+   // Os pais ficam lado a lado, o pai à esquerda; só um conhecido fica no seu lado, com o outro lado vazio.
+   for(const[q,k]of P){const da=(a0-a1)*dem(q,g+1)/tot;if(P.length===1&&k)a-=(a0-a1)*ph/tot;rec(q,g+1,a,a-da,k,esqRamo(g+1,br,k,j*2));a-=da}}};
  // O ângulo começa em π (esquerda) e acaba em 0 (direita): o pai à esquerda, a mãe à direita.
  rec(ego,0,Math.PI,0,0,-1);EN.push({id:ego,g:0,px:cx0*EZ,py:cy0*EZ});
  const E=byId[ego];b+=esqG(ego,'cx me',' style="--c:var(--gold)"')+'<circle cx="'+cx0+'" cy="'+cy0+'" r="'+(ELR0-4)+'"/>'+esqTxt(cx0,cy0-2,esqCorta(first(E),110,16),16,'',600)+esqTxt(cx0,cy0+18,esqAnos(E),12,'mu')+'</g>';
- const vis=new Set(EN.map(n=>n.id)),fora=ancOf(ego).filter(x=>!vis.has(x)).length;ESQM={w:W1,h:H1};
+ ESQM={w:W1,h:H1};
  if(!d)b+=esqTxt(cx0,24,'Ainda não há pais conhecidos',13,'mu');
- esqC.innerHTML='<svg width="'+Math.ceil(W1*EZ)+'" height="'+Math.ceil(H1*EZ)+'" viewBox="0 0 '+W1+' '+H1+'">'+b+'</svg>'+(fora?'<p class="esqN">'+(fora===1?'Há mais 1 antepassado mais antigo':'Há mais '+fora+' antepassados mais antigos')+', que não cabe'+(fora===1?'':'m')+' no leque.</p>':'')}
+ esqC.innerHTML='<svg width="'+Math.ceil(W1*EZ)+'" height="'+Math.ceil(H1*EZ)+'" viewBox="0 0 '+W1+' '+H1+'">'+b+'</svg>'}
 
 // --- ramo: um ramo de cada vez, deitado (da esquerda, mais novo, para a direita)
 function esqRamos(){const out=[];esqPais(ego).forEach(([p,j])=>esqPais(p).forEach(([a,k])=>out.push([a,j*2+k])));return out}
