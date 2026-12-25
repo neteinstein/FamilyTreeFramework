@@ -375,17 +375,19 @@ const MAPAS=/*@MAPAS*/null;
 const MAPT={n:{k:['pl'],o:'onde nasceram',f:'lugar de nascimento'},v:{k:['res'],o:'onde viveram',f:'lugar onde viveram'},m:{k:['dl'],o:'onde morreram',f:'lugar de óbito'},t:{k:['pl','res','dl'],o:'todos os lugares',f:'algum lugar (nascimento, residência ou óbito)'}},MAPK={pl:'n.',res:'v.',dl:'†'};
 const mapPl=(p,k)=>String(p[k]||'').split(';').map(x=>x.replace(/^\s*depois\s+/,'').trim()).filter(Boolean);
 var MAPV='n';
-var MAPF=null;
+// MAPUSER: quem está a ver mudou a escolha à mão; até lá, os mapas mostram a linha direta da pessoa central.
+var MAPF=null,MAPUSER=false;
 function mapsRender(){const el=document.getElementById('maps');if(!el)return;
  if(!MAPAS){el.innerHTML='<p>Sem dados de mapas.</p>';return}
  if(!el.dataset.init){el.dataset.init=1;const f=document.getElementById('mapsf'),opts=people.filter(p=>p.n).sort((a,b)=>a.n.localeCompare(b.n,'pt'));
   if(f){f.innerHTML='<label>Ver <select id="mapt">'+Object.entries(MAPT).map(([k,v])=>'<option value="'+k+'">'+v.o+'</option>').join('')+'</select></label><label>Mostrar <select id="mapw"><option value="">todas as pessoas</option><option value="l">só ascendentes e descendentes diretos de…</option></select></label><label id="mapl" hidden>Pessoa <select id="mapp">'+opts.map(p=>'<option value="'+p.id+'">'+esc(p.n)+'</option>').join('')+'</select></label>';
    const w=document.getElementById('mapw'),pp=document.getElementById('mapp'),upd=()=>{document.getElementById('mapl').hidden=!w.value;MAPF=w.value?pp.value:null;mapsRender()};
-   w.addEventListener('change',()=>{if(w.value)pp.value=byId[selId]&&byId[selId].n?selId:ego;upd()});pp.addEventListener('change',upd);
+   w.addEventListener('change',()=>{MAPUSER=true;if(w.value&&!byId[pp.value])pp.value=ego;upd()});pp.addEventListener('change',()=>{MAPUSER=true;upd()});
    document.getElementById('mapt').addEventListener('change',e=>{MAPV=MAPT[e.target.value]?e.target.value:'n';mapsRender()})}
   const goZone=i=>{const t=document.getElementById('map-z'+i);if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
   el.addEventListener('click',e=>{const b=e.target.closest('[data-zone]');if(b)goZone(b.dataset.zone)});
   el.addEventListener('keydown',e=>{const b=e.target.closest('g[data-zone]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();goZone(b.dataset.zone)}})}
+ if(!MAPUSER&&byId[ego]){MAPF=ego;const w=document.getElementById('mapw'),pp=document.getElementById('mapp');if(w&&pp){w.value='l';pp.value=ego;document.getElementById('mapl').hidden=false}}
  const line=MAPF&&byId[MAPF]?new Set([MAPF,...ancOf(MAPF),...descOf(MAPF)]):null,base=people.filter(p=>p.n&&(!line||line.has(p.id)));
  const L=MAPAS.lugares,CC=MAPAS.concelhos,KM=111.2,dist=(a,b)=>Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180),a.lat-b.lat)*KM;
  // Os lugares de cada pessoa, do tipo escolhido: uma pessoa pode estar em mais de um (nasceu num, viveu noutro).
@@ -444,20 +446,31 @@ const tabs=[...document.querySelectorAll('[role=tab]')];
 let EXP={},exRoot=null;
 function tab(t,f){tabs.forEach(b=>{const on=b===t;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;document.getElementById(b.getAttribute('aria-controls')).hidden=!on});if(t===tabs[0])fitH();if(t.id==='t-ex')exRender();if(t.id==='t-map')mapsRender();if(f)t.focus()}
 tabs.forEach((b,i)=>{b.addEventListener('click',()=>tab(b));b.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();tab(tabs[(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length],true)}})});
-{const by=(a,b)=>a.r-b.r||a.x-b.x,who=p=>'<button type="button" class="who" data-go="'+p.id+'">'+esc(p.n||p.ph)+'</button>';
+// De que lado está cada pessoa, visto da pessoa central: com o casal central, o lado dos dados; com outra pessoa, a família de sangue
+// dela (p), a do cônjuge (m), as duas (k) ou nenhuma (x).
+let SIDE={},SPO=null;
+function computeSides(){SIDE={};SPO=null;
+ if(CEN.includes(ego)||!byId[ego]){people.forEach(p=>SIDE[p.id]=p.s);return}
+ SPO=(sp[ego]||[]).find(x=>byId[x])||null;
+ people.forEach(p=>{const a=!!blood(ego,p.id),b=!!(SPO&&blood(SPO,p.id));SIDE[p.id]=p.id===ego?'p':p.id===SPO?'m':a&&b?'k':a?'p':b?'m':'x'})}
+// As tabs seguem a pessoa central (ego): primeiro os antepassados dela, depois a família de sangue e por fim os outros.
+const parOrd=()=>{const A=anc(ego),l=!SPO&&ego===CEN[1]?'m':'p',g=p=>A.has(p.id)?0:SIDE[p.id]===l||SIDE[p.id]==='k'?1:2,G=new Map(people.map(p=>[p.id,g(p)]));return(a,b)=>G.get(a.id)-G.get(b.id)||a.r-b.r||a.x-b.x};
+const parR=p=>p.id===ego?'':R[p.id]||'';
+function renderGaps(){const by=parOrd(),who=p=>'<button type="button" class="who" data-go="'+p.id+'">'+esc(p.n||p.ph)+'</button>';
  const unk=people.filter(p=>!p.n).sort(by),lk=people.filter(p=>p.n&&p.look).sort(by),nd=people.filter(p=>p.n&&!p.look&&!p.b&&!p.bd).sort(by);
  let g='';
  if(unk.length)g+='<div><h3>Por identificar</h3><ul>'+unk.map(p=>'<li>'+who(p)+'<small>'+esc(p.hint?'Apelido provável: '+p.hint:'Nome por saber')+'</small></li>').join('')+'</ul></div>';
  if(lk.length)g+='<div><h3>Com pistas para seguir</h3><ul>'+lk.map(p=>'<li>'+who(p)+'<small>'+p.look.map(x=>esc(plainT(x))).join(' ')+'</small></li>').join('')+'</ul></div>';
  if(nd.length)g+='<div><h3>Sem data de nascimento</h3><div class="chips">'+nd.map(who).join('')+'</div></div>';
- const G=document.getElementById('gaps');G.innerHTML=g;
- G.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){tab(tabs[0]);go(b.dataset.go)}})}
-{const GV=new Set(['Maria','Miguel','Manuel','Raquel','Inês','Isabel','Paulo','Nuno','Jorge','Clara','Catarina','Augusto','Ana']),PT=new Set(['de','da','do','dos','das','e']);
+ const G=document.getElementById('gaps');if(G)G.innerHTML=g;}
+document.getElementById('gaps')?.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){tab(tabs[0]);go(b.dataset.go)}});
+function renderSN(){const S=document.getElementById('sn');if(!S)return;const GV=new Set(['Maria','Miguel','Manuel','Raquel','Inês','Isabel','Paulo','Nuno','Jorge','Clara','Catarina','Augusto','Ana']),PT=new Set(['de','da','do','dos','das','e']);
  const sur=p=>{if(!p.n)return[];let w=p.n.split(' ').slice(1);if(w[0]==='do'&&w[1]==='Céu')w=w.slice(2);while(w.length&&GV.has(w[0]))w=w.slice(1);return[...new Set(w.filter(x=>!PT.has(x)&&!/\.$/.test(x)))]};
  const key=p=>p.b||((p.gen>=0?[1830,1875,1900,1932,1960,1988,2015][p.gen]:1830+40*p.gen)+'-07-01');
  const who=p=>'<button type="button" class="who" data-go="'+p.id+'">'+esc(p.sh||p.n)+'</button>'+(p.b?' <small>'+pd(p.b).y+'</small>':'');
- const BR=[[CONF.ramos.p,p=>p.s!=='m'],[CONF.ramos.m,p=>p.s!=='p']];
- const S=document.getElementById('sn');
+ // Com o casal central, os dois ramos de sempre (o de quem está ao centro primeiro); com outra pessoa, a família dela, a do cônjuge e os outros.
+ let BR;if(!SPO&&CEN.includes(ego)){BR=[[CONF.ramos.p,p=>p.s!=='m'],[CONF.ramos.m,p=>p.s!=='p']];if(ego===CEN[1])BR.reverse()}
+ else BR=[['Família '+esc(de(byId[ego])),p=>SIDE[p.id]==='p'||SIDE[p.id]==='k'],...(SPO?[['Família '+esc(de(byId[SPO])),p=>SIDE[p.id]==='m'||SIDE[p.id]==='k']]:[]),['Outros familiares',p=>SIDE[p.id]==='x']].filter(([,f])=>people.some(f));
  S.innerHTML=BR.map(([t,f])=>{const M={};people.filter(f).forEach(p=>sur(p).forEach(n=>(M[n]=M[n]||[]).push(p)));
   const rows=Object.entries(M).map(([n,l])=>[n,l.sort((a,b)=>key(a).localeCompare(key(b)))]).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],'pt'));
   return '<div><h3>'+t+'</h3><table><thead><tr><th scope="col">Apelido</th><th scope="col" class="n">Pessoas</th><th scope="col">Primeiro</th><th scope="col">Último</th></tr></thead><tbody>'+rows.map(([n,l])=>'<tr><td>'+esc(n)+'</td><td class="n">'+l.length+'</td><td>'+who(l[0])+'</td><td>'+(l.length>1?who(l[l.length-1]):'<small>—</small>')+'</td></tr>').join('')+'</tbody></table></div>'}).join('');
@@ -478,8 +491,8 @@ function ofP(o){const m=String(o).match(/^(.*?)\s*\((.*)\)\s*$/),r={o:m?m[1]:Str
 function ofTxt(o){const r=ofP(o),y=r.de?(r.q?r.q+' ':'')+(r.ate?r.de+' a '+r.ate:r.de):'';return r.o+(y?' — '+y:'')+(r.nota?' ('+r.nota+')':'')}
 function profItems(p){return[...(p.ofi||[]).map(o=>({o,k:ofN(o),old:1})),...pfL(p.pf).map(o=>({o,k:ofN(o)}))]}
 function profRoots(p){return[...new Set(profItems(p).map(x=>x.k.split(' ')[0]))]}
-{const O=document.getElementById('of');if(O){const by=(a,b)=>a.r-b.r||a.x-b.x,yr=o=>(o.match(/\((.*)\)/)||[])[1]||'';
- const who=(p,x)=>'<li><button type="button" class="who" data-go="'+p.id+'">'+esc(p.n||p.ph)+'</button>'+(x?'<small>'+esc(x)+'</small>':'')+'</li>';
+function renderOF(){const O=document.getElementById('of');if(O){const by=parOrd(),yr=o=>(o.match(/\((.*)\)/)||[])[1]||'';
+ const who=(p,x)=>'<li><button type="button" class="who" data-go="'+p.id+'">'+esc(p.n||p.ph)+'</button>'+(x||parR(p)?'<small>'+esc([parR(p),x].filter(Boolean).join(' · '))+'</small>':'')+'</li>';
  const G={},H={},T={};people.forEach(p=>{(p.ofi||[]).forEach(o=>{const k=ofN(o);T[k]=T[k]||profN(o);(G[k]=G[k]||[]).push([p,yr(o)])});
   pfL(p.pf).forEach(o=>{const k=ofN(o),x=profP(o).extra;T[k]=T[k]||profN(o);const L=H[k]=H[k]||[],e=L.find(y=>y[0]===p);if(e)e[1]=[e[1],x].filter(Boolean).join('; ');else L.push([p,x])})});
  const card=([k,l])=>'<div><h3>'+esc(T[k])+' <small>'+l.length+(l.length===1?' pessoa':' pessoas')+'</small></h3><ul>'+l.sort((a,b)=>by(a[0],b[0])).map(([p,x])=>who(p,x)).join('')+'</ul></div>';
@@ -488,8 +501,8 @@ function profRoots(p){return[...new Set(profItems(p).map(x=>x.k.split(' ')[0]))]
  let h='';if(Object.keys(H).length)h+='<h3 class="ofh">Profissões</h3><div class="ofc">'+sort(H).map(card).join('')+'</div>';
  if(Object.keys(G).length)h+='<h3 class="ofh">Nos registos antigos</h3><div class="ofc">'+sort(G).map(card).join('')+'</div>';
  if(mv.length)h+='<h3 class="ofh">Mudanças de ofício nos registos</h3><div class="ofc"><div><ul>'+mv.map(p=>who(p,p.ofi.join(' → '))).join('')+'</ul></div></div>';
- O.innerHTML=h||'<p>Ainda não há ofícios na árvore.</p>';
- O.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){tab(tabs[0]);go(b.dataset.go)}})}}
+ O.innerHTML=h||'<p>Ainda não há ofícios na árvore.</p>'}}
+document.getElementById('of')?.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){tab(tabs[0]);go(b.dataset.go)}});
 const norm=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 // --- Publicações: notícias, teses, necrologias, currículos e redes sociais. Os registos (FamilySearch, arquivos) ficam de fora.
 const PUB_REG=/(^|\.)(familysearch\.org|arquivos\.pt|tombo\.pt|auc\.uc\.pt|geneall\.net|geni\.com|myheritage\.[a-z.]+|ancestry\.[a-z.]+)$/i;
@@ -497,16 +510,17 @@ const PUB_T=[['Notícias','notícia','notícias'],['Teses','tese','teses'],['Nec
 const pubHost=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(err){return''}};
 function pubTipo(d){const s=norm(d);return/^(noticia|fotogaleria|entrevista|reportagem|artigo)/.test(s)?0:/^tese/.test(s)?1:/^(necrologia|obituario)/.test(s)?2:/^(curriculo|ficha|perfil|registo orcid|autor|pagina)/.test(s)?3:4}
 function pubLinks(p){return[...(p.src||[]).filter(([,u])=>pubHost(u)&&!PUB_REG.test(pubHost(u))).map(([d,u])=>({t:pubTipo(d),d:String(d).replace(/\[\[[^|\]]+\|([^\]]+)\]\]/g,'$1'),u})),...(p.soc||[]).map(([d,u])=>({t:5,d,u}))]}
-{const O=document.getElementById('pub');if(O){const by=(a,b)=>a.r-b.r||a.x-b.x,L=people.filter(p=>p.n).map(p=>[p,pubLinks(p)]).filter(x=>x[1].length).sort((a,b)=>by(a[0],b[0]));
+function renderPUB(){const O=document.getElementById('pub');if(O){const by=parOrd(),ab=new Set([...O.querySelectorAll('details[open]')].map(d=>d.dataset.id)),L=people.filter(p=>p.n).map(p=>[p,pubLinks(p)]).filter(x=>x[1].length).sort((a,b)=>by(a[0],b[0]));
  const nl=(n,i)=>n+' '+PUB_T[i][n===1?1:2];
  O.innerHTML=L.length?L.map(([p,l])=>{const c=PUB_T.map((x,i)=>l.filter(y=>y.t===i).length);
-  return'<details class="pubp" data-id="'+p.id+'"><summary><b>'+esc(p.n)+'</b>'+(p.rel?' <small>'+esc(p.rel)+'</small>':'')+'<span class="pubc">'+c.map((n,i)=>n?nl(n,i):'').filter(Boolean).join(' · ')+'</span></summary><div class="pubb">'
+  return'<details class="pubp" data-id="'+p.id+'"'+(ab.has(p.id)?' open':'')+'><summary><b>'+esc(p.n)+'</b>'+(parR(p)?' <small>'+esc(parR(p))+'</small>':'')+'<span class="pubc">'+c.map((n,i)=>n?nl(n,i):'').filter(Boolean).join(' · ')+'</span></summary><div class="pubb">'
   +PUB_T.map((x,i)=>c[i]?'<h3>'+x[0]+'</h3><ul>'+l.filter(y=>y.t===i).map(y=>'<li><a href="'+esc(y.u)+'" target="_blank" rel="noopener">'+esc(y.d)+'</a> <small>'+esc(pubHost(y.u))+'</small></li>').join('')+'</ul>':'').join('')
   +'<p><button type="button" class="who" data-go="'+p.id+'">Ver '+esc(p.sh||p.n)+' na árvore</button></p></div></details>'}).join(''):'<p>Ainda não há notícias nem outras publicações na árvore.</p>';
  const n=L.reduce((a,x)=>a+x[1].length,0),N=document.getElementById('pubn'),B=document.getElementById('pubAll');
  if(N)N.textContent=L.length?L.length+(L.length===1?' pessoa':' pessoas')+' com '+n+(n===1?' link.':' links.'):'';
- if(B){B.hidden=!L.length;B.addEventListener('click',()=>{const d=[...O.querySelectorAll('details')],op=!d.every(x=>x.open);d.forEach(x=>x.open=op);B.textContent=op?'Fechar todas':'Abrir todas'});
-  O.addEventListener('toggle',()=>{const d=[...O.querySelectorAll('details')];B.textContent=d.length&&d.every(x=>x.open)?'Fechar todas':'Abrir todas'},true)}}}
+ if(B)B.hidden=!L.length}}
+{const O=document.getElementById('pub'),B=document.getElementById('pubAll');if(O&&B){B.addEventListener('click',()=>{const d=[...O.querySelectorAll('details')],op=!d.every(x=>x.open);d.forEach(x=>x.open=op);B.textContent=op?'Fechar todas':'Abrir todas'});
+  O.addEventListener('toggle',()=>{const d=[...O.querySelectorAll('details')];B.textContent=d.length&&d.every(x=>x.open)?'Fechar todas':'Abrir todas'},true)}}
 const q=document.getElementById('q'),res=document.getElementById('res');
 // No telemóvel o texto de ajuda é curto (sem o atalho de teclado), para caber ao lado do "Ir para…".
 if(FONE.matches)q.placeholder='Procurar pessoa';
@@ -717,7 +731,7 @@ function renderBD(){const B=bdays().filter(vivo),up=B.slice(0,5);
  document.getElementById('bday').innerHTML=up.length?'<span>Próximos aniversários</span>'+up.map(o=>'<button type="button" class="bd" data-go="'+o.p.id+'"><b>'+(o.w?esc(givenOf(o.w.A))+' e '+esc(givenOf(o.w.B)):esc(o.p.sh))+'</b> '+o.x.d+' '+MES[o.x.m-1].slice(0,3)+' · '+(o.days===0?'hoje':o.days===1?'amanhã':'daqui a '+o.days+' dias')+(o.turns?(o.w?' · '+o.turns+' anos de casamento':' · faz '+o.turns):'')+'</button>').join(''):'';
  const cm=new Date().getMonth();
  document.getElementById('bdm').innerHTML=MES.map((m,i)=>{const l=people.filter(p=>p.n).map(p=>({p,x:md(p)})).concat(WED().map(w=>({p:w.A,w,x:w.x}))).filter(o=>o.x&&o.x.m===i+1&&vivo(o)).sort((a,b)=>a.x.d-b.x.d);
-  return '<div class="'+(i===cm?'now':'')+'"><h3>'+m[0].toUpperCase()+m.slice(1)+(i===cm?' <small>este mês</small>':'')+'</h3>'+(l.length?'<ul>'+l.map(o=>{const y=o.x.y,ag=y&&!o.p.dec?new Date().getFullYear()-y:null;if(o.w)return '<li class="wd"><span class="dd">'+o.x.d+'</span> Casamento de '+whoB(o.w.A)+' e '+whoB(o.w.B)+' <small>faz '+(new Date().getFullYear()-o.x.y)+' anos</small></li>';return '<li><span class="dd">'+o.x.d+'</span> '+(o.p.dec?'† ':'')+whoB(o.p)+(ag?' <small>faz '+ag+'</small>':'')+'</li>'}).join('')+'</ul>':'<p>Sem datas conhecidas.</p>')+'</div>'}).join('')}
+  return '<div class="'+(i===cm?'now':'')+'"><h3>'+m[0].toUpperCase()+m.slice(1)+(i===cm?' <small>este mês</small>':'')+'</h3>'+(l.length?'<ul>'+l.map(o=>{const y=o.x.y,ag=y&&!o.p.dec?new Date().getFullYear()-y:null;if(o.w)return '<li class="wd"><span class="dd">'+o.x.d+'</span> Casamento de '+whoB(o.w.A)+' e '+whoB(o.w.B)+' <small>faz '+(new Date().getFullYear()-o.x.y)+' anos</small></li>';return '<li><span class="dd">'+o.x.d+'</span> '+(o.p.dec?'† ':'')+whoB(o.p)+(ag||parR(o.p)?' <small>'+esc([ag?'faz '+ag:'',parR(o.p)].filter(Boolean).join(' · '))+'</small>':'')+'</li>'}).join('')+'</ul>':'<p>Sem datas conhecidas.</p>')+'</div>'}).join('')}
 
 // --- timeline
 function renderTL(){const ev=[];people.forEach(p=>{if(!p.n)return;if(p.b)ev.push({t:p.b,k:'b',p});if(p.d)ev.push({t:p.d,k:'d',p})});WED().forEach(w=>ev.push({t:w.t,k:'c',p:w.A,w}));ev.sort((a,b)=>a.t.localeCompare(b.t));
@@ -774,6 +788,8 @@ function nameSum(g,l){const cm={},re=new RegExp('^'+g.replace(/[.*+?^${}()|[\]\\
  const rep=Object.entries(cm).filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
  return(rep.length?' Repetem-se '+rep.map(([k,n])=>'<b>'+esc(k)+'</b> ('+n+')').join(', ')+'.':'')+'<details class="trd"><summary>Ver as '+l.length+' pessoas</summary>'+l.map(whoB).join(', ')+'.</details>'}
 function renderTR(){const N=people.filter(p=>p.n),out=[];
+ {const E=byId[ego],A=[...anc(ego)].filter(([x,d])=>d&&byId[x]),g=Math.max(0,...A.map(x=>x[1])),lj=A.filter(x=>x[1]===g&&byId[x[0]].n).map(x=>byId[x[0]]),sg=people.filter(p=>p.id!==ego&&blood(ego,p.id)).length;
+  if(A.length)out.push(['À volta '+de(E),whoB(E)+' tem '+A.length+(A.length===1?' antepassado':' antepassados')+' na árvore, até '+g+(g===1?' geração':' gerações')+' para trás'+(lj.length?', onde '+(lj.length>1?'estão ':'está ')+lj.slice(0,2).map(whoB).join(' e '):'')+'. Ao todo, '+sg+(sg===1?' pessoa é da sua família':' pessoas são da sua família')+' de sangue.'])}
  const born=N.filter(p=>p.b).sort((a,b)=>a.b.localeCompare(b.b));
  if(born.length>1){const a=born[0],z=born[born.length-1];out.push(['De '+pd(a.b).y+' a '+pd(z.b).y,'Entre o nascimento mais antigo conhecido, '+whoB(a)+', e o mais recente, '+whoB(z)+', passaram '+(pd(z.b).y-pd(a.b).y)+' anos.'])}
  const gens=new Set(people.map(p=>p.r)).size;out.push([gens+' gerações',people.length+' pessoas na árvore, '+N.length+' com nome conhecido, dos antepassados mais antigos que conhecemos aos filhos e sobrinhos.'])
@@ -855,7 +871,7 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
   if(FM.length)out.push(['Apelidos no feminino','Até ao século XIX, os apelidos que soavam a nomes comuns ou adjetivos passavam para o feminino quando os usava uma mulher, por isso não são erros: '+FM.join('; ')+'. Os patronímicos, como Peres, Vasques ou Álvares, não mudavam.'])}
  document.getElementById('tr').innerHTML=out.map(([t,x])=>'<div><h3>'+t+'</h3><p>'+x+'</p></div>').join('')}
 
-function renderAll(){renderList();renderBD();renderTL();renderTR();esqRender()}
+function renderAll(){computeSides();MAPUSER=false;renderList();renderBD();renderTL();renderTR();renderGaps();renderSN();renderOF();renderPUB();esqRender()}
 
 // --- GEDCOM export and print
 // Com pub ('fora' ou 'anon') o ficheiro é para pôr num site de genealogia: passa tudo por pubP e sai sem casamentos de vivos nem textos livres.
@@ -1460,8 +1476,9 @@ const ligN=n=>n?n+(n===1?' pessoa em comum':' pessoas em comum'):'sem pessoas em
 
 // Ao entrar, a árvore abre centrada em quem entrou (ME). Só sem pessoa associada ao email vale a última escolha guardada.
 let k0=egoId(ME)?ME:E0;if(!egoId(ME))try{k0=localStorage.getItem('arvore-ego:'+WHO)||k0}catch(err){}
-// O endereço manda, salvo se levar a alguém sem família à vista (os ramos ocultos a quem entrou): aí fica quem entrou.
-const H0=readHash();if(egoId(H0.k)&&!(egoId(ME)&&ancOf(ME).length&&!ancOf(egoId(H0.k)).length))k0=H0.k;
+// Um endereço centrado noutra pessoa (um link, ou o que ficou no browser) abre a ficha pedida, mas não muda o centro a quem entrou.
+// Ao recarregar a página ou ao voltar atrás, mantém-se a pessoa central que se tinha escolhido.
+const H0=readHash(),VOLTA=/^(reload|back_forward)$/.test(performance.getEntriesByType('navigation')[0]?.type||'');if(egoId(H0.k)&&(VOLTA||!egoId(ME)))k0=H0.k;
 {CFG=(PERM.fechar||[]).join(',');let c=null;try{c=JSON.parse(sessionStorage.getItem('arvore-col:'+WHO)||'null')}catch(err){}const ok=c&&c.cfg===CFG;
  (ok&&Array.isArray(c.col)?c.col:PERM.fechar||[]).forEach(x=>{if(byId[x]&&childrenOf(x).length)COL.add(x)});
  // Sem estado guardado nesta sessão, a árvore abre recolhida nos bisavós (ver foldDef).
