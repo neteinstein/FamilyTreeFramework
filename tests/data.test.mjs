@@ -36,6 +36,7 @@ test('campos dos registos (bap, bh, ofi, esc, casn) bem formados', () => {
     if (p.bh !== undefined) assert.match(p.bh, /^([01]\d|2[0-3]):[0-5]\d$/, `${p.id}.bh = ${p.bh}`);
     for (const k of LST) if (p[k] !== undefined) assert.ok(Array.isArray(p[k]) && p[k].length && p[k].every(o => typeof o === 'string' && o), `${p.id}.${k}`);
     if (p.rod !== undefined) assert.ok(p.rod === true && !TREE.couples.some(c => c[2].includes(p.id)), `${p.id}.rod: só true, e só em quem não tem pais na árvore`);
+    if (p.fim !== undefined) assert.ok(/^[^A-ZÁÉÍÓÚ].{10,}\.$/.test(p.fim) && !p.rod && !TREE.couples.some(c => c[2].includes(p.id)), `${p.id}.fim: o motivo, em minúscula e com ponto final, só em quem não tem pais na árvore nem rod`);
     if (p.esc !== undefined) assert.equal(typeof p.esc, 'boolean', `${p.id}.esc`);
     for (const k of TXT) if (p[k] !== undefined) assert.ok(typeof p[k] === 'string' && p[k], `${p.id}.${k}`);
   }
