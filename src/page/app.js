@@ -168,18 +168,22 @@ function relCands(before,self,last){let m=before.match(new RegExp('(?:^|[^\\p{L}
  if(/(?:^|[^\p{L}])passou(?=\s)[^.;]*\s(ao|à|aos|às)\s+$/iu.test(sent)){const D=descOf(self);return x=>D.has(x)}
  if(/(?:^|[^\p{L}])filh[oa]s?(?![\p{L}])(?!\s+d[aoe]s?\s)[^.;]*$/iu.test(sent)){if(/tiveram|tinham/i.test(sent))return()=>false;const K=new Set(childrenOf(self));return x=>K.has(x)}
  return null}
+// Quem não pode ter sido padrinho ou madrinha da pessoa: os pais, o cônjuge e os descendentes (um homónimo destes não liga).
+const padNo=id=>new Set([...(par[id]||[]),...(sp[id]||[]),...descOf(id)]);
 // Irmãos (mesmos pais ou ligados em sibl), mais os cônjuges e filhos deles: quem a lista de irmãos pode nomear.
 function sibCircle(id){const k=(par[id]||[]).join('|'),S=new Set(k?people.filter(q=>q.id!==id&&(par[q.id]||[]).join('|')===k).map(q=>q.id):[]);sibl.forEach(([a,b])=>{if(a===id)S.add(b);if(b===id)S.add(a)});[...S].forEach(x=>{(sp[x]||[]).forEach(y=>S.add(y));childrenOf(x).forEach(y=>S.add(y))});return S}
 // Nas notas, [[id|Nome]] liga sempre a essa pessoa (para os casos ambíguos); o resto do texto segue as regras automáticas.
 const XREF=/\[\[([\w-]+)\|([^\]]+)\]\]/g,plainT=t=>String(t).replace(XREF,'$2');
-function linkify(text,self,pref,strict){text=String(text);if(!text.includes('[['))return linkify0(text,self,pref,strict);let o='',i=0;
- for(const m of text.matchAll(XREF)){o+=linkify0(text.slice(i,m.index),self,pref,strict)+(byId[m[1]]&&m[1]!==self?'<button type="button" class="ref" data-ref="'+m[1]+'">'+esc(m[2])+'</button>':esc(m[2]));i=m.index+m[0].length}
- return o+linkify0(text.slice(i),self,pref,strict)}
-function linkify0(text,self,pref,strict){if(!text)return'';const {keys,re}=refIndex();if(!re)return esc(text);let out='',i=0,D=null,lastRef=null;
+// no: quem o texto não pode nomear (nos padrinhos, os pais, o cônjuge e os descendentes): se o nome cair num deles, fica sem link.
+function linkify(text,self,pref,strict,no){text=String(text);if(!text.includes('[['))return linkify0(text,self,pref,strict,no);let o='',i=0;
+ for(const m of text.matchAll(XREF)){o+=linkify0(text.slice(i,m.index),self,pref,strict,no)+(byId[m[1]]&&m[1]!==self?'<button type="button" class="ref" data-ref="'+m[1]+'">'+esc(m[2])+'</button>':esc(m[2]));i=m.index+m[0].length}
+ return o+linkify0(text.slice(i),self,pref,strict,no)}
+function linkify0(text,self,pref,strict,no){if(!text)return'';const {keys,re}=refIndex();if(!re)return esc(text);let out='',i=0,D=null,lastRef=null;
  for(const m of text.matchAll(re)){const k=m[1],e=keys.get(k);let id=null;const ids=[...e.ids].filter(x=>x!==self);
   const before=text.slice(0,m.index),after=text.slice(m.index+k.length);
   const pc=pref?ids.filter(x=>pref.has(x)):[];
-  if(e.ids.has(self))id=null;
+  // O começo do nome da própria pessoa ("Ana Maria" na ficha da Ana Maria Silva) é ela, não uma homónima.
+  if(e.ids.has(self)||(byId[self]&&(byId[self].n+' ').startsWith(k+' ')))id=null;
   else if(pc.length===1)id=pc[0];
   else if(e.one&&strict)id=pc.length?nearest(pc,D=D||dist(self),self,k):null;
   else if(e.one&&k.indexOf(' ')<0&&(/\p{Lu}\p{L}*\)?\s+$/u.test(before)||/^\s+(\(\p{L}+\)\s+)?(de |da |do |dos |das )?\p{Lu}/u.test(after)))id=null;
@@ -187,6 +191,7 @@ function linkify0(text,self,pref,strict){if(!text)return'';const {keys,re}=refIn
   else if(e.one){const one=k.indexOf(' ')<0;if(one&&(/\p{Lu}\p{L}*\s+$/u.test(before)||/^\s+(de |da |do |dos |das )?\p{Lu}/u.test(after))){}else{D=D||dist(self);D=D||dist(self);id=nearest(ids.filter(x=>D.has(x)&&D.get(x)<=4),D,self)}}
   else if(ids.length===1)id=ids[0];
   else id=nearest(ids,D=D||dist(self),self);
+  if(id&&no&&no.has(id))id=null;
   if(id)lastRef=id;
   out+=esc(text.slice(i,m.index))+(id?'<button type="button" class="ref" data-ref="'+id+'">'+esc(k)+'</button>':esc(k));i=m.index+k.length}
  return out+esc(text.slice(i))}
@@ -310,7 +315,7 @@ function card(id,tl){
  const par=parentsOf(id),kids=childrenOf(id);
  let h='<div class="hd">'+(p.foto?'<img class="bigph" src="'+fotoURL(p)+'" alt="Fotografia de '+esc(p.n||p.ph)+'">':'')+'<p class="rel">'+esc(R[id])+'</p><h2>'+esc(p.n||p.ph)+'</h2><div class="acts">'+(tl?'<button type="button" class="mk" data-go="'+id+'">Ver na árvore</button><button type="button" class="mk2" data-tlx>Fechar</button>':(id===ego?'<p class="central">Pessoa central da árvore</p>':p.n?'<button type="button" class="mk" data-mk="'+id+'">Tornar central</button>':'')+(API&&!SHARE?(PERM.editar?'<button type="button" class="mk2" data-ed="'+id+'">Editar dados</button>':'')+(p.n&&PERM.partilhar?'<button type="button" class="mk2" data-sh="'+id+'">Partilhar este ramo</button>':''):'')+(ancOf(id).length?'<button type="button" class="mk2" data-up="'+id+'">'+(UP.has(id)?'Mostrar ascendentes':'Esconder ascendentes')+'</button>':'')+(childrenOf(id).length?'<button type="button" class="mk2" data-col="'+id+'">'+(COL.has(id)?'Mostrar descendentes':'Esconder descendentes')+'</button>':''))+'</div></div><div><dl>';
  if(p.alc)h+='<dt>Conhecido por</dt><dd>'+esc(p.alc)+'</dd>';
- if(p.n){h+='<dt>Nascimento</dt><dd>'+(p.ca&&/^entre /.test(p.ca)?'Entre '+esc(p.ca.replace(/^entre /,''))+' (pela idade no casamento)':p.bd?esc(p.bd)+' (ano por saber)':p.b?fmt(p.b)+(pd(p.b).y>=1945?' ('+age(p.b)+' anos)':''):p.ca||p.cy?esc(p.ca||'c. '+p.cy)+' (ano aproximado)':'Por saber')+'</dd><dt>Nasceu em</dt><dd>'+esc(p.pl||'Por saber')+'</dd>'+(p.bh?'<dt>Hora</dt><dd>'+esc(p.bh)+'</dd>':'')+(p.bap?'<dt>Batismo</dt><dd>'+fmt(p.bap)+(p.bapl?', '+esc(p.bapl):'')+'</dd>':'')+(p.pad?'<dt>Padrinhos</dt><dd>'+linkify(p.pad,id)+'</dd>':'')+(p.pf?'<dt>Profissão</dt><dd>'+esc(p.pf)+'</dd>':'')+(p.ofi?'<dt>Ofício nos registos</dt><dd>'+p.ofi.map(o=>esc(ofTxt(o))).join('<br>')+'</dd>':'')+(p.res?'<dt>'+(p.dec?'Viveu em':'Vive em')+'</dt><dd>'+esc(p.res)+'</dd>':'')+(p.mor?'<dt>Moradas nos registos</dt><dd>'+p.mor.map(esc).join('<br>')+'</dd>':'')+(p.fis?'<dt>Descrição física</dt><dd>'+linkify(p.fis,id)+'</dd>':'')+(p.esc!==undefined?'<dt>Sabia escrever</dt><dd>'+(p.esc?'Sim (assinou)':'Não')+'</dd>':'')}
+ if(p.n){h+='<dt>Nascimento</dt><dd>'+(p.ca&&/^entre /.test(p.ca)?'Entre '+esc(p.ca.replace(/^entre /,''))+' (pela idade no casamento)':p.bd?esc(p.bd)+' (ano por saber)':p.b?fmt(p.b)+(pd(p.b).y>=1945?' ('+age(p.b)+' anos)':''):p.ca||p.cy?esc(p.ca||'c. '+p.cy)+' (ano aproximado)':'Por saber')+'</dd><dt>Nasceu em</dt><dd>'+esc(p.pl||'Por saber')+'</dd>'+(p.bh?'<dt>Hora</dt><dd>'+esc(p.bh)+'</dd>':'')+(p.bap?'<dt>Batismo</dt><dd>'+fmt(p.bap)+(p.bapl?', '+esc(p.bapl):'')+'</dd>':'')+(p.pad?'<dt>Padrinhos</dt><dd>'+linkify(p.pad,id,null,false,padNo(id))+'</dd>':'')+(p.pf?'<dt>Profissão</dt><dd>'+esc(p.pf)+'</dd>':'')+(p.ofi?'<dt>Ofício nos registos</dt><dd>'+p.ofi.map(o=>esc(ofTxt(o))).join('<br>')+'</dd>':'')+(p.res?'<dt>'+(p.dec?'Viveu em':'Vive em')+'</dt><dd>'+esc(p.res)+'</dd>':'')+(p.mor?'<dt>Moradas nos registos</dt><dd>'+p.mor.map(esc).join('<br>')+'</dd>':'')+(p.fis?'<dt>Descrição física</dt><dd>'+linkify(p.fis,id)+'</dd>':'')+(p.esc!==undefined?'<dt>Sabia escrever</dt><dd>'+(p.esc?'Sim (assinou)':'Não')+'</dd>':'')}
  else{h+='<dt>Dados</dt><dd>Por preencher</dd>';if(p.hint)h+='<dt>Apelido provável</dt><dd>'+esc(p.hint)+'</dd>'}
  h+=(sp[id]||[]).map(s=>{const c=casOf(id,s);const cn=casnOf(id,s);return c?'<dt>Casamento</dt><dd>'+fmt(c)+' com '+ref(s)+(p.dec||byId[s].dec?'':' ('+age(c)+' anos)')+(cn?'<br><small>'+linkify(cn,id)+'</small>':'')+'</dd>':''}).join('');
  if(CONTACT[id]){const c=CONTACT[id];if(c.a)h+='<dt>Morada</dt><dd>'+esc(c.a)+'</dd>';if(c.e)h+='<dt>Email</dt><dd>'+c.e.map(x=>'<a href="mailto:'+esc(x)+'">'+esc(x)+'</a>').join('<br>')+'</dd>'}
@@ -1381,6 +1386,8 @@ function esqRender(z){if(!ESQ||!esqV.clientWidth)return;
  const des=()=>ESQ==='leque'?esqLeque():ESQ==='ramo'?esqDesRamo():esqDesArv();
  if(z&&ESQ!=='ramo'){EZ=1;des();EZ=ESQ==='corredores'?esqAjusta():ESQ==='leque'?Math.max(.75,Math.min(1.15,esqVW()/ESQM.w,Math.max(.75,esqVH()/ESQM.h))):Math.max(.7,Math.min(esqAjusta(),(esqV.clientHeight-24)/ESQM.h))}
  des();
+ // Os antepassados que aparecem mais de uma vez (dois ramos que se unem) vêm a vermelho: a legenda diz porquê.
+ esqLg.querySelector('.esqMt')?.remove();if(esqC.querySelector('.eq.meet,.eq.both')){esqLg.insertAdjacentHTML('beforeend','<span class="esqMt"><i></i>Ramos em comum: antepassados que aparecem mais de uma vez (mais vermelho quanto mais perto de hoje)</span>');esqLg.hidden=false}
  esqSel(selId)}
 /** Marca a pessoa aberta na ficha e o caminho até à pessoa central. */
 function esqSel(id){if(!ESQ)return;let foc=false;
