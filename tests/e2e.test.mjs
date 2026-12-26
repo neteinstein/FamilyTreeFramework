@@ -996,20 +996,21 @@ describe('com login', () => {
   test('ramos fechados pelo administrador começam fechados para essa pessoa', async () => {
     const p = await open(ADMIN);
     await p.click('#t-ex');
-    await p.locator('[data-fe="silvia@example.test"]').click();
+    await p.locator('[data-fe="rui@example.test"]').click();
     await p.check('#fef input[value=bea]');
     await p.click('#fef button[type=submit]');
     await p.waitForTimeout(300);
-    assert.match(await p.locator('[data-fe="silvia@example.test"]').innerText(), /Beatriz/);
+    assert.match(await p.locator('[data-fe="rui@example.test"]').innerText(), /Beatriz/);
     await done(p);
 
-    const q = await open('silvia@example.test');
+    const q = await open('rui@example.test');
     assert.deepEqual(await q.locator('#stage .p.col').evaluateAll(l => l.map(b => b.dataset.id)), ['bea']);
     await q.locator('#stage .p[data-id=bea]').click();
     await q.reload();
     await q.waitForSelector('#stage .p:not(.hid)');
     assert.equal(await q.locator('#stage .p.col').count(), 0, 'o que a pessoa abriu fica aberto na sessão');
     await done(q);
+    await ctx.fetchAs(ADMIN, '/api/admin', { method: 'POST', json: { email: 'rui@example.test', perm: 'fechar', ids: [] } });
   });
 
   test('ramos ocultos pelo administrador não aparecem a essa pessoa', async () => {
@@ -1033,27 +1034,29 @@ describe('com login', () => {
     await ctx.fetchAs(ADMIN, '/api/admin', { method: 'POST', json: { email: 'rui@example.test', perm: 'ocultar', ids: [] } });
   });
 
-  test('o outro lado está oculto por omissão e o administrador pode mostrá-lo', async () => {
-    const n = async () => {
-      const q = await open('silvia@example.test');
+  test('quem não tem "Ver tudo" só vê a família direta, e o administrador pode dar-lha', async () => {
+    const n = async e => {
+      const q = await open(e);
       const c = await q.locator('#stage .p').count();
-      for (const e of ['foco', 'leque', 'corredores', 'ramo', '']) await q.selectOption('#esq', e);
+      for (const x of ['foco', 'leque', 'corredores', 'ramo', '']) await q.selectOption('#esq', x);
       for (const t of await q.locator('[role=tab]').all()) await t.click();
       await done(q);
       return c;
     };
-    const outro = TREE.people.filter(x => x.s === 'm' && x.id !== 'rui').length;
-    assert.equal(await n(), TREE.people.length - outro);
-    const p = await open(ADMIN), b = p.locator('[data-oc="silvia@example.test"]');
+    // Todas as pessoas com email, para a página abrir sem erros também a quem não vê o casal central.
+    for (const e of Object.keys(FIXTURE.pessoas)) {
+      const c = await n(e), central = ['ana', 'rui'].includes(FIXTURE.pessoas[e]);
+      assert.ok(central ? c === TREE.people.length : c > 1 && c < TREE.people.length, e + ': ' + c);
+    }
+    const p = await open(ADMIN), cx = p.locator('input[data-u="silvia@example.test"][data-k=tudo]');
     await p.click('#t-ex');
-    assert.match(await b.innerText(), /^Lado d/);
-    await b.click();
-    await p.uncheck('#fef input[name=lado]');
-    await p.click('#fef button[type=submit]');
-    await p.waitForFunction(() => document.querySelector('[data-oc="silvia@example.test"]')?.innerText === 'Nenhum');
+    assert.equal(await cx.isChecked(), false);
+    assert.equal(await p.locator('input[data-u="rui@example.test"][data-k=tudo]').isChecked(), true);
+    await cx.check();
+    await p.waitForFunction(() => !document.querySelector('input[data-u="silvia@example.test"][data-k=tudo]').disabled);
     await done(p);
-    assert.equal(await n(), TREE.people.length);
-    await ctx.fetchAs(ADMIN, '/api/admin', { method: 'POST', json: { email: 'silvia@example.test', perm: 'ocultar', ids: [], verLado: false } });
+    assert.equal(await n('silvia@example.test'), TREE.people.length);
+    await ctx.fetchAs(ADMIN, '/api/admin', { method: 'POST', json: { email: 'silvia@example.test', perm: 'tudo', on: false } });
   });
 });
 

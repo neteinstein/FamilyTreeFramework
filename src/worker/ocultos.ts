@@ -5,7 +5,6 @@ import { personOf } from './perms';
 import type { Perms, Tree } from './types';
 
 const { people, couples, sibl } = treeData as unknown as Tree;
-const LADO = new Map(people.map(p => [p.id, p.s as string]));
 
 /** Um ramo, como em branchOf() da página: a pessoa, os descendentes e os cônjuges de cada um. */
 export function ramoDe(id: string): Set<string> {
@@ -34,11 +33,18 @@ export const podeOcultar = (email: string, id: string) => {
   return !protegidos(email).some(x => r.has(x));
 };
 
-/** O outro lado da família ('p' ou 'm'), que por omissão fica oculto a quem é só de um dos lados.
- *  '' para o casal central, os filhos e os emails sem pessoa na árvore. */
-export function outroLado(email: string): '' | 'p' | 'm' {
-  const id = personOf(email), s = LADO.get(id);
-  return CENTRO.includes(id) ? '' : s === 'p' ? 'm' : s === 'm' ? 'p' : '';
+/** A família direta de uma pessoa: ela, os ascendentes, os descendentes, os irmãos (e meios-irmãos) e os descendentes deles,
+ *  com os cônjuges de quem desce. Ficam de fora os tios, os primos e a família dos cônjuges. */
+export function familiaDireta(id: string): Set<string> {
+  const S = new Set<string>([id]), q = [id];
+  while (q.length) {
+    const x = q.pop()!;
+    for (const [a, b, kids] of couples) if (kids.includes(x)) for (const y of [a, b]) if (y && !S.has(y)) { S.add(y); q.push(y); }
+  }
+  const pais = new Set(couples.filter(c => c[2].includes(id)).flatMap(c => [c[0], c[1]]).filter(Boolean));
+  const irmaos = [...couples.filter(([a, b]) => pais.has(a) || pais.has(b)).flatMap(c => c[2]), ...sibl.filter(l => l.includes(id)).flat()];
+  for (const x of new Set([id, ...irmaos])) for (const y of ramoDe(x)) S.add(y);
+  return S;
 }
 
 const viz = new Map<string, string[]>();
@@ -55,17 +61,22 @@ function alcance(de: string[], sem: Set<string>) {
   return S;
 }
 
-/** Todas as pessoas ocultas a este email: o outro lado da família (salvo `verLado`), os ramos escolhidos e quem só se liga à árvore por eles (os pais de um cônjuge, por exemplo). */
+/** Todas as pessoas ocultas a este email: sem a permissão `tudo`, quem não é da família direta; e sempre os ramos escolhidos e quem só se liga à árvore por eles
+ *  (os pais de um cônjuge, por exemplo). Um email sem pessoa na árvore não tem família: sem `tudo`, só vê o casal central. */
 export function ocultosDe(pm: Perms, email: string): Set<string> {
   const H = new Set<string>();
   if (pm.admin) return H;
-  const outro = pm.verLado ? '' : outroLado(email);
-  if (outro) for (const [id, s] of LADO) if (s === outro) H.add(id);
-  for (const r of pm.ocultar) for (const x of ramoDe(r)) H.add(x);
+  const eu = personOf(email);
+  if (!pm.tudo) {
+    const V = eu ? familiaDireta(eu) : new Set(CENTRO);
+    for (const p of people) if (!V.has(p.id)) H.add(p.id);
+  }
+  const R = new Set(pm.ocultar.flatMap(r => [...ramoDe(r)]));
+  // Os ramos escolhidos nunca levam a própria pessoa nem o casal central, mesmo que a árvore tenha mudado desde então.
+  for (const x of protegidos(email)) R.delete(x);
+  for (const x of R) H.add(x);
   if (!H.size) return H;
-  const P = protegidos(email);
-  for (const x of P) H.delete(x);
-  const com = alcance(P, H);
+  const P = eu ? [eu] : CENTRO, com = alcance(P, H);
   for (const x of alcance(P, new Set())) if (!com.has(x)) H.add(x);
   return H;
 }

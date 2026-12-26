@@ -378,17 +378,19 @@ O modo aberto (GitHub Pages) não tem servidor: não cria convites nem se liga a
 
 `edits` (alterações feitas no site), `foto:<id>`, `share:<token>`, `convite:<token>`,
 `liga:<id>` e `retrato:<id>` (árvores ligadas), `acl`
-(permissões por email, incluindo `fechar` = ramos que começam fechados, `ocultar` = ramos que a pessoa não vê e
-`verLado` = vê também o outro lado da família) e `log`.
+(permissões por email, incluindo `tudo` = vê a árvore toda, `fechar` = ramos que começam fechados e `ocultar` = ramos que a
+pessoa não vê) e `log`.
 
 **Ramos ocultos** (Configurações → Acessos): o Worker (`src/worker/ocultos.ts`) tira da página, das
 fotografias, da edição e dos links partilhados as pessoas do ramo e quem só se liga à árvore por elas.
 Não mexe nos textos: um nome escrito na nota ou na biografia de outra pessoa continua a ver-se. O
 administrador vê sempre tudo, e não se pode ocultar um ramo com a própria pessoa ou o casal central.
 
-**O outro lado da família** está oculto por omissão: quem tem o email ligado a uma pessoa do lado `p` não
-vê o lado `m`, e vice-versa. O casal central e os filhos veem e são vistos pelos dois lados. Muda-se por
-pessoa na mesma janela. Emails sem pessoa na árvore (`pessoas` em `privado.json`) veem os dois lados.
+**Ver tudo** (Configurações → Acessos, permissão `tudo`): por omissão só a tem o casal central, além do
+administrador. Quem não a tem vê só a família direta: a própria pessoa, os ascendentes, os descendentes e os
+irmãos com os descendentes deles, e os cônjuges de uns e de outros. Não vê tios, primos nem a família do
+cônjuge. É também o Worker que tira tudo o resto. Um email sem pessoa na árvore (`pessoas` em
+`privado.json`) e sem esta permissão só vê o casal central.
 
 ## Desenvolver
 

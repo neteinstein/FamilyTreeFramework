@@ -294,7 +294,7 @@ describe('acessos (administrador)', () => {
     assert.deepEqual(l.map(x => x.email), FIXTURE.comAcesso);
     assert.equal(l[0].admin, true);
     assert.equal(l.find(x => x.email === USER).id, 'rui');
-    assert.deepEqual(l.find(x => x.email === USER).p, { moradas: false, emails: false, editar: true, partilhar: true, profissoes: false, admin: false, fechar: [], ocultar: [], verLado: false });
+    assert.deepEqual(l.find(x => x.email === USER).p, { tudo: true, moradas: false, emails: false, editar: true, partilhar: true, profissoes: false, admin: false, fechar: [], ocultar: [] });
   });
 
   test('dar e tirar permissões muda o que a pessoa vê e pode fazer', async () => {
@@ -366,25 +366,42 @@ describe('acessos (administrador)', () => {
     assert.equal(await oc(ADMIN, USER, 'marta'), 400);
   });
 
-  test('o outro lado da família fica oculto por omissão e pode mostrar-se', async () => {
+  test('sem "ver tudo" só se vê a família direta', async () => {
     const ve = async e => new Set(injected(await page(e), 'TREE').people.map(q => q.id));
-    const falta = async e => { const v = await ve(e); return TREE.people.filter(q => !v.has(q.id)); };
-    const lado = (s, menos) => TREE.people.filter(q => q.s === s && q.id !== menos).map(q => q.id).sort();
-    assert.deepEqual((await falta('silvia@example.test')).map(q => q.id).sort(), lado('m', 'rui'));
-    assert.deepEqual((await falta('nuno@example.test')).map(q => q.id).sort(), lado('p', 'ana'));
-    assert.equal((await falta(USER)).length, 0, 'o casal central vê os dois lados');
-    assert.equal((await falta(ADMIN)).length, 0);
-    const l = await (await as(ADMIN, '/api/admin')).json();
-    assert.equal(l.find(u => u.email === 'silvia@example.test').outro, 'm');
-    assert.equal(l.find(u => u.email === USER).outro, '');
+    const T = TREE.couples, pais = x => T.filter(c => c[2].includes(x)).flatMap(c => [c[0], c[1]]).filter(Boolean), filhos = x => T.filter(c => c[0] === x || c[1] === x).flatMap(c => c[2]);
+    const conj = x => T.filter(c => c[0] === x || c[1] === x).flatMap(c => [c[0], c[1]]).filter(Boolean);
+    const fecho = (de, f) => { const S = new Set(de), q = [...de]; while (q.length) for (const y of f(q.pop())) if (!S.has(y)) { S.add(y); q.push(y); } return S; };
+    for (const e of FIXTURE.comAcesso.filter(e => !['ana', 'rui'].includes(FIXTURE.pessoas[e]))) {
+      const eu = FIXTURE.pessoas[e], v = await ve(e);
+      const irm = [...pais(eu).flatMap(filhos), ...TREE.sibl.filter(l => l.includes(eu)).flat()];
+      const desce = fecho([eu, ...irm], filhos), certo = new Set([...fecho([eu], pais), ...desce, ...[...desce].flatMap(conj)]);
+      assert.deepEqual([...v].sort(), [...certo].sort(), e);
+      const tios = pais(eu).flatMap(pais).flatMap(filhos).filter(x => !certo.has(x));
+      assert.ok(!tios.some(x => v.has(x)), 'sem tios: ' + e);
+    }
+    assert.equal((await ve(USER)).size, TREE.people.length, 'o casal central vê tudo por omissão');
+    assert.equal((await ve(ADMIN)).size, TREE.people.length);
+  });
 
-    const muda = verLado => set(ADMIN, { email: 'silvia@example.test', perm: 'ocultar', ids: [], verLado });
-    assert.equal((await muda('sim')).status, 400);
-    assert.equal((await muda(true)).status, 200);
-    assert.equal((await falta('silvia@example.test')).length, 0);
-    assert.equal(injected(await page('silvia@example.test'), 'PERM').verLado, undefined);
-    assert.equal((await muda(false)).status, 200);
-    assert.ok((await falta('silvia@example.test')).length);
+  test('a permissão "ver tudo" dá-se e tira-se', async () => {
+    const C = 'silvia@example.test', n = async e => injected(await page(e), 'TREE').people.length;
+    const antes = await n(C), fora = TREE.people.find(q => q.s === 'm' && q.id !== 'rui').id;
+    assert.ok(antes < TREE.people.length);
+    assert.equal((await as(C, '/api/edit', { method: 'POST', json: { id: fora, f: { note: 'x' } } })).status, 400, 'não edita quem não vê');
+    assert.equal((await as(C, '/api/share', { method: 'POST', json: { ids: [fora], ttl: 1 } })).status, 400);
+    assert.equal((await set(C, { email: C, perm: 'tudo', on: true })).status, 403);
+    assert.equal((await set(ADMIN, { email: C, perm: 'tudo', on: true })).status, 200);
+    assert.equal(await n(C), TREE.people.length);
+    assert.equal(injected(await page(C), 'PERM').tudo, undefined, 'a página não diz se há pessoas escondidas');
+    assert.equal((await set(ADMIN, { email: C, perm: 'tudo', on: false })).status, 200);
+    assert.equal(await n(C), antes);
+    assert.equal((await set(ADMIN, { email: USER, perm: 'tudo', on: false })).status, 200, 'também se tira a quem a tem por omissão');
+    assert.ok(await n(USER) < TREE.people.length);
+    await set(ADMIN, { email: USER, perm: 'tudo', on: true });
+    // Uma escolha antiga (`verLado`) já não conta.
+    const acl = ctx.DATA.json('acl');
+    ctx.DATA.setJson('acl', { ...acl, [C]: { ...acl[C], tudo: undefined, verLado: true } });
+    assert.equal(await n(C), antes);
   });
 });
 

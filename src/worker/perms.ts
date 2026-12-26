@@ -1,12 +1,13 @@
-import { ADMIN, DEFAULT_PERMS, MORADAS, PESSOAS, PROFISSOES } from './config';
+import { ADMIN, CENTRO, DEFAULT_PERMS, MORADAS, PESSOAS, PROFISSOES } from './config';
 import type { Acl, Contact, Edits, Perms } from './types';
 
 export function permsOf(acl: Acl, email: string | null | undefined): Perms {
   const e = (email || '').toLowerCase();
   const fechar = acl[e] && Array.isArray(acl[e].fechar) ? acl[e].fechar! : [];
-  if (e === ADMIN) return { moradas: true, emails: true, editar: true, partilhar: true, profissoes: true, admin: true, fechar, ocultar: [], verLado: true };
-  const { fechar: _f, ocultar: oc, verLado, ...stored } = acl[e] || {};
-  return { ...DEFAULT_PERMS, ...stored, admin: false, fechar, ocultar: Array.isArray(oc) ? oc : [], verLado: verLado === true };
+  if (e === ADMIN) return { tudo: true, moradas: true, emails: true, editar: true, partilhar: true, profissoes: true, admin: true, fechar, ocultar: [] };
+  // `verLado` é de versões antigas: já não conta.
+  const { fechar: _f, ocultar: oc, verLado: _v, ...stored } = (acl[e] || {}) as Acl[string] & { verLado?: unknown };
+  return { ...DEFAULT_PERMS, tudo: CENTRO.includes(personOf(e)), ...stored, admin: false, fechar, ocultar: Array.isArray(oc) ? oc : [] };
 }
 
 /** Id da pessoa na árvore a que corresponde este email ('' se nenhuma). */
