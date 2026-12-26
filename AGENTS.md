@@ -270,6 +270,16 @@ Para cada pessoa nova ou atualizada, preenche tudo o que os registos derem:
 - Se a resposta for sim, segue o plano (registos primeiro, depois profissões e
   notícias) e regista em `look` o que procuraste e não encontraste.
 
+## Tab Curiosidades (código da página)
+
+- **Um tema, uma caixa.** Cada curiosidade com o mesmo título junta-se numa só caixa: quando um ciclo encontra
+  vários casos (casamentos em família, irmãos casados com irmãos…), junta-os numa lista e faz um só `out.push`.
+  A página também junta os títulos repetidos, e um teste falha se aparecerem dois iguais.
+- **Muita gente, uma linha por pessoa.** Quando uma curiosidade lista várias pessoas, casais ou grupos, usa
+  `trL([...])` (lista com marcas, uma por linha) em vez de juntar com `;` ou `<br>`. Para grupos grandes (um mês,
+  um ano, uma profissão), `trG(título, [...])` põe o grupo numa linha e as pessoas num abrir/fechar.
+  Uma lista com mais de 12 linhas mostra as 8 primeiras e esconde o resto em "Mais N".
+
 ## Posição na árvore
 
 - `r` é a geração (5 = o casal central, 6 = filhos, 4 = pais, 3 = avós, 0 =
