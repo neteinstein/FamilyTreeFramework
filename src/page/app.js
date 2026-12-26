@@ -71,10 +71,41 @@ function subOf(p){if(!p.n)return[p.hint?'Apelido provável: '+p.hint:'Por preenc
 const semPais=p=>!!p.rod&&!couples.some(c=>c[2].includes(p.id));
 const rodM=p=>semPais(p)?'<i class="rod" role="img" title="'+esc(rodT(p))+'" aria-label="'+esc(rodT(p))+'">✕</i>':'';
 const rodT=p=>'Pais desconhecidos: foi '+(p.g==='f'?'abandonada':'abandonado')+' em bebé e '+(p.g==='f'?'criada':'criado')+' por outros';
+/** Fim dos registos (`fim`: porquê): a linha para aqui e não vai andar mais para trás. No lugar dos pais fica uma caixa a desfazer-se. */
+const semReg=p=>!!p.fim&&!p.rod&&!couples.some(c=>c[2].includes(p.id));
+const fimT=p=>'A memória perdeu-se aqui: '+p.fim;
+const fimR=(i,j,s)=>{const x=Math.sin(i*127.1+j*311.7+s*74.7)*43758.5453;return x-Math.floor(x)};
+/** Ruído suave (manchas), para a caixa se desfazer aos bocados e não numa linha direita. */
+const fimN=(x,y,s)=>{const i=Math.floor(x),j=Math.floor(y),q=t=>t*t*(3-2*t),u=q(x-i),v=q(y-j),r=(a,b)=>fimR(i+a,j+b,s);return(r(0,0)*(1-u)+r(1,0)*u)*(1-v)+(r(0,1)*(1-u)+r(1,1)*u)*v};
+/** Quanto já se desfez em cada ponto: 0 inteiro, 1 desaparecido. u vai para onde a caixa se desfaz, v é a altura (0 em cima); x e y são o ponto em píxeis. */
+const fimQ=(u,v,x,y)=>Math.max(0,Math.min(1,(u*1.25+(1-v)*.28-.72+(fimN(x/11,y/11,5)-.5)*.55)/.55));
+/** Uma caixa de pais como as outras (w por h), a desfazer-se em pó para a direita e para cima. O acaso é sempre o mesmo, para o desenho não mudar de cada vez.
+ *  O recorte (máscara) de cada tamanho desenha-se uma só vez e serve para todas. */
+const FIMC=new Map();
+function fimCx(w,h,esq){const k=w+'x'+h,n=v=>+v.toFixed(1);
+ if(!FIMC.has(k)){const c=2;let m='';const P=['','','',''];
+  for(let j=0;j*c<h+2;j++){let ini=-1;for(let i=0;i*c<=w+2;i++){const x=i*c,y=j*c,q=fimQ((x+1)/w,(y+1)/h,x,y),fica=x<w+1&&fimR(i,j,1)>=q;
+    if(fica&&ini<0)ini=x;if(!fica&&ini>=0){m+='M'+(ini-1)+' '+(y-1)+'H'+(x-1)+'v2.6H'+(ini-1)+'z';ini=-1}
+    // O pó: sai de onde a caixa já se desfez, mais longe e mais pequeno quanto mais desfeita está.
+    if(x<w&&y<h&&q>.12&&fimR(i,j,2)<.2){const d=q*(.3+fimR(i,j,3)),z=Math.max(.7,2.6*(1-.6*d)*(.6+.6*fimR(i,j,4))),px=Math.min(w+9-z,x+d*13),py=y-d*17,l=fimR(i,j,6)<.45?2+(fimR(i,j,7)<.5?1:0):fimR(i,j,8)<.5?1:0;
+     P[l]+='M'+n(px)+' '+n(py)+'l'+n(z)+' '+n(z*.25)+'l'+n(-z*.25)+' '+n(z)+'l'+n(-z)+' '+n(-z*.25)+'z'}}}
+  let D=document.getElementById('fimD');if(!D){document.body.insertAdjacentHTML('beforeend','<svg id="fimD" width="0" height="0" aria-hidden="true"><defs></defs></svg>');D=document.getElementById('fimD')}
+  D.firstChild.insertAdjacentHTML('beforeend','<mask id="fim'+k+'" maskUnits="userSpaceOnUse" x="-2" y="-2" width="'+(w+4)+'" height="'+(h+4)+'"><path fill="#fff" d="'+m+'"/></mask>');
+  FIMC.set(k,P.map((d,i)=>'<path class="po p'+i+'" d="'+d+'"/>').join(''))}
+ const g=w<100;
+ return'<g mask="url(#fim'+k+')"><rect class="cx" x="'+(esq?0:.5)+'" y="'+(esq?0:.5)+'" width="'+(esq?w:w-1)+'" height="'+(esq?h:h-1)+'" rx="9"/>'+
+  (esq?'':'<path class="ri" d="M9 0A9 9 0 0 0 0 9V'+(h-9)+'A9 9 0 0 0 9 '+h+'C6 '+h+' 4 '+(h-3)+' 4 '+(h-8)+'V8C4 3 6 0 9 0z"/>')+
+  '<text class="t1" x="'+(g?10:13)+'" y="'+(g?28:24)+'">Sem</text><text class="t1" x="'+(g?10:13)+'" y="'+(g?45:41)+'">registos</text></g>'+FIMC.get(k)}
+const FIML=14; // traço entre a pessoa e a caixa dos pais
+const fimM=p=>{if(!semReg(p))return'';const w=cw(p),h=ch(p);
+ return'<svg class="fim" width="'+w+'" height="'+(h+FIML)+'" viewBox="0 0 '+w+' '+(h+FIML)+'" role="img" aria-label="'+esc(fimT(p))+'"><title>'+esc(fimT(p))+'</title><path class="fh" d="M'+w/2+' '+h+'v'+FIML+'"/>'+fimCx(w,h)+'</svg>'};
+/** A mesma caixa num esquema em SVG: canto em (x, y), tamanho w por h; e: escala; li: o traço que a liga à pessoa. */
+const fimE=(p,x,y,w,h,e,li)=>'<g class="fimE"><title>'+esc(fimT(p))+'</title>'+(li?'<path class="fh" d="'+li+'"/>':'')+'<g transform="translate('+x+' '+y+')'+(e?' scale('+e+')':'')+'">'+fimCx(w,h,1)+'</g></g>';
+const fimLG=()=>'<span class="fimLg"><svg width="46" height="28" viewBox="0 -6 112 66" aria-hidden="true">'+fimCx(104,58)+'</svg>Memória perdida: não há registos para andar mais para trás</span>';
 let html='<div class="lbl ls" id="lsP">'+esc(CONF.lados.p)+'<i style="background:var(--pside)"></i></div><div class="lbl ls" id="lsM">'+esc(CONF.lados.m)+'<i style="background:var(--mside)"></i></div>';
 html+=people.map(p=>{const e=!p.n;
  return '<button class="p'+(e?' empty':'')+(p.ex?' ex':'')+'" data-id="'+p.id+'" data-s="'+p.s+'" data-r="'+p.r+'" data-sz="'+szOf(p)+'">'+
- (p.foto?'<img class="ph" src="'+fotoURL(p)+'" alt="" loading="lazy">':'')+'<b>'+(p.dec&&szOf(p)==='l'?'† ':'')+esc(e?p.ph:p.sh)+'</b><small>'+subOf(p).map(t=>'<span>'+esc(t)+'</span>').join('')+'</small><em></em>'+rodM(p)+'</button>'}).join('');
+ (p.foto?'<img class="ph" src="'+fotoURL(p)+'" alt="" loading="lazy">':'')+'<b>'+(p.dec&&szOf(p)==='l'?'† ':'')+esc(e?p.ph:p.sh)+'</b><small>'+subOf(p).map(t=>'<span>'+esc(t)+'</span>').join('')+'</small><em></em>'+rodM(p)+fimM(p)+'</button>'}).join('');
 stage.insertAdjacentHTML('beforeend',html);
 // Carregar no título de uma geração realça essa linha e esbate as outras; carregar outra vez volta ao normal.
 // A geração realçada também se vê no minimapa e fica no endereço da página.
@@ -314,7 +345,7 @@ function center(id,smooth,keep){if(ESQ)return esqCenter(id,smooth);if(!keep)reve
 // Os outros só aparecem na ficha: fotografia, pais e, para quem nasceu antes de 1911, um registo (fonte).
 function missing(p){const M=[];if(!p.n)return[['Nome',1]];
  if(!p.b&&!p.bd&&!p.ca&&!p.cy)M.push(['Data de nascimento',1]);if(!p.pl)M.push(['Local de nascimento',1]);
- if(!parentsOf(p.id)&&!p.rod)M.push(['Pais',0]);if(!p.foto&&p.gen>=2)M.push(['Fotografia',0]);
+ if(!parentsOf(p.id)&&!p.rod&&!p.fim)M.push(['Pais',0]);if(!p.foto&&p.gen>=2)M.push(['Fotografia',0]);
  const y=p.b?pd(p.b).y:p.gen<2?1800:null;if(y&&y<1911&&!(p.src||[]).length)M.push(['Registo (fonte)',0]);
  if(p.dec&&!p.d&&p.gen>=1)M.push(['Data de falecimento',0]);return M}
 const incomplete=p=>missing(p).some(x=>x[1]);
@@ -335,6 +366,7 @@ function card(id,tl){
  if(par&&!par[1]&&p.mae)h+='<dt>Pai</dt><dd>'+ref(par[0])+'</dd><dt>Mãe</dt><dd>'+esc(p.mae)+'</dd>';
  else if(par)h+=par[1]?'<dt>Pais</dt><dd>'+ref(par[0])+' e '+ref(par[1])+'</dd>':/a$/.test(nm(par[0]).split(' ')[0])?'<dt>Mãe</dt><dd>'+ref(par[0])+'</dd><dt>Pai</dt><dd>Por saber</dd>':'<dt>Pai</dt><dd>'+ref(par[0])+'</dd><dt>Mãe</dt><dd>Por saber</dd>';
  if(p.rod&&!par)h+='<dt>Pais</dt><dd>'+esc(rodT(p).replace('Pais desconhecidos: foi','Desconhecidos: foi'))+'</dd>';
+ if(semReg(p))h+='<dt>Pais</dt><dd>'+esc(fimT(p))+'</dd>';
  if(p.sib)h+='<dt>Irmãos</dt><dd>'+linkify(p.sib,id,sibCircle(id),true)+'</dd>';
  if(kids.length)h+='<dt>Filhos</dt><dd>'+kids.map(k=>ref(k)).join(', ')+'</dd>';
  if(p.ofil)h+='<dt>'+(kids.length?'Outros filhos':'Filhos')+'</dt><dd>'+linkify(p.ofil,id,new Set(childrenOf(id)),true)+'</dd>';
@@ -1209,8 +1241,10 @@ function arruma(){const{A,PK,SB}=arrBase(),V=id=>!HID.has(id),vis=people.filter(
  let mn=Infinity;for(const r of RW)for(const b of RB[r])mn=Math.min(mn,b.pos);
  for(const r of RW)for(const b of RB[r]){const x=Math.round(b.pos-mn)+PADL;for(const id of b.m)byId[id].L=x+OF.get(id)-CWS[b.z]/2}
  // 4. Alturas: o espaço entre duas gerações cresce com o número de faixas de linhas que lá passam.
- TOP.length=0;ROWH.length=0;LNS=[];let y=PADT;const GP=[];
- for(const r of RW){TOP[r]=y;ROWH[r]=CHS[RB[r][0].z];LNS[r]=lanes(r,V);GP[r]=Math.max(GAPMIN,2*LANE0+Math.max(0,LNS[r].n-1)*LANES);y+=ROWH[r]+GP[r]}
+ // Por cima de quem tem a linha parada por falta de registos, as linhas dos casais ficam acima da caixa que se desfaz.
+ const FR=new Set(vis.filter(semReg).map(p=>p.r));
+ TOP.length=0;ROWH.length=0;LNS=[];let y=FR.has(RW[0])?CHS[RB[RW[0]][0].z]+FIML+60:PADT;const GP=[];
+ for(const r of RW){TOP[r]=y;ROWH[r]=CHS[RB[r][0].z];LNS[r]=lanes(r,V);GP[r]=Math.max(GAPMIN,2*LANE0+Math.max(0,LNS[r].n-1)*LANES,FR.has(RW[RW.indexOf(r)+1])?LANE0+Math.max(0,LNS[r].n-1)*LANES+CHS[RB[RW[RW.indexOf(r)+1]][0].z]+FIML+22:0);y+=ROWH[r]+GP[r]}
  const last=RW[RW.length-1];stageH=RW.length?TOP[last]+ROWH[last]+PADB:PADT+PADB;stageW=Math.max(400,...vis.map(p=>p.L+cw(p)))+PADR;
  // 5. Desenho: cartões, faixas das gerações, lados, "+N" e minimapa.
  stage.style.width=stageW+'px';stage.style.height=stageH+'px';svg.setAttribute('width',stageW);svg.setAttribute('height',stageH);
@@ -1227,7 +1261,8 @@ function arruma(){const{A,PK,SB}=arrBase(),V=id=>!HID.has(id),vis=people.filter(
   mi.querySelector('#mmv').setAttribute('stroke-width',Math.round(3*stageW/220))}
  zoom(sc)}
 /** As legendas dos antepassados comuns só aparecem enquanto houver algum à vista. */
-function lgUpd(){const v=c=>!!stage.querySelector('.p.'+c+':not(.hid)'),lg=document.getElementById('meetLg');if(lg)lg.hidden=!v('meet')&&!v('both');if(window.fitH)fitH()}
+function lgUpd(){const v=c=>!!stage.querySelector('.p.'+c+':not(.hid)'),lg=document.getElementById('meetLg');if(lg)lg.hidden=!v('meet')&&!v('both');
+ const fl=document.getElementById('fimLg');if(fl){if(!fl.firstChild)fl.innerHTML=fimLG();fl.hidden=!stage.querySelector('.p:not(.hid) .fim')}if(window.fitH)fitH()}
 /** "+N" por cima de quem tem os antepassados recolhidos: N é quantos estão escondidos; carregar abre esse ramo. */
 function pills(){stage.querySelectorAll('.pil').forEach(x=>x.remove());const B=ramos();let h='';
  for(const id of UP){const p=byId[id];if(!p||HID.has(id))continue;const n=ancOf(id).filter(x=>HID.has(x)).length;if(!n)continue;const t=(n===1?'Mostrar o antepassado':'Mostrar os '+n+' antepassados')+' '+de(p);
@@ -1395,7 +1430,8 @@ function esqArv(){const lv=ESQ==='corredores'?99:ESQG,seen=ESQ==='corredores'?ne
 const esqVW=()=>Math.max(280,esqV.clientWidth-24),esqVH=()=>Math.max(300,esqV.clientHeight-90);
 let ESQM={w:1,h:1};
 const esqAjusta=()=>Math.min(1,esqVW()/ESQM.w);
-function esqDesArv(){const A=esqArv(),M=meetOf(ego),mini=EZ<.45,cls=n=>(M.has(n.id)?' meet':M.both.has(n.id)?' both':'')+(n.id===ego?' me':'')+(byId[n.id].n?'':' empty');
+function esqDesArv(){const A=esqArv(),M=meetOf(ego),mini=EZ<.45,tp=A.nos.some(n=>n.g===A.topo&&!n.dup&&semReg(byId[n.id])),cls=n=>(M.has(n.id)?' meet':M.both.has(n.id)?' both':'')+(n.id===ego?' me':'')+(byId[n.id].n?'':' empty');
+ if(tp&&!mini)A.topo++; // a linha de cima é a das caixas de pais a desfazer-se
  ESQM={w:A.w,h:(A.topo+1+A.fundo)*EB.row};
  const linhas=A.topo+1+A.fundo,P=mini?Math.max(EB.row*EZ,Math.min(64,esqVH()/linhas)):EB.row,z=mini?EZ:1,X=x=>+(x*z).toFixed(1),bh=n=>mini?Math.min(18,P*.36):n.filho?EB.h:ebh(n.g),bw=n=>mini?Math.max(3,(n.filho?142:ebw(n.g))*z):n.filho?142:ebw(n.g);
  const T0=mini?6:30,B=n=>T0+(A.topo-n.g)*P+(mini?bh({g:0}):EB.H),T=n=>B(n)-bh(n);
@@ -1421,6 +1457,7 @@ function esqDesArv(){const A=esqArv(),M=meetOf(ego),mini=EZ<.45,cls=n=>(M.has(n.
   if(n.dup)b+=esqPil(n.x-18,t-24,36,'↗','ir',n.id,nome+' já está desenhado noutro ramo: ir para lá',esqCor(n.br));
   else if(!n.ab&&na)b+=esqPil(n.x-23,t-24,46,'+'+na,'abre',n.id,'Mostrar antepassados de '+nome+' ('+na+')',n.conj&&n.br<0?'var(--r4)':esqCor(n.br));
   else if(byId[n.id].rod&&!na)b+='<g class="rodE"><title>'+esc(rodT(byId[n.id]))+'</title><path d="M'+n.x+' '+t+'v-8"/><circle cx="'+n.x+'" cy="'+(t-17)+'" r="9"/><path class="x" d="M'+(n.x-3.5)+' '+(t-20.5)+'l7 7m0 -7l-7 7"/></g>';
+  else if(semReg(byId[n.id])&&!na){const w=ebw(n.g+1),h=ebh(n.g+1),y=T({g:n.g+1});b+='<g style="--c:'+esqCor(n.br)+'">'+fimE(byId[n.id],n.x-w/2,y,w,h,0,'M'+n.x+' '+(y+h)+'V'+t)+'</g>'}
   else if(n.ab&&ABR.has(n.id))b+=esqPil(n.j?n.x-32:n.x+6,t-23,26,'−','fecha',n.id,'Esconder antepassados de '+nome);
   const ni=n.dup?0:esqIrm(n.id).length;if(ni){const cur=ebw(n.g)<100;b+=esqPil(n.x+5,bo+4,cur?32:76,(n.sib.length?'−':'+')+(cur?ni:n.sib.length?' irmãos':ni+(ni>1?' irmãos':' irmão')),'irm',n.id,(n.sib.length?'Esconder':'Mostrar')+' irmãos de '+nome+' ('+ni+')')}}
  for(const f of A.fl){f.y=(T(f)+B(f))/2;b+=caixa(f.id,f.x,f)}
@@ -1433,7 +1470,7 @@ function esqDesArv(){const A=esqArv(),M=meetOf(ego),mini=EZ<.45,cls=n=>(M.has(n.
 // Os anéis a partir da 4.ª geração (nome ao longo do raio) alargam até o semicírculo chegar para todos.
 const ELR0=66,ELMX=40,ELRD=24;
 const elT=(g,s)=>g<=3?82:Math.round(64*s),elPx=g=>g<=2?96:g===3?72:13;
-function esqLeque(){const M=meetOf(ego),F=n=>+n.toFixed(1);let d=0,rd=0;const sobe=(id,g)=>{d=Math.max(d,g);if(semPais(byId[id]))rd=Math.max(rd,g);if(g<ELMX)esqPais(id).forEach(([p])=>sobe(p,g+1))};sobe(ego,0);
+function esqLeque(){const M=meetOf(ego),F=n=>+n.toFixed(1);let d=0,rd=0,fd=0;const sobe=(id,g)=>{d=Math.max(d,g);if(semPais(byId[id]))rd=Math.max(rd,g);if(semReg(byId[id]))fd=Math.max(fd,g);if(g<ELMX)esqPais(id).forEach(([p])=>sobe(p,g+1))};sobe(ego,0);
  let s=1;const raio=g=>{let r=ELR0;for(let i=1;i<=g;i++)r+=elT(i,s);return r},rmd=g=>(raio(g-1)+raio(g))/2;
  // Ângulo de que cada um precisa (o dele ou o dos pais, o que for maior); um pai desconhecido guarda o seu lugar.
  let MEM=new Map();const dem=(id,g)=>{const k=id+'|'+g;if(MEM.has(k))return MEM.get(k);const P=g<ELMX?esqPais(id):[];let t=0;
@@ -1441,9 +1478,19 @@ function esqLeque(){const M=meetOf(ego),F=n=>+n.toFixed(1);let d=0,rd=0;const so
  const cabe=()=>{MEM=new Map();return dem(ego,0)<=Math.PI};
  if(!cabe()){let lo=1,hi=2;while(s=hi,!cabe()&&hi<64)hi*=2;for(let i=0;i<20;i++){s=(lo+hi)/2;if(cabe())hi=s;else lo=s}s=hi;cabe()}
  // A marca de quem foi abandonado em bebé fica no anel dos pais; se esse já for de fora do leque, abre-se espaço para ela.
- const Rm=raio(Math.max(d,1))+(rd&&rd===d?ELRD:0),W1=2*Rm+8,cx0=W1/2,cy0=Rm+4,H1=cy0+ELR0+4,pt=(r,a)=>[F(cx0+r*Math.cos(a)),F(cy0-r*Math.sin(a))];
+ const Rm=raio(Math.max(d,1))+(fd&&fd===d?elT(d+1,s)+8:rd&&rd===d?ELRD:0),W1=2*Rm+8,cx0=W1/2,cy0=Rm+4,H1=cy0+ELR0+4,pt=(r,a)=>[F(cx0+r*Math.cos(a)),F(cy0-r*Math.sin(a))];
  // O ✕ fica sempre direito no ecrã: rodado com a fatia, parecia um +.
- const marca=(p,r0,a,lg)=>{if(!semPais(p))return'';const r=Math.min(8,lg/2),[x0,y0]=pt(r0,a),[x1,y1]=pt(r0+7,a),[x,y]=pt(r0+7+r,a),q=F(r*.42);
+ // Quem tem a linha parada por falta de registos: a fatia dos pais, igual às outras, desfaz-se para fora.
+ const fimL=(p,r0,a,lg)=>{const g=EN.length?EN.at(-1).g:0,ri=r0+3,H=elT(g+1,s)-3,w=lg-2,c=2.4,nu=Math.max(3,Math.round(w/c)),nv=Math.round(H/c),P=['','','',''];let m='';
+  const at=(r,x)=>pt(r,a+(.5-x)*w/r0).join(' '),q4=(r1,r2,x1,x2)=>'M'+at(r1,x1)+'L'+at(r2,x1)+'L'+at(r2,x2)+'L'+at(r1,x2)+'z';
+  for(let i=0;i<nu;i++){let ini=0,vivo=true;for(let j=0;j<=nv;j++){const v=j/nv,q=fimQ(v,1-Math.abs(i/nu-.5),i*c,j*c),fica=j<nv&&fimR(i,j,1)>=q;
+    if(fica&&!vivo){ini=j;vivo=true}if(!fica&&vivo){if(j>ini)m+=q4(ri+ini/nv*H,ri+j/nv*H+.4,i/nu,(i+1)/nu+(i<nu-1?.3/w:0));vivo=false}
+    if(j<nv&&q>.12&&fimR(i,j,2)<.24){const e=q*(.3+fimR(i,j,3)),z=Math.max(.7,2.6*(1-.6*e)),l=Math.floor(fimR(i,j,6)*4),x=(i+.5)/nu,r=ri+v*H+e*9;P[l]+=q4(r,r+z,x,x+z/w)}}}
+  // O texto: numa linha ou em duas ao longo da fatia; nas fatias estreitas, ao longo do raio.
+  const rt=a*180/Math.PI,L=w>=74?[['Sem registos',14]]:w>=44?[['Sem',26],['registos',13]]:w>=11?[['Sem registos',H/2]]:[];
+  return'<g class="fimq"><title>'+esc(fimT(p))+'</title><path class="cx" d="'+m+'"/>'+P.map((d,i)=>'<path class="po p'+i+'" d="'+d+'"/>').join('')+
+   L.map(([t,h])=>{const[x,y]=pt(ri+h,a);return'<text x="'+x+'" y="'+F(y+3.5)+'" text-anchor="middle" transform="rotate('+F(w>=44?90-rt:-rt+(a>Math.PI/2?180:0))+' '+x+' '+y+')"'+(w<44?' style="font-size:9.5px"':'')+'>'+t+'</text>'}).join('')+'</g>'};
+ const marca=(p,r0,a,lg)=>{if(semReg(p))return fimL(p,r0,a,lg);if(!semPais(p))return'';const r=Math.min(8,lg/2),[x0,y0]=pt(r0,a),[x1,y1]=pt(r0+7,a),[x,y]=pt(r0+7+r,a),q=F(r*.42);
   return'<g class="rodq"><title>'+esc(rodT(p))+'</title><line x1="'+x0+'" y1="'+y0+'" x2="'+x1+'" y2="'+y1+'"/><circle cx="'+x+'" cy="'+y+'" r="'+F(r)+'"/>'+[q,-q].map(v=>'<line class="x" x1="'+F(x-q)+'" y1="'+F(y-v)+'" x2="'+F(x+q)+'" y2="'+F(y+v)+'"/>').join('')+'</g>'};
  let b='';EN=[];const OC=[],RP=[];const rec=(id,g,a0,a1,j,br)=>{const p=byId[id];
   if(g){const r0=raio(g-1),r1=raio(g)-3,am=(a0+a1)/2,rm=(r0+r1)/2,[x0,y0]=pt(r0,a0),[x1,y1]=pt(r1,a0),[x2,y2]=pt(r1,a1),[x3,y3]=pt(r0,a1),[x,y]=pt(rm,am),arc=(a0-a1)*rm,gr=am*180/Math.PI;
@@ -1490,6 +1537,7 @@ function esqDesRamo(){const M=meetOf(ego);if(!ESR.length||!byId[ESR[0]])ESR=[(es
   const w=esqNome(p).split(' '),ap=w.length>1?w.pop():'',f=13;
   b+=esqG(id,'cx es'+(M.has(id)?' meet':M.both.has(id)?' both':'')+(id===ego?' me':'')+(p.n?'':' empty'),' style="--c:'+c+'"')+'<rect x="'+x+'" y="'+(y-29)+'" width="'+cw+'" height="58" rx="9"/>'+esqTxt(x+9,y-10,esqCorta(w.join(' '),cw-14,f),f,'',600)+esqTxt(x+9,y+6,esqCorta(ap,cw-14,f),f,'',600)+esqTxt(x+9,y+21,esqAnos(p),11,'mu')+'</g>';
   const na=ancOf(id).length;if(g===C-1&&na)b+=esqPil(x+cw-46,y+14,50,'+'+na+' ›','rec',id,'Recuar a partir de '+esqNome(p)+' ('+na+' antepassados)',c);
+  if(semReg(p))b+='<g style="--c:'+c+'">'+(g<C-1?fimE(p,x+cw+gp,y-29,Math.min(142,Math.floor(cw)-8),58,0,'M'+(x+cw)+' '+y+'h'+gp):fimE(p,x+cw-70,y-13,104,58,.6))+'</g>';
   if(g<C-1)for(const[q,k]of esqPais(id)){const a=k?y:y0,z=k?y1:y,yy=(a+z)/2;const m=rec(q,g+1,a,z,n);l+='<path class="el" data-n="'+EN.indexOf(m)+'" style="--c:'+esqCor(bm.has(q)?bm.get(q):-1)+'" d="M'+(x+cw)+' '+y+'h'+gp/2+'V'+yy+'h'+gp/2+'"/>'}
   return n};
  rec(raiz,0,6,H1-6,null);ESQM={w:VW,h:H1};
@@ -1507,6 +1555,7 @@ function esqRender(z){if(!ESQ||!esqV.clientWidth)return;
  des();
  // Os antepassados que aparecem mais de uma vez (dois ramos que se unem) vêm a vermelho: a legenda diz porquê.
  esqLg.querySelector('.esqMt')?.remove();if(esqC.querySelector('.eq.meet,.eq.both')){esqLg.insertAdjacentHTML('beforeend','<span class="esqMt"><i></i>Ramos em comum: antepassados que aparecem mais de uma vez (mais vermelho quanto mais perto de hoje)</span>');esqLg.hidden=false}
+ esqLg.querySelector('.fimLg')?.remove();if(esqC.querySelector('.fimE,.fimq')){esqLg.insertAdjacentHTML('beforeend',fimLG());esqLg.hidden=false}
  esqSel(selId)}
 /** Marca a pessoa aberta na ficha e o caminho até à pessoa central. */
 function esqSel(id){if(!ESQ)return;let foc=false;

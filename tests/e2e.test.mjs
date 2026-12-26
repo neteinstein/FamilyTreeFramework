@@ -604,7 +604,9 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     await p.waitForFunction(() => window.__printed === 2);
     await p.evaluate(() => dispatchEvent(new Event('beforeprint')));
     const y1 = await p.locator('#stage .p:not(.hid)').evaluateAll(l => Math.min(...l.map(b => parseFloat(b.style.top))));
-    assert.ok(y1 < 120, 'sem gerações vazias por cima: ' + y1);
+    // Se a geração de cima tiver linhas paradas por falta de registos, há por cima dela a caixa a desfazer-se.
+    const fimC = await p.locator('#stage .p:not(.hid) .fim').count();
+    assert.ok(y1 < (fimC ? 180 : 120), 'sem gerações vazias por cima: ' + y1);
     const gs = await p.locator('#gens .rl:visible').count();
     assert.equal(gs, new Set((await caixas(p)).map(c => c.t)).size, 'um nome de geração por cada linha à vista');
     const x1 = await p.locator('#stage .p:not(.hid)').evaluateAll(l => Math.min(...l.map(b => parseFloat(b.style.left))));
@@ -1303,6 +1305,40 @@ test('quem foi abandonado em bebé tem uma marca no lugar da linha dos pais', as
     assert.ok(ms.every(m => m.xis), 'é um ✕ e não um +, no Leque de ' + (c || 'quem entrou'));
     assert.ok(ms.every(m => m.dentro), 'marca dentro do desenho no Leque de ' + (c || 'quem entrou'));
   }
+  await done(p);
+});
+
+test('quem não tem registos mais antigos tem uma caixa a desfazer-se no lugar dos pais', async () => {
+  const p = await open(ADMIN);
+  const fim = TREE.people.filter(x => x.fim).map(x => x.id).sort(), id = fim[0];
+  assert.ok(fim.length, 'há pelo menos um caso');
+  assert.deepEqual((await p.locator('#stage .p .fim').evaluateAll(l => l.map(e => e.closest('.p').dataset.id))).sort(), fim);
+  assert.ok(field(await card(p, id), 'PAIS|Pais').startsWith('A memória perdeu-se aqui: '));
+  await p.evaluate(i => center(i), id);
+  await p.waitForSelector(`#stage .p[data-id=${id}]:not(.hid) .fim`);
+  assert.ok(await p.locator('#fimLg').isVisible(), 'legenda da árvore');
+  // Fica por cima da caixa da pessoa, sem tocar nas outras caixas à vista (depois de as caixas deixarem de deslizar).
+  await p.evaluate(() => Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => {}))));
+  const mal = await p.evaluate(() => {
+    const vis = [...document.querySelectorAll('#stage .p:not(.hid)')], R = vis.map(b => b.getBoundingClientRect());
+    return vis.flatMap((b, i) => {
+      const m = b.querySelector('.fim')?.getBoundingClientRect();
+      if (!m) return [];
+      const toca = R.some((r, j) => j !== i && m.left < r.right - 1 && m.right > r.left + 1 && m.top < r.bottom - 1 && m.bottom > r.top + 1);
+      return m.bottom > R[i].top + 1 || toca ? [b.dataset.id] : [];
+    });
+  });
+  assert.deepEqual(mal, [], 'caixas a desfazer-se fora do sítio');
+  // Nos esquemas de um filho dessa pessoa, com a legenda.
+  const filho = TREE.couples.find(c => c.slice(0, 2).includes(id) && c[2].length)[2][0];
+  for (const e of ['leque', 'foco', 'corredores', 'ramo']) {
+    await p.selectOption('#esq', e);
+    await p.evaluate(i => setEgo(i), filho);
+    assert.ok(await p.locator('#esqC :is(.fimE, .fimq)').count() > 0, e + ': caixa a desfazer-se');
+    assert.ok(await p.locator('#esqLg .fimLg').isVisible(), e + ': legenda');
+  }
+  const fora = await p.evaluate(() => { document.querySelector('#esq').value = 'leque'; document.querySelector('#esq').dispatchEvent(new Event('change', { bubbles: true })); const s = document.querySelector('#esqC svg').getBoundingClientRect(); return [...document.querySelectorAll('#esqC .fimq')].filter(e => { const r = e.getBoundingClientRect(); return r.left < s.left - 1 || r.right > s.right + 1 || r.top < s.top - 1; }).length; });
+  assert.equal(fora, 0, 'inteiras dentro do Leque');
   await done(p);
 });
 

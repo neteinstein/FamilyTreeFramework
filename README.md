@@ -232,6 +232,7 @@ preencher.
 | `emi` | Emigração: lista de textos a começar pelo ano, com o destino, o passaporte ou o cartão de imigração e quem foi junto. Aparece também nas Curiosidades. |
 | `mil` | Serviço militar: lista de textos com o ano (recenseamento, sorteio, unidade, posto). Aparece também nas Curiosidades. |
 | `rod` | `true` em quem foi abandonado em bebé (enjeitado, exposto da roda) e cujos pais não se conhecem. Na árvore e no Leque aparece um ✕ no lugar dos pais. Só com um registo que o diga; não se usa em quem tem pais na árvore. |
+| `fim` | Porque é que a linha não anda mais para trás: os registos que não existem ou não dizem os pais ("os batismos só começam em 1630."), a começar por minúscula e a acabar em ponto. No lugar dos pais aparece uma caixa de pais a desfazer-se em pó, na árvore e nos esquemas, e a ficha diz o motivo. Só em quem não tem pais na árvore nem `rod`, e só quando os livros foram procurados: se ainda há livros por ler, usa-se `look`. |
 | `hist` | Relevância histórica: um texto que diz que títulos ou cargos públicos a pessoa teve e o que eram, só com o que as fontes provam. Aparece na ficha e nas Curiosidades. Para um filho ou irmão que não está na árvore, começa por "O filho …". |
 | `sib` | Irmãos (texto). |
 | `ofil` | Filhos que não estão na árvore como caixas. |
