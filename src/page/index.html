@@ -116,6 +116,10 @@
 <label>Tamanho <select id="prtTam"><option value="a0">Folha A0 (119 × 84 cm)</option><option value="real">À medida da árvore (para enviar em PDF)</option></select></label>
 <label>Cores <select id="prtCor"><option value="lado">Os dois lados da família (verde e castanho)</option><option value="lig">Pela ligação a quem está a ver (como a Ajuda de cores)</option><option value="pb">Preto e branco</option></select></label>
 <button type="button" class="mk" id="prt">Imprimir ou guardar em PDF</button></div>
+<div id="prd"><h3 style="margin-top:28px">Oferecer a árvore como prenda</h3>
+<p>Um ficheiro HTML parecido com este site, só com a família da pessoa que escolheres. Abre em qualquer browser, sem login e sem internet: podes enviá-lo por email ou oferecê-lo numa pen. Só se pode começar em quem nasceu até 1910.</p>
+<form class="cfgt" id="prdF"><select id="prdP" required aria-label="A partir de quem"><option value="">A partir de quem?</option></select><select id="prdQ" aria-label="Quem vai no ficheiro"><option value="cima">Com os antepassados</option><option value="baixo">Com os descendentes já falecidos</option><option value="tudo">Com os antepassados e os descendentes já falecidos</option></select><button type="submit" class="mk" id="prdG">Exportar prenda</button><span id="prdS" role="status"></span></form>
+<p class="hint">As fichas das pessoas vivas, os emails e as moradas nunca vão no ficheiro. Os nomes escritos nas notas e biografias dos falecidos vão. Depois de o ofereceres, já não o podes alterar nem apagar.</p></div>
 <!--PRIV--><div id="pubx"><h3 style="margin-top:28px">Publicar noutros sites</h3>
 <p>Para pôr a árvore no FamilySearch, no Ancestry e noutros sites de genealogia: descarrega o ficheiro, abre o site e carrega-o lá. Esta página não envia nada.</p>
 <p class="pubw" role="note"><b>Carregar a árvore num destes sites é publicá-la:</b> outras pessoas podem vê-la e copiá-la, e apagá-la depois pode não chegar. Por isso, este ficheiro não leva o nome nem os dados de pessoas vivas e de menores, nem de quem não se sabe se já morreu. Dos falecidos leva nomes, datas, terras e ofícios, sem biografias, notas nem moradas. Fala com a família antes de publicar.</p>
@@ -125,7 +129,7 @@
 <p class="hint" id="pubct" role="status"></p>
 <div class="steps" id="pubs"></div></div><!--/PRIV-->
 </div></section>
-<footer class="band cred"><p>Family Tree por <a href="https://pedrovicente.pt" target="_blank" rel="noopener">Pedro Vicente</a> - <a href="https://pedrovicente.pt/donate" target="_blank" rel="noopener">Ajuda a manter isto grátis</a></p></footer>
+<footer class="band cred"><p>Árvore de Família por <a href="https://pedrovicente.pt" target="_blank" rel="noopener">Pedro Vicente</a></p></footer>
 <dialog id="dlg" aria-labelledby="dlgt"><div class="dh"><h2 id="dlgt"></h2><button type="button" id="dlgx" aria-label="Fechar">×</button></div><div id="dlgb"></div></dialog>
 
 <div id="prx" hidden></div>

@@ -6,7 +6,7 @@ const API=/*API*/false,SHARE=/*SHARE*/null,WHO=/*WHO*/"",ME=/*ME*/"",EDITS=/*EDI
 if(!PERM.admin)document.getElementById('p-adm')?.remove();
 people.forEach(p=>{const c=CONTACT[p.id];if(c&&c.pf)p.pf=c.pf});
 people.forEach(p=>{const e=EDITS[p.id];if(e)for(const k in e){if(k[0]==='_')continue;if(e[k]===''||e[k]===null)delete p[k];else p[k]=e[k]}});
-const fotoURL=p=>(SHARE?'/p/'+SHARE.t+'/foto/':'/foto/')+p.id+'?v='+p.foto;
+const fotoURL=p=>SHARE&&SHARE.fotos?SHARE.fotos[p.id]||'':(SHARE?'/p/'+SHARE.t+'/foto/':'/foto/')+p.id+'?v='+p.foto;
 // r em tree.json: 0 = tetravós do casal central, 5 = o casal central; gerações mais antigas têm r negativo.
 // g guarda esse valor; r passa a contar a partir da geração mais antiga (0 = linha de cima).
 const R0=Math.min(...people.map(p=>p.r)),GEN=['Tetravós','Trisavós','Bisavós','Avós','Pais','Vocês','Filhos','Netos'],OLD=['Pentavós','Hexavós','Heptavós','Octavós','Eneavós','Decavós','Undecavós','Dodecavós','Tridecavós','Tetradecavós','Pentadecavós','Hexadecavós','Heptadecavós','Octadecavós','Eneadecavós','Icosavós'];
@@ -1166,8 +1166,21 @@ const dlg=document.getElementById('dlg'),dlgB=document.getElementById('dlgb');
 function openDlg(title,body){document.getElementById('dlgt').textContent=title;dlgB.innerHTML=body;dlg.showModal()}
 document.getElementById('dlgx').addEventListener('click',()=>dlg.close());
 if(WHO)document.getElementById('acct').innerHTML=esc(WHO)+' · <a href="/cdn-cgi/access/logout">Sair</a>';
-if(SHARE){document.querySelector('header h1').textContent=SHARE.label;document.title=SHARE.label;document.getElementById('shares').remove();document.querySelector('header .in>p').textContent=LIGA?'':'Uma parte da árvore da família, partilhada por link. Escolhe quem és, carrega numa pessoa ou procura-a pelo nome para ver os detalhes.'+(SHARE.exp?' '+expTxt(SHARE.exp).replace('Expira','O link expira')+'.':'');
+if(SHARE){document.querySelector('header h1').textContent=SHARE.label;document.title=SHARE.label;document.getElementById('shares').remove();document.querySelector('header .in>p').textContent=LIGA?'':SHARE.fotos?'Carrega numa pessoa para ver os detalhes.':'Uma parte da árvore da família, partilhada por link. Escolhe quem és, carrega numa pessoa ou procura-a pelo nome para ver os detalhes.'+(SHARE.exp?' '+expTxt(SHARE.exp).replace('Expira','O link expira')+'.':'');
  egoSel.innerHTML=people.filter(p=>p.n).sort((a,b)=>a.r-b.r||a.x-b.x).map(p=>'<option value="'+p.id+'">'+esc(p.sh)+'</option>').join('')}
+// Oferecer a árvore: o Worker faz um ficheiro HTML só com esta família, a partir de alguém nascido até 1910 (a mesma regra de antigos() em prenda.ts).
+{const sec=document.getElementById('prd');if(sec&&(!API||SHARE))sec.remove();else if(sec){
+ const LIM=1910,ano=v=>+(String(v??'').match(/\d{4}/)||[0])[0],yr=p=>ano(p.b)||ano(p.bap)||ano(p.cy)||ano(p.ca),S=new Set(people.filter(p=>{const y=yr(p);return y&&y<=LIM}).map(p=>p.id)),sem=x=>byId[x]&&!yr(byId[x]);
+ for(const k in CAS)if(ano(CAS[k])&&ano(CAS[k])<=LIM+18)k.split('|').forEach(x=>{if(sem(x))S.add(x)});
+ for(let m=true;m;){m=false;couples.forEach(([a,b,k])=>{if(k.some(x=>S.has(x)))[a,b].forEach(x=>{if(x&&sem(x)&&!S.has(x)){S.add(x);m=true}})})}
+ const se=document.getElementById('prdP'),st=document.getElementById('prdS'),bt=document.getElementById('prdG');
+ se.insertAdjacentHTML('beforeend',[...S].map(x=>byId[x]).filter(p=>p.n).sort((a,b)=>a.n.localeCompare(b.n)||yr(a)-yr(b)).map(p=>'<option value="'+p.id+'">'+esc(p.n)+(yr(p)?' ('+(p.b||p.bap?'':'c. ')+yr(p)+')':'')+'</option>').join(''));
+ // Ao abrir as Configurações, fica escolhida a pessoa que se estava a ver, se puder ser.
+ document.getElementById('t-ex').addEventListener('click',()=>{if(!se.value&&S.has(selId)&&byId[selId].n)se.value=selId});
+ document.getElementById('prdF').addEventListener('submit',async e=>{e.preventDefault();bt.disabled=true;st.textContent='A preparar…';
+  try{const r=await fetch('/api/prenda/'+se.value+'?parte='+document.getElementById('prdQ').value,{credentials:'same-origin'});if(!r.ok)throw new Error((await r.text())||r.status);
+   const u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download=((r.headers.get('content-disposition')||'').match(/filename="([^"]+)"/)||[0,'arvore.html'])[1];document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);st.textContent='Ficheiro '+a.download+' guardado.'}
+  catch(err){st.textContent='Não foi possível fazer o ficheiro: '+err.message}bt.disabled=false})}}
 function api(path,opt){return fetch(path,Object.assign({credentials:'same-origin'},opt)).then(async r=>{if(!r.ok)throw new Error((await r.text())||r.status);return r.json()})}
 const FLD=[['n','Nome completo','text',120],['sh','Nome curto (aparece na caixa)','text',40],['b','Data de nascimento','date'],['bd','Aniversário, se não souber o ano (ex.: 12 de dezembro)','text',30],['pl','Onde nasceu (terra, freguesia, concelho)','text',80],['res','Onde vive ou viveu (a terra, não a morada)','text',80],['pf','Profissão; o ano ou os anos são opcionais (ex.: Professora (1990–2015), Diretora (2015), Pintora)','text',160],['d','Data de falecimento','date'],['dl','Onde morreu','text',80],['bio','Biografia (um parágrafo curto, só com o que se sabe)','area',900],['note','Notas','area',800]].filter(x=>x[0]!=='pf'||PERM.profissoes);
 function editForm(id){const p=byId[id];
@@ -1693,4 +1706,6 @@ fitH();
 if(sl&&byId[sl])center(sl);else if(H0.s&&byId[selId])center(selId);else focus0();
 mmU();
 {let e='';try{e=localStorage.getItem('arvore-esquema')||''}catch(err){}if(e)setEsq(e)}
+// A prenda não tem Configurações (só no fim, porque o resto do código conta com elas).
+if(SHARE&&SHARE.fotos){tabs.splice(tabs.findIndex(t=>t.id==='t-ex'),1);document.getElementById('t-ex').remove();document.getElementById('p-ex').remove()}
 }
