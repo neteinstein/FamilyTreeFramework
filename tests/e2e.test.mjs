@@ -768,18 +768,24 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     await p.click('#t-arvore');
   });
 
-  test('tab Mapas: filtro só com ascendentes e descendentes diretos de uma pessoa', async () => {
+  test('tab Mapas: filtro só com os ascendentes ou só com os descendentes de uma pessoa', async () => {
     await p.click('#t-map');
     const n = async () => p.evaluate(() => [...document.querySelectorAll('#maps .map:first-of-type g.pin text')].reduce((a, t) => a + Number(t.textContent), 0));
-    assert.equal(await p.inputValue('#mapw'), 'l', 'abre na linha direta da pessoa central');
+    assert.deepEqual(await p.locator('#mapw option').evaluateAll(l => l.map(o => o.value)), ['a', 'd', ''], 'ascendentes, descendentes, todas');
+    assert.equal(await p.inputValue('#mapw'), 'a', 'abre nos ascendentes da pessoa central');
     assert.equal(await p.inputValue('#mapp'), 'ana');
     await p.selectOption('#mapw', '');
     assert.ok(await p.locator('#mapl').isHidden(), 'com "todas as pessoas", o campo Pessoa esconde-se');
     const all = await n();
-    await p.selectOption('#mapw', 'l');
+    await p.selectOption('#mapw', 'a');
     await p.selectOption('#mapp', 'man');
-    const line = await n();
-    assert.ok(line > 0 && line < all, `linha direta (${line}) menor que todas (${all})`);
+    const asc = await n();
+    assert.ok(asc > 0 && asc < all, `ascendentes (${asc}) menos que todas (${all})`);
+    assert.match(await p.locator('#maps').innerText(), /Ascendentes de /);
+    await p.selectOption('#mapw', 'd');
+    const des = await n();
+    assert.ok(des > 0 && des < all && des !== asc, `descendentes (${des}) diferentes dos ascendentes (${asc}) e menos que todas`);
+    assert.match(await p.locator('#maps').innerText(), /Descendentes de /);
     await p.selectOption('#mapw', '');
     assert.equal(await n(), all);
     await p.click('#t-arvore');
