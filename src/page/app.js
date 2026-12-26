@@ -729,7 +729,7 @@ vT.addEventListener('click',()=>setView(false));vL.addEventListener('click',()=>
 // --- birthdays
 function bdays(){const t=new Date(),T=new Date(t.getFullYear(),t.getMonth(),t.getDate());
  return people.filter(p=>p.n&&!p.dec).map(p=>{const x=md(p);if(!x)return null;let n=new Date(T.getFullYear(),x.m-1,x.d);if(n<T)n=new Date(T.getFullYear()+1,x.m-1,x.d);return{p,x,n,days:Math.round((n-T)/864e5),turns:x.y?n.getFullYear()-x.y:null}}).concat(WED().map(w=>{let n=new Date(T.getFullYear(),w.x.m-1,w.x.d);if(n<T)n=new Date(T.getFullYear()+1,w.x.m-1,w.x.d);return{p:w.A,w,x:w.x,n,days:Math.round((n-T)/864e5),turns:n.getFullYear()-w.x.y}})).filter(Boolean).sort((a,b)=>a.days-b.days)}
-// "Só vivos": esconde quem já morreu e os casamentos em que um dos dois já morreu.
+// "Só vivos" (ligado por omissão): esconde quem já morreu e os casamentos em que um dos dois já morreu.
 function vivo(o){const c=document.getElementById('bdVivos');return !(c&&c.checked)||(o.w?!o.w.A.dec&&!o.w.B.dec:!o.p.dec)}
 document.getElementById('bdVivos')?.addEventListener('change',()=>renderBD());
 function renderBD(){const B=bdays().filter(vivo),up=B.slice(0,5);
@@ -792,6 +792,10 @@ function nameSum(g,l){const cm={},re=new RegExp('^'+g.replace(/[.*+?^${}()|[\]\\
  l.forEach(p=>{const m=p.n.match(re);if(m&&m[0]!==g)cm[m[0]]=(cm[m[0]]||0)+1});
  const rep=Object.entries(cm).filter(x=>x[1]>1).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
  return(rep.length?' Repetem-se '+rep.map(([k,n])=>'<b>'+esc(k)+'</b> ('+n+')').join(', ')+'.':'')+'<details class="trd"><summary>Ver as '+l.length+' pessoas</summary>'+l.map(whoB).join(', ')+'.</details>'}
+// Curiosidades que listam muita gente: uma linha por pessoa ou por grupo (lista com marcas), para se ler bem.
+// trG: um grupo (mês, ano) numa linha, com as pessoas escondidas num abrir/fechar.
+// Uma lista com mais de 12 linhas mostra as 8 primeiras; as outras ficam em "Mais N", para abrir.
+const trL=a=>{const li=l=>l.map(x=>'<li>'+x+'</li>').join('');return '<ul class="trl">'+(a.length>12?li(a.slice(0,8))+'<li class="trm"><details><summary>Mais '+(a.length-8)+'</summary><ul class="trl">'+li(a.slice(8))+'</ul></details></li>':li(a))+'</ul>'},trG=(t,a)=>'<details><summary>'+t+'</summary>'+trL(a)+'</details>';
 function renderTR(){const N=people.filter(p=>p.n),out=[];
  {const E=byId[ego],A=[...anc(ego)].filter(([x,d])=>d&&byId[x]),g=Math.max(0,...A.map(x=>x[1])),lj=A.filter(x=>x[1]===g&&byId[x[0]].n).map(x=>byId[x[0]]),sg=people.filter(p=>p.id!==ego&&blood(ego,p.id)).length;
   if(A.length)out.push(['À volta '+de(E),whoB(E)+' tem '+A.length+(A.length===1?' antepassado':' antepassados')+' na árvore, até '+g+(g===1?' geração':' gerações')+' para trás'+(lj.length?', onde '+(lj.length>1?'estão ':'está ')+lj.slice(0,2).map(whoB).join(' e '):'')+'. Ao todo, '+sg+(sg===1?' pessoa é da sua família':' pessoas são da sua família')+' de sangue.'])}
@@ -816,26 +820,29 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
   out.push(['A maior ninhada',t])}}
  // Os pais e as mães mais velhos, cada um no seu cartão: ao nascer o último filho, nas famílias com muitos (5 ou mais),
  // e ao nascer o primeiro, quando se sabe que foi mesmo o primeiro.
- {const IF=idadesFilhos(),top=(L,f,c)=>L.sort((a,b)=>f(b).a-f(a).a).slice(0,3).map(o=>{const x=f(o);return whoB(o.p)+' '+(x.ap?'com cerca de ':'aos ')+x.a+' anos ('+(x.k?whoB(byId[x.k])+', ':'')+x.y+(c?'; pelo menos '+o.n+' filhos':'')+')'}).join('<br>');
+ {const IF=idadesFilhos(),top=(L,f,c)=>L.sort((a,b)=>f(b).a-f(a).a).slice(0,3).map(o=>{const x=f(o);return whoB(o.p)+' '+(x.ap?'com cerca de ':'aos ')+x.a+' anos ('+(x.k?whoB(byId[x.k])+', ':'')+x.y+(c?'; pelo menos '+o.n+' filhos':'')+')'});
   [['m','Os pais mais velhos'],['f','As mães mais velhas']].forEach(([g,t])=>{const G=IF.filter(o=>(o.p.g==='f')===(g==='f')),U=G.filter(o=>o.n>=5),I=G.filter(o=>o.pri);
-   const h=[U.length?'<b>No último filho</b> (famílias com 5 ou mais):<br>'+top(U,o=>o.ult,true):'',I.length?'<b>No primeiro filho</b> (quando se sabe qual foi):<br>'+top(I,o=>o.pri):''].filter(Boolean);
-   if(h.length)out.push([t,h.join('<br>')])})}
- const bm={};N.forEach(p=>{const x=md(p);if(x){const k=x.m+'-'+x.d;(bm[k]=bm[k]||[]).push(p)}});const bs=Object.entries(bm).filter(x=>x[1].length>1).sort((a,b)=>{const[m1,d1]=a[0].split('-'),[m2,d2]=b[0].split('-');return m1-m2||d1-d2});if(bs.length)out.push([bs.length>1?'Aniversários partilhados':'Aniversário partilhado',bs.map(([k,l])=>{const[m,d]=k.split('-');const w=l.map(whoB);return '<b>'+d+' de '+MES[m-1]+'</b>: '+(w.length>2?w.slice(0,-1).join(', ')+' e '+w.at(-1):w.join(' e '))}).join('<br>')]);
- const by={};born.forEach(p=>{const y=pd(p.b).y;(by[y]=by[y]||[]).push(p)});const cy=Object.entries(by).filter(x=>x[1].length>1).sort((a,b)=>a[0]-b[0]);if(cy.length)out.push([cy.length>1?'Colheitas (nascidos no mesmo ano)':'Colheita de '+cy[0][0],cy.map(([y,l])=>{const w=l.map(whoB);return '<b>'+y+'</b>: '+(w.length>2?w.slice(0,-1).join(', ')+' e '+w.at(-1):w.join(' e '))}).join('<br>')]);
- const pl={};N.filter(p=>p.pl).forEach(p=>(pl[p.pl]=pl[p.pl]||[]).push(p));const tp=Object.entries(pl).sort((a,b)=>b[1].length-a[1].length)[0];if(tp&&tp[1].length>1)out.push(['Terra natal','<b>'+esc(tp[0])+'</b> é a terra com mais nascimentos registados: '+tp[1].map(whoB).join(', ')+'.']);
+   const h=[U.length?'<b>No último filho</b> (famílias com 5 ou mais):'+trL(top(U,o=>o.ult,true)):'',I.length?'<b>No primeiro filho</b> (quando se sabe qual foi):'+trL(top(I,o=>o.pri)):''].filter(Boolean);
+   if(h.length)out.push([t,h.join('')])})}
+ const bm={};N.forEach(p=>{const x=md(p);if(x){const k=x.m+'-'+x.d;(bm[k]=bm[k]||[]).push(p)}});const bs=Object.entries(bm).filter(x=>x[1].length>1).sort((a,b)=>{const[m1,d1]=a[0].split('-'),[m2,d2]=b[0].split('-');return m1-m2||d1-d2});if(bs.length)out.push([bs.length>1?'Aniversários partilhados':'Aniversário partilhado',trL(bs.map(([k,l])=>{const[m,d]=k.split('-');const w=l.map(whoB);return '<b>'+d+' de '+MES[m-1]+'</b>: '+(w.length>2?w.slice(0,-1).join(', ')+' e '+w.at(-1):w.join(' e '))}))]);
+ const by={};born.forEach(p=>{const y=pd(p.b).y;(by[y]=by[y]||[]).push(p)});const cy=Object.entries(by).filter(x=>x[1].length>1).sort((a,b)=>a[0]-b[0]);if(cy.length)out.push([cy.length>1?'Colheitas (nascidos no mesmo ano)':'Colheita de '+cy[0][0],trL(cy.map(([y,l])=>{const w=l.map(whoB);return '<b>'+y+'</b>: '+(w.length>2?w.slice(0,-1).join(', ')+' e '+w.at(-1):w.join(' e '))}))]);
+ const pl={};N.filter(p=>p.pl).forEach(p=>(pl[p.pl]=pl[p.pl]||[]).push(p));const tp=Object.entries(pl).sort((a,b)=>b[1].length-a[1].length)[0];if(tp&&tp[1].length>1)out.push(['Terra natal','<b>'+esc(tp[0])+'</b> é a terra com mais nascimentos registados ('+tp[1].length+'):'+(tp[1].length>3?trL(tp[1].map(whoB)):' '+tp[1].map(whoB).join(', ')+'.')]);
  const dc={};born.forEach(p=>{const d=Math.floor(pd(p.b).y/10)*10;dc[d]=(dc[d]||0)+1});const td=Object.entries(dc).sort((a,b)=>b[1]-a[1])[0];if(td)out.push(['A década mais fértil','Os anos '+td[0]+' têm '+td[1]+' nascimentos conhecidos, mais do que qualquer outra década.']);
  const ages=N.filter(p=>p.b&&!p.dec).map(p=>[p,age(p.b)]).sort((a,b)=>b[1]-a[1]);if(ages.length)out.push(['Decano da família',whoB(ages[0][0])+' é a pessoa viva mais velha com data conhecida: '+ages[0][1]+' anos.']);
  const pairs=couples.filter(c=>c[1]&&byId[c[0]].b&&byId[c[1]].b).map(c=>[c,Math.abs(new Date(byId[c[0]].b)-new Date(byId[c[1]].b))/864e5]).sort((a,b)=>a[1]-b[1]);if(pairs.length){const[c,dd]=pairs[0];out.push(['O casal mais "sincronizado"',whoB(byId[c[0]])+' e '+whoB(byId[c[1]])+' nasceram com apenas '+Math.round(dd)+' dias de diferença.'])}
  const WD=WED().sort((a,b)=>a.t.localeCompare(b.t));if(WD.length){const w=WD[0];out.push(['O casamento mais antigo',whoB(w.A)+' e '+whoB(w.B)+' casaram a '+fmt(w.t)+', há '+age(w.t)+' anos.'])}
  {const LV=WD.filter(w=>!w.A.dec&&!w.B.dec);if(LV.length){const w=LV[0];out.push(['O casamento mais longo',whoB(w.A)+' e '+whoB(w.B)+' casaram a '+fmt(w.t)+': já lá vão '+age(w.t)+' anos.'])}}
  if(WD.length>1){const w=WD[WD.length-1];out.push(['O casamento mais recente',whoB(w.A)+' e '+whoB(w.B)+' casaram a '+fmt(w.t)+'.'])}
- {const wy={};WD.forEach(w=>(wy[w.x.y]=wy[w.x.y]||[]).push(w));const ys=Object.entries(wy).filter(x=>x[1].length>1).sort((a,b)=>a[0]-b[0]);if(ys.length)out.push([ys.length>1?'Anos de casamentos':'Ano de casamentos',ys.map(([y,l])=>'<b>'+y+'</b> ('+l.length+'): '+l.sort((a,b)=>a.x.m-b.x.m||a.x.d-b.x.d).map(w=>whoB(w.A)+' e '+whoB(w.B)+' ('+w.x.d+' de '+MES[w.x.m-1]+')').join('; ')).join('<br>')])}
- {const wm={};WD.forEach(w=>(wm[w.x.m]=wm[w.x.m]||[]).push(w));const mx=Math.max(0,...Object.values(wm).map(l=>l.length)),ms=Object.entries(wm).filter(x=>x[1].length>1).sort((a,b)=>a[0]-b[0]);if(mx>2)out.push(['O mês dos casamentos',ms.map(([m,l])=>'<b>'+MES[m-1]+'</b> ('+l.length+(l.length===mx?', o mais escolhido':'')+'): '+l.sort((a,b)=>a.x.y-b.x.y).map(w=>whoB(w.A)+' e '+whoB(w.B)+' ('+w.x.y+')').join('; ')).join('<br>')])}
- {const hs=N.filter(p=>p.hist);if(hs.length)out.push(['Relevância histórica',hs.map(p=>whoB(p)+': '+esc(plainT(p.hist))).join('<br>')])}
- {const em=N.filter(p=>p.emi);if(em.length)out.push(['Emigração',em.map(p=>whoB(p)+': '+esc(plainT(p.emi.join('; ')))).join('<br>')])}
- {const ml=N.filter(p=>p.mil);if(ml.length)out.push(['Serviço militar',ml.map(p=>whoB(p)+': '+esc(plainT(p.mil.join('; ')))).join('<br>')])}
- {const al=N.filter(p=>p.alc);if(al.length)out.push(['Alcunhas',al.map(p=>whoB(p)+' é '+(p.g==='f'?'a':'o')+' <b>'+esc(p.alc.replace(/^[oa] /,''))+'</b>').join('; ')+'.'])}
- {const T0=new Date(),bv=[];WD.forEach(w=>{let n=new Date(T0.getFullYear(),w.x.m-1,w.x.d);if(n<T0)n=new Date(T0.getFullYear()+1,w.x.m-1,w.x.d);const k=n.getFullYear()-w.x.y;if([10,15,20,25,30,40,50,60,70,75].includes(k))bv.push([n,k,w])});bv.sort((a,b)=>a[0]-b[0]);if(bv.length)out.push(['Bodas à vista',bv.map(([n,k,w])=>'<b>'+w.x.d+' de '+MES[w.x.m-1]+' de '+n.getFullYear()+'</b> ('+k+' anos): '+whoB(w.A)+' e '+whoB(w.B)).join('<br>')])}
+ {const wy={};WD.forEach(w=>(wy[w.x.y]=wy[w.x.y]||[]).push(w));const ys=Object.entries(wy).filter(x=>x[1].length>1).sort((a,b)=>a[0]-b[0]);if(ys.length)out.push([ys.length>1?'Anos de casamentos':'Ano de casamentos',(()=>{const g=([y,l])=>trG('<b>'+y+'</b>: '+l.length+' casamentos',l.sort((a,b)=>a.x.m-b.x.m||a.x.d-b.x.d).map(w=>whoB(w.A)+' e '+whoB(w.B)+' <small>('+w.x.d+' de '+MES[w.x.m-1]+')</small>'));
+  // À vista só os anos com mais casamentos; os de dois ficam juntos numa linha, para a caixa não crescer sem fim.
+  const mx=Math.max(...ys.map(x=>x[1].length)),big=ys.filter(x=>x[1].length>2),two=mx>2?ys.filter(x=>x[1].length===2):[];
+  return (mx>2?'Anos com mais casamentos:':'Anos com mais de um casamento:')+trL([...(mx>2?big:ys).map(g),...(two.length?[trG('Mais '+two.length+(two.length===1?' ano':' anos')+' com 2 casamentos',two.map(([y,l])=>'<b>'+y+'</b>: '+l.map(w=>whoB(w.A)+' e '+whoB(w.B)).join('; ')))]:[])])})()])}
+ {const wm={};WD.forEach(w=>(wm[w.x.m]=wm[w.x.m]||[]).push(w));const mx=Math.max(0,...Object.values(wm).map(l=>l.length)),ms=Object.entries(wm).filter(x=>x[1].length>1).sort((a,b)=>a[0]-b[0]);if(mx>2)out.push(['O mês dos casamentos',trL(ms.map(([m,l])=>trG('<b>'+cap(MES[m-1])+'</b>: '+l.length+' casamentos'+(l.length===mx?' <small>(o mais escolhido)</small>':''),l.sort((a,b)=>a.x.y-b.x.y).map(w=>whoB(w.A)+' e '+whoB(w.B)+' <small>('+w.x.y+')</small>'))))])}
+ {const hs=N.filter(p=>p.hist);if(hs.length)out.push(['Relevância histórica',trL(hs.map(p=>whoB(p)+': '+esc(plainT(p.hist))))])}
+ {const em=N.filter(p=>p.emi);if(em.length)out.push(['Emigração',trL(em.map(p=>whoB(p)+': '+esc(plainT(p.emi.join('; ')))))])}
+ {const ml=N.filter(p=>p.mil);if(ml.length)out.push(['Serviço militar',trL(ml.map(p=>whoB(p)+': '+esc(plainT(p.mil.join('; ')))))])}
+ {const al=N.filter(p=>p.alc);if(al.length)out.push(['Alcunhas',trL(al.map(p=>whoB(p)+' é '+(p.g==='f'?'a':'o')+' <b>'+esc(p.alc.replace(/^[oa] /,''))+'</b>'))])}
+ {const T0=new Date(),bv=[];WD.forEach(w=>{let n=new Date(T0.getFullYear(),w.x.m-1,w.x.d);if(n<T0)n=new Date(T0.getFullYear()+1,w.x.m-1,w.x.d);const k=n.getFullYear()-w.x.y;if([10,15,20,25,30,40,50,60,70,75].includes(k))bv.push([n,k,w])});bv.sort((a,b)=>a[0]-b[0]);if(bv.length)out.push(['Bodas à vista',trL(bv.map(([n,k,w])=>'<b>'+w.x.d+' de '+MES[w.x.m-1]+' de '+n.getFullYear()+'</b> ('+k+' anos): '+whoB(w.A)+' e '+whoB(w.B)))])}
  // --- locais: freguesia de cada pessoa (res e pl "lugar, freguesia, concelho" ou "freguesia, concelho"; bapl "igreja, freguesia")
  const fr=(str,k)=>{const seg=str.split(';').map(x=>x.replace(/^\s*depois\s+/,'').split(',').map(y=>y.trim()).filter(Boolean)).filter(x=>x.length);
   const last=[...seg].reverse().find(x=>x.length>1);return seg.map(x=>k!=='bapl'?(x.length>2?{f:x[1],l:x[0]}:{f:x[0]}):x.length>1?{f:x[x.length-1],l:null}:last?{f:last[last.length-1],l:x[0]}:{f:x[0]})};
@@ -850,30 +857,35 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
  // --- casamentos entre famílias
  {const sk=x=>(par[x]||[]).join('|'),sib=(x,y)=>x!==y&&sk(x)&&sk(x)===sk(y),C=couples.filter(c=>c[1]&&byId[c[0]]&&byId[c[1]]),hit=[];
   for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++){const[a,b]=C[i],[c,d]=C[j];if((sib(a,c)&&sib(b,d))||(sib(a,d)&&sib(b,c)))hit.push([a,b,c,d])}
-  hit.forEach(([a,b,c,d])=>out.push(['Irmãos casados com irmãos',whoB(byId[a])+' casou com '+whoB(byId[b])+' e '+whoB(byId[c])+' com '+whoB(byId[d])+': duas famílias ligadas duas vezes.']));
-  {const DS=new Map();N.forEach(p=>(p.disp||[]).forEach(([t,u])=>{const k=t+'|'+u;if(!DS.has(k))DS.set(k,[t,u,[]]);DS.get(k)[2].push(p)}));const DL=[...DS.values()].sort((x,y)=>x[0].localeCompare(y[0]));if(DL.length)out.push(['Casamentos com dispensa','Casar com um parente ou com um cunhado precisava de licença da Igreja (dispensa matrimonial, às vezes do próprio Papa). Na árvore há '+DL.length+' casamento'+(DL.length>1?'s':'')+' assim:<br>'+DL.map(([t,u,ps])=>esc(t)+' (ver '+ps.map(whoB).join(', ')+'; <a href="'+esc(u)+'" target="_blank" rel="noopener">registo</a>)').join('<br>')])}
-  C.forEach(([a,b])=>{const r=blood(a,b);if(r&&r[0]&&r[1])out.push(['Casamento em família',whoB(byId[a])+' e '+whoB(byId[b])+' eram parentes antes de casar: '+(r[2]&&byId[r[2]]?whoB(byId[r[2]])+' era antepassado dos dois':'tinham antepassados em comum')+'.'])})}
+  if(hit.length)out.push(['Irmãos casados com irmãos','Famílias ligadas duas vezes:'+trL(hit.map(([a,b,c,d])=>whoB(byId[a])+' casou com '+whoB(byId[b])+' e '+whoB(byId[c])+' com '+whoB(byId[d])))]);
+  {const DS=new Map();N.forEach(p=>(p.disp||[]).forEach(([t,u])=>{const k=t+'|'+u;if(!DS.has(k))DS.set(k,[t,u,[]]);DS.get(k)[2].push(p)}));const DL=[...DS.values()].sort((x,y)=>x[0].localeCompare(y[0]));if(DL.length)out.push(['Casamentos com dispensa','Casar com um parente ou com um cunhado precisava de licença da Igreja (dispensa matrimonial, às vezes do próprio Papa). Na árvore há '+DL.length+' casamento'+(DL.length>1?'s':'')+' assim:'+trL(DL.map(([t,u,ps])=>esc(t)+' (ver '+ps.map(whoB).join(', ')+'; <a href="'+esc(u)+'" target="_blank" rel="noopener">registo</a>)'))])}
+  const cf=[];C.forEach(([a,b])=>{const r=blood(a,b);if(r&&r[0]&&r[1])cf.push(whoB(byId[a])+' e '+whoB(byId[b])+(r[2]&&byId[r[2]]?' <small>(antepassado comum: '+whoB(byId[r[2]])+')</small>':' <small>(antepassados em comum)</small>'))});
+  if(cf.length)out.push(['Casamento em família',(cf.length>1?'Casais que já eram parentes antes de casar:':'Casal que já era parente antes de casar:')+trL(cf)])}
  // --- profissões (as de hoje só para quem tem permissão; as dos registos para todos)
  {const RT={};N.forEach(p=>profRoots(p).forEach(r=>(RT[r]=RT[r]||[]).push(p)));  const top=Object.entries(RT).filter(x=>x[1].length>1).sort((a,b)=>b[1].length-a[1].length).slice(0,4);
-  if(top.length&&people.some(p=>p.pf))out.push(['As profissões mais frequentes',top.map(([r,l])=>'<b>'+esc(r)+'</b> ('+l.length+'): '+l.map(whoB).join(', ')).join('<br>')]);
+  if(top.length&&people.some(p=>p.pf))out.push(['As profissões mais frequentes',trL(top.map(([r,l])=>trG('<b>'+esc(r)+'</b>: '+l.length+(l.length===1?' pessoa':' pessoas'),l.map(whoB))))]);
   const has=(p,r)=>profRoots(p).includes(r),PF=[];
   couples.forEach(([a,b,k])=>{const pa=[a,b].filter(x=>x&&byId[x]).map(x=>byId[x]),ks=k.filter(x=>byId[x]).map(x=>byId[x]);new Set(pa.flatMap(profRoots)).forEach(r=>{const kk=ks.filter(c=>has(c,r));if(kk.length)PF.push('<b>'+esc(r)+'</b>: '+pa.filter(p=>has(p,r)).map(whoB).join(' e ')+' → '+kk.map(whoB).join(', '))})});
-  if(PF.length)out.push(['De pais para filhos','A mesma profissão passou de uma geração para a seguinte:<br>'+PF.join('<br>')+'.']);
+  if(PF.length)out.push(['De pais para filhos','A mesma profissão passou de uma geração para a seguinte:'+trL(PF)]);
   const SB={};N.forEach(p=>{const k=(par[p.id]||[]).join('|');if(k)(SB[k]=SB[k]||[]).push(p)});const SI=[];Object.values(SB).forEach(l=>{const rc={};l.forEach(p=>profRoots(p).forEach(r=>(rc[r]=rc[r]||[]).push(p)));Object.entries(rc).filter(x=>x[1].length>1).forEach(([r,m])=>SI.push('<b>'+esc(r)+'</b>: '+m.map(whoB).join(', ')))});
-  if(SI.length)out.push(['Irmãos com a mesma profissão',SI.join('<br>')+'.']);
+  if(SI.length)out.push(['Irmãos com a mesma profissão',trL(SI)]);
   const CP=couples.filter(c=>c[1]&&byId[c[0]]&&byId[c[1]]).map(([a,b])=>{const r=profRoots(byId[a]).filter(x=>has(byId[b],x));return r.length?whoB(byId[a])+' e '+whoB(byId[b])+' ('+r.map(esc).join(', ')+')':null}).filter(Boolean);
-  if(CP.length)out.push(['Casais com a mesma profissão',CP.join('; ')+'.'])}
+  if(CP.length)out.push(['Casais com a mesma profissão',trL(CP)])}
  // --- nomes, ofícios e idades
  {const fn=p=>givenOf(p).split(' ')[0],L=[];N.forEach(p=>{const g=fn(p);if(!g||g==='Maria')return;const av=(par[p.id]||[]).flatMap(q=>par[q]||[]).map(q=>byId[q]).filter(q=>q&&q.n&&fn(q)===g);if(av.length)L.push(whoB(p)+' (como '+(av[0].g==='f'?'a avó ':'o avô ')+whoB(av[0])+')')});
-  if(L.length)out.push(['Nome herdado dos avós',L.join('; ')+'.'])}
+  if(L.length)out.push(['Nome herdado dos avós',trL(L)])}
  {const oc={};N.forEach(p=>new Set((p.ofi||[]).map(ofN)).forEach(o=>(oc[o]=oc[o]||[]).push(p)));const to=Object.entries(oc).sort((a,b)=>b[1].length-a[1].length);
   if(to.length&&to[0][1].length>1)out.push(['Ofícios de antigamente','Nos registos antigos, o ofício mais comum é <b>'+esc(to[0][0])+'</b> ('+to[0][1].length+' pessoas)'+(to.length>1?', seguido de '+to.slice(1,4).map(x=>esc(x[0])+' ('+x[1].length+')').join(', '):'')+'.'])}
  {const yrs=(a,b)=>{const A=pd(a),B=pd(b);return B.y-A.y-((B.m<A.m||(B.m===A.m&&B.d<A.d))?1:0)};
   const lv=N.filter(p=>p.b&&p.d).map(p=>[p,yrs(p.b,p.d)]).sort((a,b)=>b[1]-a[1])[0];if(lv)out.push(['A vida mais longa conhecida',whoB(lv[0])+' viveu '+lv[1]+' anos ('+pd(lv[0].b).y+'–'+pd(lv[0].d).y+').']);
-  const ya=[];WD.forEach(w=>[w.A,w.B].forEach(p=>{if(p.b)ya.push([p,yrs(p.b,w.t),w])}));ya.sort((a,b)=>a[1]-b[1]);if(ya.length>1){const[p,a,w]=ya[0],o=p===w.A?w.B:w.A;out.push(['Quem casou mais novo',whoB(p)+' casou com '+whoB(o)+' aos '+a+' anos, em '+w.x.y+'.'])}}
+  const ya=[];WD.forEach(w=>[w.A,w.B].forEach(p=>{if(p.b)ya.push([p,yrs(p.b,w.t),w])}));ya.sort((a,b)=>a[1]-b[1]);if(ya.length>1){
+   // Todos os que casaram com menos de 18 anos; se forem muitos, com menos de 17 ou de 16. Sem nenhum, só o mais novo.
+   let lim=18,L=ya.filter(x=>x[1]<lim);while(L.length>12&&lim>16){lim--;L=ya.filter(x=>x[1]<lim)}if(!L.length)L=[ya[0]];
+   const ln=([p,a,w])=>whoB(p)+' aos <b>'+a+' anos</b>, com '+whoB(p===w.A?w.B:w.A)+' <small>('+w.x.y+')</small>';
+   out.push(['Quem casou mais novo',L.length>1?'Casaram com menos de '+lim+' anos:'+trL(L.map(ln)):ln(L[0])+'.'])}}
  // --- apelidos no feminino (Pinheiro → Pinheira, Ruivo → Ruiva)
  {const FM=[];N.forEach(p=>{if(p.g!=='f')return;(par[p.id]||[]).map(q=>byId[q]).filter(q=>q&&q.n).forEach(q=>{p.n.split(' ').forEach(w=>{if(w.length>3&&/a$/.test(w)&&q.n.split(' ').includes(w.slice(0,-1)+'o'))FM.push(whoB(q)+' era <b>'+esc(w.slice(0,-1)+'o')+'</b> e a filha, '+whoB(p)+', <b>'+esc(w)+'</b>')})})});
-  if(FM.length)out.push(['Apelidos no feminino','Até ao século XIX, os apelidos que soavam a nomes comuns ou adjetivos passavam para o feminino quando os usava uma mulher, por isso não são erros: '+FM.join('; ')+'. Os patronímicos, como Peres, Vasques ou Álvares, não mudavam.'])}
+  if(FM.length)out.push(['Apelidos no feminino','Até ao século XIX, os apelidos que soavam a nomes comuns ou adjetivos passavam para o feminino quando os usava uma mulher, por isso não são erros. Os patronímicos, como Peres, Vasques ou Álvares, não mudavam.'+trL(FM)])}
  document.getElementById('tr').innerHTML=out.map(([t,x])=>'<div><h3>'+t+'</h3><p>'+x+'</p></div>').join('')}
 
 function renderAll(){computeSides();MAPUSER=false;renderList();renderBD();renderTL();renderTR();renderGaps();renderSN();renderOF();renderPUB();esqRender()}

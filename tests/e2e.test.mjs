@@ -386,16 +386,17 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     assert.equal(await esc(), z0);
   });
 
-  test('aniversários: "Só vivos" esconde quem já morreu e volta a mostrar', async () => {
+  test('aniversários: "Só vivos" vem ligado, esconde quem já morreu e, desligado, mostra-os', async () => {
     await p.click('#t-bd');
     const mortos = () => p.locator('#bdm li:not(.wd)').filter({ hasText: '† ' }).count();
-    const antes = await mortos();
-    assert.ok(antes > 0, 'há falecidos na lista dos meses');
-    await p.check('#bdVivos');
+    assert.equal(await p.isChecked('#bdVivos'), true, 'ligado por omissão');
     assert.equal(await mortos(), 0);
     for (const t of await p.locator('#bdm li.wd').allInnerTexts()) assert.ok(!t.includes('† '), t);
     await p.uncheck('#bdVivos');
-    assert.equal(await mortos(), antes);
+    const todos = await mortos();
+    assert.ok(todos > 0, 'há falecidos na lista dos meses');
+    await p.check('#bdVivos');
+    assert.equal(await mortos(), 0);
     await p.click('#t-arvore');
   });
 
@@ -1242,6 +1243,23 @@ test('curiosidades: a árvore de exemplo tem um caso de cada uma', async () => {
     'Casamentos com dispensa', 'Casamento em família', 'As profissões mais frequentes', 'De pais para filhos', 'Irmãos com a mesma profissão',
     'Casais com a mesma profissão', 'Nome herdado dos avós', 'Ofícios de antigamente', 'A vida mais longa conhecida', 'Quem casou mais novo', 'Apelidos no feminino']) assert.ok(h.includes(t), 'falta: ' + t);
   assert.doesNotMatch(await p.locator('#tr').innerText(), /é [oa] [oa] /, 'alcunha com o artigo repetido');
+  await done(p);
+});
+
+test('curiosidades: um tema, uma caixa; quem lista muita gente usa uma linha por pessoa', async () => {
+  const p = await open(ADMIN);
+  await p.click('#t-tr');
+  const t = await p.locator('#tr > div > h3').allTextContents();
+  assert.deepEqual(t.filter((x, i) => t.indexOf(x) !== i), [], 'títulos repetidos');
+  const caixa = h => p.locator('#tr > div', { has: p.locator('h3', { hasText: h }) });
+  for (const h of ['Alcunhas', 'Casamento em família', 'O mês dos casamentos']) {
+    if (await caixa(h).count()) assert.ok(await caixa(h).locator('ul.trl > li').count() > 0, h + ': lista com uma linha por pessoa');
+  }
+  // As listas grandes mostram só as 8 primeiras linhas e escondem o resto em "Mais N".
+  for (const ul of await p.locator('#tr > div > .trx > ul.trl').all()) {
+    const n = await ul.locator(':scope > li').count();
+    assert.ok(n <= 12, 'lista com ' + n + ' linhas à vista');
+  }
   await done(p);
 });
 
