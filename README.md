@@ -167,7 +167,7 @@ validade e permissões por pessoa. Usa um **repositório privado**: o
    - Copia o *Application Audience (AUD) Tag* e o nome da equipa
      (`https://<equipa>.cloudflareaccess.com`).
 4. **`src/worker/config.ts`**: muda `HOST`, `ACCESS_TEAM` e `ACCESS_AUD`.
-5. **`src/data/privado.json`**: o email do administrador (`admin`), quem tem acesso
+5. **`src/data/privado.json`**: o email do administrador (`admin`, ou uma lista com vários), quem tem acesso
    (`comAcesso`, os mesmos da política do Access), a pessoa da árvore de cada email
    (`pessoas`, para abrir centrado nela), e opcionalmente `moradas` e `profissoes`.
 6. **Domínio do Worker**: em *Workers & Pages → o teu Worker → Settings → Domains &
@@ -188,8 +188,8 @@ segredos `CLOUDFLARE_API_TOKEN` (permissão "Edit Cloudflare Workers") e
 corre os testes e faz `wrangler deploy`.
 
 Para dar acesso a um email novo: acrescenta-o à política do Access **e** a
-`comAcesso` em `privado.json` (e a `pessoas`). No site, o administrador tem o
-separador **Acessos**, onde dá ou tira permissões e vê os links partilhados.
+`comAcesso` em `privado.json` (e a `pessoas`). No site, os administradores têm
+**Configurações → Acessos**, onde adicionam e removem pessoas, dão ou tiram permissões e veem os links partilhados.
 
 ## Estrutura
 
@@ -379,12 +379,21 @@ O modo aberto (GitHub Pages) não tem servidor: não cria convites nem se liga a
 `edits` (alterações feitas no site), `foto:<id>`, `share:<token>`, `convite:<token>`,
 `liga:<id>` e `retrato:<id>` (árvores ligadas), `acl`
 (permissões por email, incluindo `tudo` = vê a árvore toda, `fechar` = ramos que começam fechados e `ocultar` = ramos que a
-pessoa não vê) e `log`.
+pessoa não vê, `admin`, `pessoa` = quem é na árvore e `fora` = removido) e `log`.
 
 **Ramos ocultos** (Configurações → Acessos): o Worker (`src/worker/ocultos.ts`) tira da página, das
 fotografias, da edição e dos links partilhados as pessoas do ramo e quem só se liga à árvore por elas.
 Não mexe nos textos: um nome escrito na nota ou na biografia de outra pessoa continua a ver-se. O
 administrador vê sempre tudo, e não se pode ocultar um ramo com a própria pessoa ou o casal central.
+
+**Administradores**: os de `admin` em `privado.json` (um email ou uma lista), que não se podem tirar no site, e
+quem um administrador marcar em Configurações → Acessos. Têm sempre todas as permissões, e só eles veem e
+mudam os acessos, o título, todos os links e as árvores ligadas.
+
+**Adicionar e remover pessoas** (na mesma parte): quem é removido deixa logo de entrar, porque o Worker o
+recusa. Para o site mudar também a regra de entrada no Cloudflare Access (`src/worker/entrada.ts`), é preciso
+`ACCESS_REGRA` em `config.ts` e um segredo com um token da API que só tenha *Access: Apps and Policies → Edit*:
+`npx wrangler secret put ACCESS_TOKEN`. Sem ele, um email novo só entra depois de acrescentado à regra à mão.
 
 **Ver tudo** (Configurações → Acessos, permissão `tudo`): por omissão só a tem o casal central, além do
 administrador. Quem não a tem vê só a família direta: a própria pessoa, os ascendentes, os descendentes e os

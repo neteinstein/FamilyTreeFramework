@@ -1034,6 +1034,34 @@ describe('com login', () => {
     await ctx.fetchAs(ADMIN, '/api/admin', { method: 'POST', json: { email: 'rui@example.test', perm: 'ocultar', ids: [] } });
   });
 
+  test('os administradores adicionam e removem pessoas nas Configurações', async () => {
+    const p = await open(ADMIN), N = 'nova@example.test';
+    await p.click('#t-ex');
+    await p.waitForSelector('#adm table');
+    assert.equal(await p.locator('#adm [data-rm="' + ADMIN + '"]').count(), 0);
+    assert.equal(await p.locator('input[data-u="' + ADMIN + '"][data-k=admin]').isDisabled(), true);
+    await p.fill('#admE', N);
+    await p.selectOption('#admP', 'marta');
+    await p.click('#admN button');
+    await p.waitForSelector('#adm [data-rm="' + N + '"]');
+    assert.match(await p.locator('#admS').innerText(), /regra "Família"/);
+    await p.check('input[data-u="' + N + '"][data-k=admin]');
+    await p.waitForFunction(n => document.querySelector('input[data-u="' + n + '"][data-k=moradas]')?.disabled, N);
+    assert.equal(await p.locator('input[data-u="' + N + '"][data-k=moradas]').isChecked(), true, 'um administrador fica com tudo');
+    const q = await open(N);
+    await q.click('#t-ex');
+    await q.waitForSelector('#adm table');
+    await done(q);
+    server.user = ADMIN;
+    await p.click('#adm [data-rm="' + N + '"]');
+    await p.waitForFunction(n => !document.querySelector('#adm [data-rm="' + n + '"]'), N);
+    await done(p);
+    const r = await open('silvia@example.test');
+    await r.click('#t-ex');
+    assert.equal(await r.locator('#adm, #admN').count(), 0, 'quem não é administrador não vê os acessos');
+    await done(r);
+  });
+
   test('quem não tem "Ver tudo" só vê a família direta, e o administrador pode dar-lha', async () => {
     const n = async e => {
       const q = await open(e);
@@ -1253,10 +1281,10 @@ test('curiosidades: a árvore de exemplo tem um caso de cada uma', async () => {
   // "Bodas à vista" depende do dia de hoje: não se testa aqui.
   for (const t of ['O nome mais repetido', 'Tantas Marias', 'O apelido mais comum', 'Nome próprio e apelido', 'A maior ninhada', 'Os pais mais velhos',
     'As mães mais velhas', 'Aniversários partilhados', 'Colheitas (nascidos no mesmo ano)', 'Terra natal', 'A década mais fértil', 'Decano da família',
-    'O casal mais "sincronizado"', 'O casamento mais antigo', 'O casamento mais longo', 'O casamento mais recente', 'Ano de casamentos', 'O mês dos casamentos',
+    'O casal mais "sincronizado"', 'O casamento mais antigo', 'O casamento mais longo', 'O casamento mais recente', 'Anos de casamentos', 'O mês dos casamentos',
     'Relevância histórica', 'Emigração', 'Serviço militar', 'Alcunhas', 'A freguesia da família', 'O lugar com mais gente', 'Gerações na mesma terra', 'Irmãos casados com irmãos',
     'Casamentos com dispensa', 'Casamento em família', 'As profissões mais frequentes', 'De pais para filhos', 'Irmãos com a mesma profissão',
-    'Casais com a mesma profissão', 'Nome herdado dos avós', 'Ofícios de antigamente', 'A vida mais longa conhecida', 'Quem casou mais novo', 'Apelidos no feminino']) assert.ok(h.includes(t), 'falta: ' + t);
+    'Casais com a mesma profissão', 'Nome herdado dos avós', 'Ofícios de antigamente', 'As vidas mais longas conhecidas', 'Quem casou mais novo', 'Apelidos no feminino']) assert.ok(h.includes(t), 'falta: ' + t);
   assert.doesNotMatch(await p.locator('#tr').innerText(), /é [oa] [oa] /, 'alcunha com o artigo repetido');
   await done(p);
 });
@@ -1275,6 +1303,24 @@ test('curiosidades: um tema, uma caixa; quem lista muita gente usa uma linha por
     const n = await ul.locator(':scope > li').count();
     assert.ok(n <= 12, 'lista com ' + n + ' linhas à vista');
   }
+  await done(p);
+});
+
+test('curiosidades divididas pelos dois lados, sempre pela mesma ordem', async () => {
+  const p = await open(ADMIN);
+  await p.click('#t-tr');
+  const L = await p.evaluate(() => [...document.querySelectorAll('#tr > div')].map(d => ({ t: d.querySelector('h3').textContent, l: [...d.querySelectorAll('h4.trs')].map(h => h.classList[1].slice(3)), ids: [...d.querySelectorAll('h4.trs')].map(h => [h.classList[1].slice(3), [...h.nextElementSibling.querySelectorAll('[data-go]')].map(b => b.dataset.go)]) })));
+  assert.deepEqual(L[0].l, [], 'a primeira é sobre a pessoa central');
+  assert.ok(L.filter(x => x.l.join() === 'p,m').length > 15);
+  assert.ok(L.every(x => ['', 'p', 'm', 'p,m'].includes(x.l.join())));
+  const lado = new Map(TREE.people.map(x => [x.id, x.s]));
+  for (const h of ['Alcunhas', 'As vidas mais longas conhecidas', 'Relevância histórica']) for (const [l, ids] of L.find(x => x.t === h).ids) {
+    assert.ok(ids.length && ids.every(i => [l, 'k'].includes(lado.get(i))), h + ', ' + l);
+  }
+  // Quem descende dos dois lados vê tudo junto.
+  await p.locator('[role=tab]').first().click();
+  await p.selectOption('#egoSel', 'tom');
+  assert.equal(await p.locator('#tr h4.trs').count(), 0);
   await done(p);
 });
 

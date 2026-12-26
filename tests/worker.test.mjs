@@ -311,7 +311,6 @@ describe('acessos (administrador)', () => {
   });
 
   test('pedidos inválidos', async () => {
-    assert.equal((await set(ADMIN, { email: USER, perm: 'admin', on: true })).status, 400);
     assert.equal((await set(ADMIN, { email: USER, perm: 'moradas', on: 'sim' })).status, 400);
     assert.equal((await set(ADMIN, { email: 'sem-arroba', perm: 'moradas', on: true })).status, 400);
     assert.equal((await set(ADMIN, { email: ADMIN, perm: 'emails', on: false })).status, 400);
@@ -381,6 +380,66 @@ describe('acessos (administrador)', () => {
     }
     assert.equal((await ve(USER)).size, TREE.people.length, 'o casal central vê tudo por omissão');
     assert.equal((await ve(ADMIN)).size, TREE.people.length);
+  });
+
+  test('administradores: têm tudo, gerem acessos, e os de origem não se tiram', async () => {
+    const C = 'silvia@example.test';
+    assert.equal((await as(C, '/api/admin')).status, 403);
+    assert.ok(!(await page(C)).includes('id="p-adm"'), 'os acessos nem vão na página de quem não é administrador');
+    assert.equal((await set(ADMIN, { email: C, perm: 'moradas', on: false })).status, 200);
+    assert.equal((await set(ADMIN, { email: C, perm: 'admin', on: true })).status, 200);
+    const h = await page(C), pm = injected(h, 'PERM');
+    assert.ok(h.includes('id="p-adm"'));
+    for (const k of ['admin', 'moradas', 'emails', 'editar', 'partilhar', 'profissoes']) assert.equal(pm[k], true, k);
+    assert.equal(injected(h, 'TREE').people.length, TREE.people.length);
+    assert.equal((await set(C, { email: USER, perm: 'emails', on: true })).status, 200);
+    assert.equal((await set(C, { email: C, perm: 'admin', on: false })).status, 400, 'não se tira a si próprio');
+    assert.equal((await set(C, { acao: 'remover', email: C })).status, 400);
+    assert.equal((await set(C, { email: ADMIN, perm: 'admin', on: false })).status, 400);
+    assert.equal((await set(C, { acao: 'remover', email: ADMIN })).status, 400);
+    assert.equal((await set(ADMIN, { email: C, perm: 'editar', on: false })).status, 400, 'um administrador tem sempre tudo');
+    assert.equal((await set(ADMIN, { email: C, perm: 'ocultar', ids: [] })).status, 400);
+    assert.equal((await set(ADMIN, { email: C, perm: 'admin', on: false })).status, 200);
+    assert.equal(injected(await page(C), 'PERM').moradas, false, 'volta ao que tinha');
+    assert.equal((await as(C, '/api/admin')).status, 403);
+  });
+
+  test('adicionar e remover pessoas', async () => {
+    const N = 'nova@example.test', regra = { id: 'r', name: 'Família', decision: 'allow', include: [{ email: { email: ADMIN } }], exclude: [], require: [] }, puts = [];
+    const lista = async () => (await (await as(ADMIN, '/api/admin')).json()).find(u => u.email === N);
+    assert.equal((await set(USER, { acao: 'adicionar', email: N })).status, 403);
+    assert.equal((await set(ADMIN, { acao: 'adicionar', email: N, id: 'naoexiste' })).status, 400);
+    assert.equal((await set(ADMIN, { acao: 'outra', email: N })).status, 400);
+    assert.equal((await (await set(ADMIN, { acao: 'adicionar', email: 'Nova@Example.test', id: 'marta' })).json()).regra, 'sem', 'sem token, a regra fica por mudar');
+    assert.equal((await lista()).id, 'marta');
+    assert.equal(injected(await page(N), 'ME'), 'marta');
+    await set(ADMIN, { email: N, perm: 'moradas', on: true });
+    assert.equal((await set(ADMIN, { acao: 'remover', email: N })).status, 200);
+    assert.equal((await as(N, '/')).status, 403, 'deixa logo de entrar');
+    assert.equal((await as(N, '/api/share')).status, 403);
+    assert.equal(await lista(), undefined);
+    assert.equal((await set(ADMIN, { email: N, perm: 'moradas', on: true })).status, 400);
+
+    const f = globalThis.fetch;
+    let ok = true;
+    globalThis.fetch = async (u, o) => {
+      if (!String(u).startsWith('https://api.cloudflare.com/')) return f(u, o);
+      assert.equal(o.headers.authorization, 'Bearer segredo');
+      if (!ok) return Response.json({ success: false }, { status: 403 });
+      if (o.method === 'PUT') { const b = JSON.parse(o.body); puts.push(b); regra.include = b.include; }
+      return Response.json({ success: true, result: regra });
+    };
+    ctx.env.ACCESS_TOKEN = 'segredo';
+    try {
+      assert.equal((await (await set(ADMIN, { acao: 'adicionar', email: N })).json()).regra, 'feito');
+      assert.deepEqual(puts[0], { name: 'Família', decision: 'allow', include: [{ email: { email: ADMIN } }, { email: { email: N } }], exclude: [], require: [] });
+      assert.equal(injected(await page(N), 'PERM').moradas, false, 'começa com as permissões de origem');
+      assert.equal((await (await set(ADMIN, { acao: 'remover', email: N })).json()).regra, 'feito');
+      assert.deepEqual(regra.include, [{ email: { email: ADMIN } }]);
+      ok = false;
+      assert.equal((await set(ADMIN, { acao: 'adicionar', email: N })).status, 502);
+      assert.equal(await lista(), undefined, 'se o Cloudflare recusar, não fica na lista');
+    } finally { globalThis.fetch = f; delete ctx.env.ACCESS_TOKEN; }
   });
 
   test('a permissão "ver tudo" dá-se e tira-se', async () => {

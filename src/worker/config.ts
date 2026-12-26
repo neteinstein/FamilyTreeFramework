@@ -9,7 +9,11 @@ export const ORIGIN = 'https://' + HOST;
 export const ACCESS_TEAM = 'https://a-tua-equipa.cloudflareaccess.com';
 export const ACCESS_AUD = 'aud-da-aplicacao-access';
 
-export const ADMIN: string = privado.admin;
+/** Regra da aplicação do Access com a lista de emails que entram: `/accounts/<conta>/access/apps/<aplicação>/policies/<regra>` ('' se não quiseres geri-la no site). */
+export const ACCESS_REGRA: string = '';
+
+/** Administradores de origem (um email ou uma lista): não se podem tirar no site. */
+export const ADMINS: string[] = ([] as string[]).concat(privado.admin);
 export const COM_ACESSO: string[] = privado.comAcesso;
 /** Email → id da pessoa na árvore (para abrir centrado nela). */
 export const PESSOAS: Record<string, string> = privado.pessoas;

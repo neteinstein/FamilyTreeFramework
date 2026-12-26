@@ -840,12 +840,26 @@ function nameSum(g,l){const cm={},re=new RegExp('^'+g.replace(/[.*+?^${}()|[\]\\
 const trL=(a,all)=>{const li=l=>l.map(x=>'<li>'+x+'</li>').join('');return '<ul class="trl">'+(a.length>12&&!all?li(a.slice(0,8))+'<li class="trm"><details><summary>Mais '+(a.length-8)+'</summary><ul class="trl">'+li(a.slice(8))+'</ul></details></li>':li(a))+'</ul>'},trG=(t,a)=>'<details><summary>'+t+'</summary>'+trL(a)+'</details>',
  // trT: tabela (cabeçalho e linhas); com mais de 12 linhas, as 8 primeiras à vista e as outras em "Mais N".
  trT=(h,rows)=>{const tb=r=>'<table class="nta trt"><thead><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+r.map(c=>'<tr>'+c.map((x,i)=>i?'<td>'+x+'</td>':'<th>'+x+'</th>').join('')+'</tr>').join('')+'</tbody></table>';return rows.length>12?tb(rows.slice(0,8))+'<details class="trm"><summary>Mais '+(rows.length-8)+'</summary>'+tb(rows.slice(8))+'</details>':tb(rows)};
-function renderTR(){const N=people.filter(p=>p.n),out=[];
- {const E=byId[ego],A=[...anc(ego)].filter(([x,d])=>d&&byId[x]),g=Math.max(0,...A.map(x=>x[1])),lj=A.filter(x=>x[1]===g&&byId[x[0]].n).map(x=>byId[x[0]]),sg=people.filter(p=>p.id!==ego&&blood(ego,p.id)).length;
+// Cada curiosidade divide-se pelos dois lados da família, sempre pela mesma ordem; os filhos do casal central contam nos dois.
+// Só fica por dividir o que não é de nenhum lado (ou só existe juntando os dois), quando só se vê um dos lados,
+// e quando a pessoa central descende dos dois: para ela, os dois lados são a sua família.
+function renderTR(){
+ const S=['p','m'],WE=WED(),NI=ninhadas(),IF=idadesFilhos(),faz=l=>{const no=p=>!l||p.s===l||p.s==='k',tem=c=>[c[0],c[1]].some(x=>x&&byId[x]&&no(byId[x])),M=new Map();
+  curios(people.filter(no),couples.filter(tem),WE.filter(w=>no(w.A)||no(w.B)),NI.filter(x=>tem(x.c)),IF.filter(o=>no(o.p)),!l).forEach(([t,x])=>{if(!M.has(t))M.set(t,[]);M.get(t).push(x)});
+  // Curiosidades com o mesmo título juntam-se numa só caixa, uma por linha.
+  return new Map([...M].map(([t,xs])=>[t,xs.length>1?trL(xs):xs[0]]))};
+ // Uma lista (ul) não pode ficar dentro de um p.
+ const cx=x=>x.includes('<ul')||x.includes('<details')||x.includes('<table')?'<div class="trx">'+x+'</div>':'<p>'+x+'</p>';
+ const T=faz(''),D=!LIGA&&byId[ego].s!=='k'&&S.every(l=>people.filter(p=>p.n&&p.s===l).length>3)?S.map(l=>[l,faz(l)]):[];
+ document.getElementById('tr').innerHTML=[...new Set([...T.keys(),...D.flatMap(([,m])=>[...m.keys()])])].map(t=>{const d=D.filter(([,m])=>m.has(t));
+  return '<div><h3>'+t+'</h3>'+(d.length?d.map(([l,m])=>'<h4 class="trs ld-'+l+'">'+esc(CONF.lados[l])+'</h4>'+cx(m.get(t))).join(''):cx(T.get(t)))+'</div>'}).join('')}
+// As curiosidades de um conjunto de pessoas: [título, texto]. `todos`: é a árvore inteira.
+function curios(people,couples,WE,NI,IF,todos){const N=people.filter(p=>p.n),out=[];
+ if(todos){const E=byId[ego],A=[...anc(ego)].filter(([x,d])=>d&&byId[x]),g=Math.max(0,...A.map(x=>x[1])),lj=A.filter(x=>x[1]===g&&byId[x[0]].n).map(x=>byId[x[0]]),sg=people.filter(p=>p.id!==ego&&blood(ego,p.id)).length;
   if(A.length)out.push(['À volta '+de(E),whoB(E)+' tem '+A.length+(A.length===1?' antepassado':' antepassados')+' na árvore, até '+g+(g===1?' geração':' gerações')+' para trás'+(lj.length?', onde '+(lj.length>1?'estão ':'está ')+lj.slice(0,2).map(whoB).join(' e '):'')+'. Ao todo, '+sg+(sg===1?' pessoa é da sua família':' pessoas são da sua família')+' de sangue.'])}
  const born=N.filter(p=>p.b).sort((a,b)=>a.b.localeCompare(b.b));
- if(born.length>1){const a=born[0],z=born[born.length-1];out.push(['De '+pd(a.b).y+' a '+pd(z.b).y,'Entre o nascimento mais antigo conhecido, '+whoB(a)+', e o mais recente, '+whoB(z)+', passaram '+(pd(z.b).y-pd(a.b).y)+' anos.'])}
- const gens=new Set(people.map(p=>p.r)).size;out.push([gens+' gerações',people.length+' pessoas na árvore, '+N.length+' com nome conhecido, dos antepassados mais antigos que conhecemos aos filhos e sobrinhos.'])
+ if(born.length>1){const a=born[0],z=born[born.length-1];out.push(['Do mais antigo ao mais recente','De <b>'+pd(a.b).y+'</b> a <b>'+pd(z.b).y+'</b>: entre o nascimento mais antigo conhecido, '+whoB(a)+', e o mais recente, '+whoB(z)+', passaram '+(pd(z.b).y-pd(a.b).y)+' anos.'])}
+ const gens=new Set(people.map(p=>p.r)).size;out.push(['Quantos somos','<b>'+gens+' gerações</b> e '+people.length+' pessoas na árvore, '+N.length+' com nome conhecido, dos antepassados mais antigos que conhecemos aos filhos e sobrinhos.'])
  const gc={};N.forEach(p=>{const g=givenOf(p).split(' ')[0];if(g)(gc[g]=gc[g]||[]).push(p)});const topG=Object.entries(gc).sort((a,b)=>b[1].length-a[1].length);
  if(topG[0]&&topG[0][1].length>1){const tg=topG.filter(x=>x[1].length===topG[0][1].length);out.push(['O nome mais repetido',tg.map(x=>'<b>'+esc(x[0])+'</b>').join(' e ')+', em '+topG[0][1].length+' pessoas'+(tg.length>1?' cada':'')+'.'+tg.map(x=>nameSum(x[0],x[1])).join('')])}
  const mar=N.filter(p=>/^Maria\b/.test(p.n));if(mar.length>2&&topG[0][0]!=='Maria')out.push(['Tantas Marias','<b>'+mar.length+'</b> pessoas começam o nome por Maria.'+nameSum('Maria',mar)]);
@@ -857,30 +871,30 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
  // A maior ninhada: não só os filhos que estão na árvore, mas também o que está escrito nos dados: na ficha de um filho
  // ("6 irmãos: …", "2 irmãs e 1 irmão", "Pelo menos 9 irmãos", "dos quatro irmãos") e na de um dos pais ("Outros filhos",
  // "Teve pelo menos 9 filhos", "Tem uma filha e dois filhos"). Fica o maior número de cada casal.
- {const n=ninhadas(),f=n[0];if(f&&f.n>1){const[a,b,k]=f.c,nm2=c=>whoB(byId[c[0]])+(c[1]?' e '+whoB(byId[c[1]]):''),q=x=>(x.min?'pelo menos ':'')+x.n;
+ {const n=NI,f=n[0];if(f&&f.n>1){const[a,b,k]=f.c,nm2=c=>whoB(byId[c[0]])+(c[1]?' e '+whoB(byId[c[1]]):''),q=x=>(x.min?'pelo menos ':'')+x.n;
   let t=nm2(f.c)+' tiveram '+q(f)+' filhos.';
   t+=(k.length>=f.n?' Estão todos na árvore:':' Na árvore '+(k.length===1?'só está':'só estão')+(f.why&&!k.includes(f.why)?' (o número vem da ficha de '+whoB(byId[f.why])+')':'')+':')+trL(k.map(i=>whoB(byId[i])));
   const nx=n.slice(1,4).filter(x=>x.n>1);if(nx.length)t+='A seguir:'+trL(nx.map(x=>nm2(x.c)+': '+q(x)+' filhos'));
   out.push(['A maior ninhada',t])}}
  // Padres com filhos na árvore: quem tem um ofício de clérigo (padre, presbítero, cura, prior, abade, vigário, cónego) e filhos.
  {const CL=/\b(padre|presb[ií]tero|sacerdote|cl[eé]rigo|cura|prior|abade|vig[aá]rio|c[oó]nego)\b/i,PD=N.filter(p=>(p.ofi||[]).some(o=>CL.test(o))&&childrenOf(p.id).some(k=>byId[k]));
-  if(PD.length)out.push([PD.length>1?'Padres com filhos':'Um padre com filhos','O celibato não impediu que '+(PD.length>1?'estes padres tivessem':'este padre tivesse')+' descendência, que chegou até à família:'+trL(PD.map(p=>whoB(p)+' <small>('+(p.ofi||[]).filter(o=>CL.test(o)).map(o=>esc(ofTxt(o))).join('; ')+')</small>, pai de '+childrenOf(p.id).filter(k=>byId[k]).map(k=>whoB(byId[k])).join(', ')))])}
+  if(PD.length)out.push(['Padres com filhos','O celibato não impediu que '+(PD.length>1?'estes padres tivessem':'este padre tivesse')+' descendência, que chegou até à família:'+trL(PD.map(p=>whoB(p)+' <small>('+(p.ofi||[]).filter(o=>CL.test(o)).map(o=>esc(ofTxt(o))).join('; ')+')</small>, pai de '+childrenOf(p.id).filter(k=>byId[k]).map(k=>whoB(byId[k])).join(', ')))])}
  // Os pais e as mães mais velhos, cada um no seu cartão: ao nascer o último filho, nas famílias com muitos (5 ou mais),
  // e ao nascer o primeiro, quando se sabe que foi mesmo o primeiro.
- {const IF=idadesFilhos(),top=(L,f,c)=>L.sort((a,b)=>f(b).a-f(a).a).slice(0,3).map(o=>{const x=f(o);return whoB(o.p)+' '+(x.ap?'com cerca de ':'aos ')+x.a+' anos ('+(x.k?whoB(byId[x.k])+', ':'')+x.y+(c?'; pelo menos '+o.n+' filhos':'')+')'});
+ {const top=(L,f,c)=>L.sort((a,b)=>f(b).a-f(a).a).slice(0,3).map(o=>{const x=f(o);return whoB(o.p)+' '+(x.ap?'com cerca de ':'aos ')+x.a+' anos ('+(x.k?whoB(byId[x.k])+', ':'')+x.y+(c?'; pelo menos '+o.n+' filhos':'')+')'});
   [['m','Os pais mais velhos'],['f','As mães mais velhas']].forEach(([g,t])=>{const G=IF.filter(o=>(o.p.g==='f')===(g==='f')),U=G.filter(o=>o.n>=5),I=G.filter(o=>o.pri);
    const h=[U.length?'<b>No último filho</b> (famílias com 5 ou mais):'+trL(top(U,o=>o.ult,true)):'',I.length?'<b>No primeiro filho</b> (quando se sabe qual foi):'+trL(top(I,o=>o.pri)):''].filter(Boolean);
    if(h.length)out.push([t,h.join('')])})}
- const bm={};N.forEach(p=>{const x=md(p);if(x){const k=x.m+'-'+x.d;(bm[k]=bm[k]||[]).push(p)}});const bs=Object.entries(bm).filter(x=>x[1].length>1).sort((a,b)=>{const[m1,d1]=a[0].split('-'),[m2,d2]=b[0].split('-');return m1-m2||d1-d2});if(bs.length)out.push([bs.length>1?'Aniversários partilhados':'Aniversário partilhado',trT(['Dia','Quem faz anos'],bs.map(([k,l])=>{const[m,d]=k.split('-');return [d+' de '+MES[m-1],l.map(whoB).join('<br>')]}))]);
- const by={};born.forEach(p=>{const y=pd(p.b).y;(by[y]=by[y]||[]).push(p)});const cy=Object.entries(by).filter(x=>x[1].length>1).sort((a,b)=>a[0]-b[0]);if(cy.length)out.push([cy.length>1?'Colheitas (nascidos no mesmo ano)':'Colheita de '+cy[0][0],trT(['Ano','Quem nasceu'],cy.map(([y,l])=>[y,l.map(whoB).join('<br>')]))]);
+ const bm={};N.forEach(p=>{const x=md(p);if(x){const k=x.m+'-'+x.d;(bm[k]=bm[k]||[]).push(p)}});const bs=Object.entries(bm).filter(x=>x[1].length>1).sort((a,b)=>{const[m1,d1]=a[0].split('-'),[m2,d2]=b[0].split('-');return m1-m2||d1-d2});if(bs.length)out.push(['Aniversários partilhados',trT(['Dia','Quem faz anos'],bs.map(([k,l])=>{const[m,d]=k.split('-');return [d+' de '+MES[m-1],l.map(whoB).join('<br>')]}))]);
+ const by={};born.forEach(p=>{const y=pd(p.b).y;(by[y]=by[y]||[]).push(p)});const cy=Object.entries(by).filter(x=>x[1].length>1).sort((a,b)=>a[0]-b[0]);if(cy.length)out.push(['Colheitas (nascidos no mesmo ano)',trT(['Ano','Quem nasceu'],cy.map(([y,l])=>[y,l.map(whoB).join('<br>')]))]);
  const pl={};N.filter(p=>p.pl).forEach(p=>(pl[p.pl]=pl[p.pl]||[]).push(p));const tp=Object.entries(pl).sort((a,b)=>b[1].length-a[1].length)[0];if(tp&&tp[1].length>1)out.push(['Terra natal','<b>'+esc(tp[0])+'</b> é a terra com mais nascimentos registados ('+tp[1].length+'):'+(tp[1].length>3?trL(tp[1].map(whoB)):' '+tp[1].map(whoB).join(', ')+'.')]);
  const dc={};born.forEach(p=>{const d=Math.floor(pd(p.b).y/10)*10;dc[d]=(dc[d]||0)+1});const td=Object.entries(dc).sort((a,b)=>b[1]-a[1])[0];if(td)out.push(['A década mais fértil','Os anos '+td[0]+' têm '+td[1]+' nascimentos conhecidos, mais do que qualquer outra década.']);
  const ages=N.filter(p=>p.b&&!p.dec).map(p=>[p,age(p.b)]).sort((a,b)=>b[1]-a[1]);if(ages.length)out.push(['Decano da família',whoB(ages[0][0])+' é a pessoa viva mais velha com data conhecida: '+ages[0][1]+' anos.']);
  const pairs=couples.filter(c=>c[1]&&byId[c[0]].b&&byId[c[1]].b).map(c=>[c,Math.abs(new Date(byId[c[0]].b)-new Date(byId[c[1]].b))/864e5]).sort((a,b)=>a[1]-b[1]);if(pairs.length){const[c,dd]=pairs[0];out.push(['O casal mais "sincronizado"',whoB(byId[c[0]])+' e '+whoB(byId[c[1]])+' nasceram com apenas '+Math.round(dd)+' dias de diferença.'])}
- const WD=WED().sort((a,b)=>a.t.localeCompare(b.t));if(WD.length){const w=WD[0];out.push(['O casamento mais antigo',whoB(w.A)+' e '+whoB(w.B)+' casaram a '+fmt(w.t)+', há '+age(w.t)+' anos.'])}
+ const WD=WE.sort((a,b)=>a.t.localeCompare(b.t));if(WD.length){const w=WD[0];out.push(['O casamento mais antigo',whoB(w.A)+' e '+whoB(w.B)+' casaram a '+fmt(w.t)+', há '+age(w.t)+' anos.'])}
  {const LV=WD.filter(w=>!w.A.dec&&!w.B.dec);if(LV.length){const w=LV[0];out.push(['O casamento mais longo',whoB(w.A)+' e '+whoB(w.B)+' casaram a '+fmt(w.t)+': já lá vão '+age(w.t)+' anos.'])}}
  if(WD.length>1){const w=WD[WD.length-1];out.push(['O casamento mais recente',whoB(w.A)+' e '+whoB(w.B)+' casaram a '+fmt(w.t)+'.'])}
- {const wy={};WD.forEach(w=>(wy[w.x.y]=wy[w.x.y]||[]).push(w));const ys=Object.entries(wy).filter(x=>x[1].length>1).sort((a,b)=>a[0]-b[0]);if(ys.length)out.push([ys.length>1?'Anos de casamentos':'Ano de casamentos',(()=>{const g=([y,l])=>trG('<b>'+y+'</b>: '+l.length+' casamentos',l.sort((a,b)=>a.x.m-b.x.m||a.x.d-b.x.d).map(w=>whoB(w.A)+' e '+whoB(w.B)+' <small>('+w.x.d+' de '+MES[w.x.m-1]+')</small>'));
+ {const wy={};WD.forEach(w=>(wy[w.x.y]=wy[w.x.y]||[]).push(w));const ys=Object.entries(wy).filter(x=>x[1].length>1).sort((a,b)=>a[0]-b[0]);if(ys.length)out.push(['Anos de casamentos',(()=>{const g=([y,l])=>trG('<b>'+y+'</b>: '+l.length+' casamentos',l.sort((a,b)=>a.x.m-b.x.m||a.x.d-b.x.d).map(w=>whoB(w.A)+' e '+whoB(w.B)+' <small>('+w.x.d+' de '+MES[w.x.m-1]+')</small>'));
   // À vista só os anos com mais casamentos; os de dois ficam juntos numa linha, para a caixa não crescer sem fim.
   const mx=Math.max(...ys.map(x=>x[1].length)),big=ys.filter(x=>x[1].length>2),two=mx>2?ys.filter(x=>x[1].length===2):[];
   return (mx>2?'Anos com mais casamentos:':'Anos com mais de um casamento:')+trL([...(mx>2?big:ys).map(g),...(two.length?[trG('Mais '+two.length+(two.length===1?' ano':' anos')+' com 2 casamentos',two.map(([y,l])=>'<b>'+y+'</b>: '+l.map(w=>whoB(w.A)+' e '+whoB(w.B)).join('; ')))]:[])])})()])}
@@ -942,7 +956,7 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
  {const oc={};N.forEach(p=>new Set((p.ofi||[]).map(ofN)).forEach(o=>(oc[o]=oc[o]||[]).push(p)));const to=Object.entries(oc).sort((a,b)=>b[1].length-a[1].length);
   if(to.length&&to[0][1].length>1)out.push(['Ofícios de antigamente','Nos registos antigos, o ofício mais comum é <b>'+esc(to[0][0])+'</b> ('+to[0][1].length+' pessoas)'+(to.length>1?', seguido de '+to.slice(1,4).map(x=>esc(x[0])+' ('+x[1].length+')').join(', '):'')+'.'])}
  {const yrs=(a,b)=>{const A=pd(a),B=pd(b);return B.y-A.y-((B.m<A.m||(B.m===A.m&&B.d<A.d))?1:0)};
-  const lv=N.filter(p=>p.b&&p.d).map(p=>[p,yrs(p.b,p.d)]).sort((a,b)=>b[1]-a[1])[0];if(lv)out.push(['A vida mais longa conhecida',whoB(lv[0])+' viveu '+lv[1]+' anos ('+pd(lv[0].b).y+'–'+pd(lv[0].d).y+').']);
+  const lv=N.filter(p=>p.b&&p.d).map(p=>[p,yrs(p.b,p.d)]).sort((a,b)=>b[1]-a[1]).slice(0,10),li=([p,n])=>whoB(p)+': '+n+' anos <small>('+pd(p.b).y+'–'+pd(p.d).y+')</small>';if(lv.length)out.push(['As vidas mais longas conhecidas','De quem se sabe o dia do nascimento e o da morte:'+trL(lv.map(li))]);
   const ya=[];WD.forEach(w=>[w.A,w.B].forEach(p=>{if(p.b)ya.push([p,yrs(p.b,w.t),w])}));ya.sort((a,b)=>a[1]-b[1]);if(ya.length>1){
    // Todos os que casaram com menos de 18 anos; se forem muitos, com menos de 17 ou de 16. Sem nenhum, só o mais novo.
    let lim=18,L=ya.filter(x=>x[1]<lim);while(L.length>12&&lim>16){lim--;L=ya.filter(x=>x[1]<lim)}if(!L.length)L=[ya[0]];
@@ -1000,9 +1014,9 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
    const GL=[...GM.values()].filter(g=>g.pa.length);
    if(GL.length)out.push(['Gémeos','Nascimentos de gémeos na família:'+trL(GL.map(g=>'<b>'+g.ns.map(esc).join(' e ')+'</b>, filhos de '+g.pa.map(x=>whoB(byId[x])).join(' e ')+(g.y?' <small>('+g.y+')</small>':'')))])}
   // Nomes próprios que se perderam: só os usou quem nasceu antes de 1800.
-  {const G={};N.filter(p=>isFinite(yOf(p))).forEach(p=>{const g=givenOf(p).split(' ')[0];if(g)(G[g]=G[g]||[]).push(p)});
-   const L=Object.entries(G).filter(([g,l])=>l.length>1&&l.every(p=>yOf(p)<1800)).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));
-   if(L.length)out.push(['Nomes que se perderam','Nomes próprios que na árvore só aparecem em quem nasceu antes de 1800:'+trL(L.map(([g,l])=>trG('<b>'+esc(g)+'</b>: '+l.length+' pessoas',l.map(p=>whoB(p)+' <small>('+(yB(p)?'':'c. ')+yOf(p)+')</small>'))))])}
+  {const G={},aq=new Set(N);TREE.people.filter(p=>p.n&&isFinite(yOf(p))).forEach(p=>{const g=givenOf(p).split(' ')[0];if(g)(G[g]=G[g]||[]).push(p)});
+   const L=Object.entries(G).filter(([g,l])=>l.length>1&&l.every(p=>yOf(p)<1800)).map(([g,l])=>[g,l.filter(p=>aq.has(p))]).filter(x=>x[1].length).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));
+   if(L.length)out.push(['Nomes que se perderam','Nomes próprios que na árvore só aparecem em quem nasceu antes de 1800:'+trL(L.map(([g,l])=>trG('<b>'+esc(g)+'</b>: '+l.length+(l.length===1?' pessoa':' pessoas'),l.map(p=>whoB(p)+' <small>('+(yB(p)?'':'c. ')+yOf(p)+')</small>'))))])}
   // Quem foi viver ou morrer mais longe de onde nasceu (emigrantes incluídos): destino é o óbito ou, sem ele, o último lugar onde viveu;
   // sem lugar de nascimento, conta a terra de um dos pais.
   {const LG=(MAPAS&&MAPAS.lugares)||{},one=(p,k)=>mapPl(p,k).filter(x=>LG[x]),km=(a,b)=>Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180),a.lat-b.lat)*111.2;
@@ -1010,9 +1024,7 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
     const d=one(p,'dl')[0]||one(p,'res').at(-1);return o&&d?[p,km(LG[o],LG[d]),o+tp,d]:null}).filter(x=>x&&x[1]>=30).sort((a,b)=>b[1]-a[1]).slice(0,6);
    const n=k=>k>=1000?Math.round(k).toLocaleString('pt-PT'):Math.round(k);
    if(L.length)out.push(['Longe da terra','Quem foi viver ou morrer mais longe de onde nasceu (em linha reta):'+trL(L.map(([p,k,o,d])=>whoB(p)+': '+n(k)+' km <small>('+esc(o)+' → '+esc(d)+')</small>'))])}}
- // Curiosidades com o mesmo título juntam-se numa só caixa, uma por linha. Uma lista (ul) não pode ficar dentro de um p.
- const G=new Map();out.forEach(([t,x])=>{if(!G.has(t))G.set(t,[]);G.get(t).push(x)});
- document.getElementById('tr').innerHTML=[...G].map(([t,xs])=>{const x=xs.length>1?trL(xs):xs[0];return '<div><h3>'+t+'</h3>'+(x.includes('<ul')||x.includes('<details')||x.includes('<table')?'<div class="trx">'+x+'</div>':'<p>'+x+'</p>')+'</div>'}).join('')}
+ return out}
 
 function renderAll(){computeSides();MAPUSER=false;renderList();renderBD();renderTL();renderTR();renderGaps();renderSN();renderOF();renderPUB();esqRender()}
 
@@ -1356,7 +1368,7 @@ if(!API||SHARE||!PERM.partilhar)document.getElementById('shares')?.remove();
 tabs.forEach(t=>t.addEventListener('click',()=>{if(t.id==='t-cont')loadShares();if(t.id==='t-ex')loadAdm()}));
 async function loadAdmShares(){const el=document.getElementById('adml');if(!el||!PERM.admin)return;try{const l=await api('/api/share');
  el.innerHTML=l.length?'<ul>'+l.map(s=>'<li><b>'+esc(s.label)+'</b> <small>'+s.n+' pessoas · criado por '+esc(s.by||'?')+' em '+fmt(s.at.slice(0,10))+' · '+expTxt(s.exp)+'</small><span><input readonly value="'+location.origin+'/p/'+s.t+'" aria-label="Link de '+esc(s.label)+'"><button type="button" class="mk2" data-rv="'+s.t+'">Revogar</button></span></li>').join('')+'</ul>':'<p>Não há links partilhados.</p>'}catch(err){el.textContent='Não foi possível carregar os links: '+err.message}}
-const ADMP=[['tudo','Ver tudo'],['moradas','Ver moradas'],['emails','Ver emails'],['editar','Editar dados'],['partilhar','Criar links'],['profissoes','Ver profissões']];
+const ADMP=[['admin','Administrador'],['tudo','Ver tudo'],['moradas','Ver moradas'],['emails','Ver emails'],['editar','Editar dados'],['partilhar','Criar links'],['profissoes','Ver profissões']];
 const feLbl=l=>(l&&l.length)?l.filter(i=>byId[i]).map(i=>esc(byId[i].sh)).join(', '):'Nenhum';
 // "Ramos fechados" (a pessoa pode abri-los) e "Ramos ocultos" (o Worker não lhe manda essas pessoas) usam a mesma janela.
 document.getElementById('adm')?.addEventListener('click',e=>{const b=e.target.closest('[data-fe],[data-oc]');if(!b)return;const oc=b.dataset.oc!==undefined,em=oc?b.dataset.oc:b.dataset.fe,cur=new Set(b.dataset.v?b.dataset.v.split(','):[]);
@@ -1365,13 +1377,20 @@ document.getElementById('adm')?.addEventListener('click',e=>{const b=e.target.cl
  openDlg((oc?'Ramos ocultos para ':'Ramos fechados para ')+em,'<form id="fef" class="edf"><p class="hint">'+(oc?'Esta pessoa deixa de ver os ramos escolhidos: quem está neles, os cônjuges e quem só se liga à árvore por eles. Não aparecem na árvore, na pesquisa nem nas outras tabs, e nada lhe diz que existem. Os nomes escritos nas notas e biografias de outras pessoas continuam lá. A lista não tem os ramos que incluem a própria pessoa ou o casal central.':'Os ramos escolhidos aparecem fechados quando esta pessoa abre a árvore. Ela pode sempre abri-los.')+'</p>'+'<fieldset><legend>'+(oc?'Ocultar':'Fechar')+' o ramo a partir de</legend>'+C.map(p=>'<label class="chk"><input type="checkbox" name="f" value="'+p.id+'"'+(cur.has(p.id)?' checked':'')+'> '+esc(p.n?p.sh:p.ph)+' <small>('+esc(p.rel||'')+', '+branchOf(p.id).length+' pessoas)</small></label>').join('')+'</fieldset><p class="err" id="fee" role="alert"></p><div class="row"><button type="submit" class="mk">Guardar</button></div></form>');
  document.getElementById('fef').onsubmit=async ev=>{ev.preventDefault();const f=ev.target,bt=f.querySelector('button[type=submit]'),ids=[...f.querySelectorAll('input[name=f]:checked')].map(x=>x.value);bt.disabled=true;
   try{await api('/api/admin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:em,perm:oc?'ocultar':'fechar',ids})});dlg.close();loadAdm();if(!oc&&em===WHO){PERM.fechar=ids;CFG=ids.join(',');COL=new Set(ids.filter(x=>byId[x]&&childrenOf(x).length));applyCol()}}catch(err){document.getElementById('fee').textContent='Não foi possível guardar: '+err.message;bt.disabled=false}}});
+// Adicionar e remover pessoas (só os administradores). Sem ACCESS_TOKEN no Worker, falta mudar a regra "Família" no Cloudflare.
+{const f=document.getElementById('admN');if(f&&PERM.admin){const st=document.getElementById('admS'),se=document.getElementById('admP');
+ se.insertAdjacentHTML('beforeend',people.filter(p=>p.n&&!p.dec).sort((a,b)=>a.n.localeCompare(b.n)).map(p=>'<option value="'+p.id+'">'+esc(p.n)+'</option>').join(''));
+ const manda=async(o,t)=>{st.textContent='A guardar…';try{const r=await api('/api/admin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o)});st.textContent=t(r.regra);loadAdm();return true}catch(err){st.textContent='Não foi possível guardar: '+err.message;return false}};
+ f.addEventListener('submit',async e=>{e.preventDefault();const m=document.getElementById('admE').value.trim();
+  if(await manda({acao:'adicionar',email:m,id:se.value},r=>r==='feito'?m+' já pode entrar.':m+' ficou na lista, mas só entra depois de acrescentares este email à regra "Família" no Cloudflare Zero Trust.'))f.reset()});
+ document.getElementById('adm').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b||!confirm('Remover o acesso de '+b.dataset.rm+'? Deixa logo de entrar no site.'))return;b.disabled=true;manda({acao:'remover',email:b.dataset.rm},()=>b.dataset.rm+' já não entra no site.').then(ok=>{b.disabled=ok})})}}
 // Configurações: o título do site (só o administrador)
 {const f=document.getElementById('cfgT');if(f){const i=document.getElementById('cfgTi'),st=document.getElementById('cfgTs'),h=document.querySelector('header h1'),orig=h.textContent;i.value=h.textContent;
  f.addEventListener('submit',async e=>{e.preventDefault();st.textContent='A guardar…';try{const r=await api('/api/config',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({titulo:i.value})});
   const t=r.efetivo||r.titulo||orig;h.textContent=t;document.title=t;i.value=t;st.textContent='Guardado.'}catch(err){st.textContent='Não foi possível guardar: '+err.message}})}}
 async function loadAdm(){const el=document.getElementById('adm');if(!el||!PERM.admin)return;loadAdmShares();try{const l=await api('/api/admin');
- el.innerHTML='<table><thead><tr><th>Email</th><th>Pessoa</th>'+ADMP.map(x=>'<th class="c">'+x[1]+'</th>').join('')+'<th>Ramos fechados</th><th>Ramos ocultos</th></tr></thead><tbody>'+l.map(u=>'<tr><td>'+esc(u.email)+(u.admin?' <small>· administrador</small>':'')+'</td><td>'+(u.id&&byId[u.id]?whoB(byId[u.id]):'<small>sem pessoa</small>')+'</td>'+ADMP.map(([k,t])=>'<td class="c"><input type="checkbox" aria-label="'+t+': '+esc(u.email)+'" data-u="'+esc(u.email)+'" data-k="'+k+'"'+(u.p[k]?' checked':'')+(u.admin?' disabled':'')+'></td>').join('')+'<td><button type="button" class="mk2" data-fe="'+esc(u.email)+'" data-v="'+esc((u.p.fechar||[]).join(','))+'">'+feLbl(u.p.fechar)+'</button></td><td>'+(u.admin?'<small>vê tudo</small>':'<button type="button" class="mk2" data-oc="'+esc(u.email)+'" data-p="'+esc(u.id||'')+'" data-v="'+esc((u.p.ocultar||[]).join(','))+'">'+feLbl(u.p.ocultar)+'</button>')+'</td></tr>').join('')+'</tbody></table>'}catch(err){el.textContent='Não foi possível carregar: '+err.message}}
-document.getElementById('adm')?.addEventListener('change',async e=>{const c=e.target.closest('input[data-k]');if(!c)return;c.disabled=true;try{await api('/api/admin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:c.dataset.u,perm:c.dataset.k,on:c.checked})})}catch(err){c.checked=!c.checked;alert('Não foi possível guardar: '+err.message)}c.disabled=false});
+ el.innerHTML='<table><thead><tr><th>Email</th><th>Pessoa</th>'+ADMP.map(x=>'<th class="c">'+x[1]+'</th>').join('')+'<th>Ramos fechados</th><th>Ramos ocultos</th><th></th></tr></thead><tbody>'+l.map(u=>'<tr><td>'+esc(u.email)+'</td><td>'+(u.id&&byId[u.id]?whoB(byId[u.id]):'<small>sem pessoa</small>')+'</td>'+ADMP.map(([k,t])=>'<td class="c"><input type="checkbox" aria-label="'+t+': '+esc(u.email)+'" data-u="'+esc(u.email)+'" data-k="'+k+'"'+(u.p[k]?' checked':'')+((k==='admin'?u.fixo:u.admin)?' disabled':'')+'></td>').join('')+'<td><button type="button" class="mk2" data-fe="'+esc(u.email)+'" data-v="'+esc((u.p.fechar||[]).join(','))+'">'+feLbl(u.p.fechar)+'</button></td><td>'+(u.admin?'<small>vê tudo</small>':'<button type="button" class="mk2" data-oc="'+esc(u.email)+'" data-p="'+esc(u.id||'')+'" data-v="'+esc((u.p.ocultar||[]).join(','))+'">'+feLbl(u.p.ocultar)+'</button>')+'</td><td>'+(u.fixo?'':'<button type="button" class="mk2" data-rm="'+esc(u.email)+'">Remover</button>')+'</td></tr>').join('')+'</tbody></table>'}catch(err){el.textContent='Não foi possível carregar: '+err.message}}
+document.getElementById('adm')?.addEventListener('change',async e=>{const c=e.target.closest('input[data-k]');if(!c)return;c.disabled=true;try{await api('/api/admin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:c.dataset.u,perm:c.dataset.k,on:c.checked})});if(c.dataset.k==='admin')loadAdm()}catch(err){c.checked=!c.checked;alert('Não foi possível guardar: '+err.message)}c.disabled=false});
 [...egoSel.options].forEach(o=>{if(!egoId(o.value))o.remove()});
 // Quem entrou está sempre na lista, para poder voltar a si depois de escolher outra pessoa.
 if(egoId(ME)&&!KEY[ME]&&![...egoSel.options].some(o=>o.value===ME))egoSel.insertAdjacentHTML('afterbegin','<option value="'+ME+'">'+esc(byId[ME].sh)+'</option>');

@@ -1,7 +1,6 @@
 // Ramos ocultos: quem uma pessoa não pode ver. É o Worker que os tira de tudo o que lhe manda.
 import treeData from '../data/tree.json';
 import { CENTRO } from './config';
-import { personOf } from './perms';
 import type { Perms, Tree } from './types';
 
 const { people, couples, sibl } = treeData as unknown as Tree;
@@ -24,13 +23,13 @@ export function ramoDe(id: string): Set<string> {
   return S;
 }
 
-/** Quem nunca se oculta a este email: a própria pessoa e o casal central. */
-const protegidos = (email: string) => [personOf(email), ...CENTRO].filter(Boolean);
+/** Quem nunca se oculta a `eu` (id na árvore, ou ''): a própria pessoa e o casal central. */
+const protegidos = (eu: string) => [eu, ...CENTRO].filter(Boolean);
 
 /** Um ramo só se pode ocultar se não levar a própria pessoa nem o casal central. */
-export const podeOcultar = (email: string, id: string) => {
+export const podeOcultar = (eu: string, id: string) => {
   const r = ramoDe(id);
-  return !protegidos(email).some(x => r.has(x));
+  return !protegidos(eu).some(x => r.has(x));
 };
 
 /** A família direta de uma pessoa: ela, os ascendentes, os descendentes, os irmãos (e meios-irmãos) e os descendentes deles,
@@ -61,19 +60,18 @@ function alcance(de: string[], sem: Set<string>) {
   return S;
 }
 
-/** Todas as pessoas ocultas a este email: sem a permissão `tudo`, quem não é da família direta; e sempre os ramos escolhidos e quem só se liga à árvore por eles
+/** Todas as pessoas ocultas a `eu` (id na árvore de quem entrou): sem a permissão `tudo`, quem não é da família direta; e sempre os ramos escolhidos e quem só se liga à árvore por eles
  *  (os pais de um cônjuge, por exemplo). Um email sem pessoa na árvore não tem família: sem `tudo`, só vê o casal central. */
-export function ocultosDe(pm: Perms, email: string): Set<string> {
+export function ocultosDe(pm: Perms, eu: string): Set<string> {
   const H = new Set<string>();
   if (pm.admin) return H;
-  const eu = personOf(email);
   if (!pm.tudo) {
     const V = eu ? familiaDireta(eu) : new Set(CENTRO);
     for (const p of people) if (!V.has(p.id)) H.add(p.id);
   }
   const R = new Set(pm.ocultar.flatMap(r => [...ramoDe(r)]));
   // Os ramos escolhidos nunca levam a própria pessoa nem o casal central, mesmo que a árvore tenha mudado desde então.
-  for (const x of protegidos(email)) R.delete(x);
+  for (const x of protegidos(eu)) R.delete(x);
   for (const x of R) H.add(x);
   if (!H.size) return H;
   const P = eu ? [eu] : CENTRO, com = alcance(P, H);
