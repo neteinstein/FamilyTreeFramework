@@ -1275,6 +1275,19 @@ test('curiosidades: um tema, uma caixa; quem lista muita gente usa uma linha por
   await done(p);
 });
 
+test('no telemóvel nenhuma tab passa a largura do ecrã', async () => {
+  const p = await open(ADMIN, '/', { width: 360, height: 800 });
+  for (const t of await p.locator('[role=tab]').all()) {
+    await t.click();
+    await p.evaluate(() => document.querySelectorAll('[role=tabpanel]:not([hidden]) details').forEach(d => { d.open = true; }));
+    // A página pode cortar o que sobra (overflow-x: clip): mede-se o conteúdo, não a barra de deslocamento.
+    const mal = await p.evaluate(() => [...document.querySelectorAll(':is(.trivia, .gaps) > div')].filter(c => c.offsetWidth && (c.scrollWidth > c.clientWidth + 1 || c.getBoundingClientRect().right > innerWidth + 1)).map(c => c.innerText.slice(0, 40)));
+    assert.deepEqual(mal, [], await t.innerText());
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth) <= 361, 'página mais larga do que o ecrã: ' + await t.innerText());
+  }
+  await done(p);
+});
+
 test('quem foi abandonado em bebé tem uma marca no lugar da linha dos pais', async () => {
   const p = await open(ADMIN);
   const rod = TREE.people.filter(x => x.rod).map(x => x.id).sort(), id = rod[0];
