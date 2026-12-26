@@ -985,8 +985,8 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
     G=T.map(([t,re])=>[t,N.filter(p=>p.ob&&re.test(p.ob))]).filter(x=>x[1].length);
    if(G.length)out.push(['Como morriam','O que os assentos de óbito contam:'+trL(G.map(([t,l])=>trG('<b>'+t+'</b>: '+l.length+(l.length===1?' pessoa':' pessoas'),l.map(whoB))))])}
   // Onde ficaram sepultados.
-  {const S={};N.filter(p=>p.sep).forEach(p=>{const k=p.sep.replace(/\s*\(.*?\)/g,'').replace(/[.,;]\s*$/,'').trim();if(k)(S[k]=S[k]||[]).push(p)});const L=Object.entries(S).filter(x=>x[1].length>1).sort((a,b)=>b[1].length-a[1].length);
-   if(L.length)out.push(['Onde ficaram sepultados','Os lugares de enterro que se repetem na árvore:'+trT(['Lugar','Quem'],L.map(([k,l])=>[esc(k),l.map(whoB).join('<br>')]))])}
+  {const S={};N.filter(p=>p.sep).forEach(p=>{const k=p.sep.replace(/\s*\(.*?\)/g,'').replace(/[.,;]\s*$/,'').trim().replace(/^sepultad[oa] (\S)/i,(_,c)=>c.toUpperCase());if(k)(S[k]=S[k]||[]).push(p)});const L=Object.entries(S).filter(x=>x[1].length>1).sort((a,b)=>b[1].length-a[1].length);
+   if(L.length)out.push(['Onde ficaram sepultados','Os lugares de enterro que se repetem na árvore:'+trL(L.map(([k,l])=>trG('<b>'+esc(k)+'</b>: '+l.length+' pessoas',l.map(whoB))))])}
   // Expostos (bebés deixados à roda ou à porta) e gémeos.
   {const X=N.filter(p=>p.rod);
    if(X.length)out.push(['Expostos','Bebés abandonados à roda ou à porta de alguém e criados por outros, de pais desconhecidos, que chegaram à família:'+trL(X.map(p=>whoB(p)+(childrenOf(p.id).some(k=>byId[k])?' <small>('+(p.g==='f'?'mãe':'pai')+' de '+childrenOf(p.id).filter(k=>byId[k]).map(k=>esc(byId[k].sh||byId[k].n)).join(', ')+')</small>':'')))]);
