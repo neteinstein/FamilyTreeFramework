@@ -1284,7 +1284,7 @@ test('relevância histórica: cargos e títulos na ficha e nas Curiosidades', as
   await done(p);
 });
 
-test('antepassados comuns: cada casal tem o seu tom de vermelho, igual em todos os esquemas', async () => {
+test('antepassados comuns: cada ramo tem a sua cor até ao cimo, igual em todos os esquemas', async () => {
   const p = await open(ADMIN);
   const ego = await p.locator('#egoSel').evaluate(s => s.value);
   let algum = false;
@@ -1295,8 +1295,15 @@ test('antepassados comuns: cada casal tem o seu tom de vermelho, igual em todos 
     assert.equal(await p.locator('#stage .p[data-m]:not(.meet,.both)').count(), 0);
     const casais = TREE.couples.filter(([a, b]) => tom.has(a) && tom.has(b));
     for (const [a, b] of casais) assert.equal(tom.get(a), tom.get(b), `${a} e ${b}: o mesmo tom`);
-    const u = casais.filter(([a, b]) => une.has(a) && une.has(b)).map(([a]) => tom.get(a));
-    if (u.length <= 8) assert.equal(new Set(u).size, u.length, 'os casais em que os ramos se unem têm tons diferentes');
+    // Do casal em que os ramos se unem para cima é tudo da mesma cor, ou da de um ramo comum mais próximo de hoje (tom mais baixo).
+    const r = new Map(TREE.people.map(x => [x.id, x.r]));
+    for (const [a, b, fs] of TREE.couples) for (const f of fs) if (tom.has(f)) for (const x of [a, b]) if (tom.has(x)) assert.ok(+tom.get(x) <= +tom.get(f), `${x}: a cor do ramo de ${f}`);
+    const pais = id => TREE.couples.filter(c => c[2].includes(id)).flatMap(c => [c[0], c[1]]).filter(x => tom.has(x));
+    const acima = new Set(), q = [...une]; while (q.length) for (const x of pais(q.pop())) if (!acima.has(x)) { acima.add(x); q.push(x); }
+    const raiz = casais.filter(([a, b]) => une.has(a) && une.has(b) && !acima.has(a) && !acima.has(b)).map(([a]) => a).sort((a, b) => r.get(b) - r.get(a)), t = raiz.map(a => +tom.get(a));
+    if (raiz.length && raiz.length <= 8) assert.equal(new Set(t).size, t.length, 'ramos diferentes, cores diferentes');
+    raiz.forEach((a, i) => { if (i && r.get(a) < r.get(raiz[i - 1])) assert.ok(t[i] >= t[i - 1], a + ': mais longe de hoje, menos vermelho'); });
+    if (L.length) assert.ok(L.some(([, m]) => m === '0'), 'há sempre o mais vermelho');
     if (!L.length) continue;
     algum = true;
     await p.selectOption('#esq', 'leque');

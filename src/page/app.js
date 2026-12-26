@@ -249,18 +249,16 @@ function meetOf(e){const out=new Set();out.both=new Set();
   const up=new Set(C.flatMap(ancOf));for(const c of C)(up.has(c)?out.both:out).add(c)}
  for(const c of out)out.both.delete(c);
  return out}
-/** Tom de vermelho (0–7) de cada antepassado comum: um por casal, igual em todos os sítios onde o casal aparece. Os casais em que
- *  os ramos se unem escolhem primeiro; os outros evitam o tom dos filhos e o dos dois casais ao lado na mesma geração. */
+/** Tom (0–7) de cada antepassado comum: um por ramo, igual em todos os sítios. O ramo começa no casal em que os dois ramos se unem
+ *  e leva a mesma cor até ao cimo, porque tudo o que está para trás é comum também; um ramo comum dentro de outro fica com a cor
+ *  do mais próximo de hoje. O 0 é o mais vermelho: quanto mais longe de hoje se unem, menos vermelho (ver [data-m] em style.css). */
 const TONS=8;let MCOR=new Map();
-function meetCor(M){const S=new Set([...M,...M.both]),G=[],de=new Map(),T=new Map(),uso=new Array(TONS).fill(0);
- for(const id of S){if(de.has(id))continue;const c=couples.find(c=>c[1]&&(c[0]===id||c[1]===id)&&S.has(c[0])&&S.has(c[1])&&!de.has(c[0])&&!de.has(c[1])),g=c?[c[0],c[1]]:[id];G.push(g);g.forEach(x=>de.set(x,g))}
- const ord=(a,b)=>byId[b[0]].r-byId[a[0]].r||byId[a[0]].x-byId[b[0]].x,un=g=>g.some(x=>M.has(x));
- const L=[...G].sort(ord);
- for(const g of [...G.filter(un).sort(ord),...G.filter(g=>!un(g)).sort(ord)]){const i=L.indexOf(g),v=[-2,-1,1,2].map(d=>L[i+d]).filter(h=>h&&byId[h[0]].r===byId[g[0]].r),nao=new Set();
-  for(const h of v)if(T.has(h))nao.add(T.get(h));
-  for(const k of g.flatMap(childrenOf)){const h=de.get(k);if(h&&T.has(h))nao.add(T.get(h))}
-  let t=-1;for(let k=0;k<TONS;k++)if(!nao.has(k)&&(t<0||uso[k]<uso[t]))t=k;T.set(g,t);uso[t]++}
- return new Map([...de].map(([id,g])=>[id,T.get(g)]))}
+function meetCor(M){const S=new Set([...M,...M.both]),de=new Map(),T=new Map(),raiz=[];
+ for(const id of S){if(de.has(id))continue;const c=couples.find(c=>c[1]&&(c[0]===id||c[1]===id)&&S.has(c[0])&&S.has(c[1])&&!de.has(c[0])&&!de.has(c[1])),g=c?[c[0],c[1]]:[id];g.forEach(x=>de.set(x,g))}
+ for(const g of [...new Set([...M].map(x=>de.get(x)))].sort((a,b)=>byId[b[0]].r-byId[a[0]].r||byId[a[0]].x-byId[b[0]].x)){if(T.has(g[0]))continue;
+  const n=raiz.push(g)-1,q=[...g];while(q.length){const x=q.pop();if(T.has(x)||!S.has(x))continue;for(const y of de.get(x)){T.set(y,n);q.push(...(par[y]||[]))}}}
+ const passo=Math.min(2,(TONS-1)/Math.max(1,raiz.length-1));
+ return new Map([...T].map(([id,n])=>[id,Math.round(n*passo)]))}
 function setEgo(key,keep,focus){if(!egoId(key))key=SHARE&&egoId(SHARE.root)?SHARE.root:egoId(E0)?E0:(people.find(p=>p.n&&p.gen===5)||people.find(p=>p.n)).id;if(KEY[key])key=KEY[key];ego=egoId(key);const E=byId[ego];
  for(const p of people)R[p.id]=relOf(ego,p.id);
  if(LNS.length){drawLines();pills()}
@@ -270,7 +268,7 @@ function setEgo(key,keep,focus){if(!egoId(key))key=SHARE&&egoId(SHARE.root)?SHAR
  document.querySelectorAll('.p').forEach(b=>{b.querySelector('em').textContent=R[b.dataset.id]});
  document.querySelectorAll('.rl').forEach(l=>{const o=+l.dataset.r-E.r;l.querySelector('.rn').textContent=o===0?(CASAL.includes(KEY[ego]||ego)?'Vocês':'Irmãos e primos'):RL[o]||''});rlCabe();
  document.querySelectorAll('.p').forEach(b=>b.classList.toggle('me',b.dataset.id===ego));
- {const M=meetOf(ego),lg=document.getElementById('meetLg'),bl=document.getElementById('bothLg');MCOR=meetCor(M);document.querySelectorAll('#stage .p').forEach(b=>{const t=MCOR.get(b.dataset.id);if(t>=0)b.dataset.m=t;else delete b.dataset.m;b.classList.toggle('meet',M.has(b.dataset.id));b.classList.toggle('both',M.both.has(b.dataset.id))});
+ {const M=meetOf(ego);MCOR=meetCor(M);document.querySelectorAll('#stage .p').forEach(b=>{const t=MCOR.get(b.dataset.id);if(t>=0)b.dataset.m=t;else delete b.dataset.m;b.classList.toggle('meet',M.has(b.dataset.id));b.classList.toggle('both',M.both.has(b.dataset.id))});
   lgUpd()}
  const og=document.getElementById('egoOther');if(og)og.remove();
  if(!EGOS[key]&&![...egoSel.options].some(o=>o.value===key))egoSel.insertAdjacentHTML('beforeend','<optgroup id="egoOther" label="Pessoa central"><option value="'+key+'">'+esc(E.sh)+'</option></optgroup>');
@@ -1117,7 +1115,7 @@ function arruma(){const{A,PK,SB}=arrBase(),V=id=>!HID.has(id),vis=people.filter(
   mi.querySelector('#mmv').setAttribute('stroke-width',Math.round(3*stageW/220))}
  zoom(sc)}
 /** As legendas dos antepassados comuns só aparecem enquanto houver algum à vista. */
-function lgUpd(){const v=c=>!!stage.querySelector('.p.'+c+':not(.hid)'),lg=document.getElementById('meetLg'),bl=document.getElementById('bothLg');if(lg)lg.hidden=!v('meet');if(bl)bl.hidden=!v('both');if(window.fitH)fitH()}
+function lgUpd(){const v=c=>!!stage.querySelector('.p.'+c+':not(.hid)'),lg=document.getElementById('meetLg');if(lg)lg.hidden=!v('meet')&&!v('both');if(window.fitH)fitH()}
 /** "+N" por cima de quem tem os antepassados recolhidos: N é quantos estão escondidos; carregar abre esse ramo. */
 function pills(){stage.querySelectorAll('.pil').forEach(x=>x.remove());const B=ramos();let h='';
  for(const id of UP){const p=byId[id];if(!p||HID.has(id))continue;const n=ancOf(id).filter(x=>HID.has(x)).length;if(!n)continue;const t=(n===1?'Mostrar o antepassado':'Mostrar os '+n+' antepassados')+' '+de(p);
