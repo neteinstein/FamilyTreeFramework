@@ -6,7 +6,7 @@ import { MARKER_RE } from './markers.js';
 import type { MarkerKey } from './markers.js';
 import { safe } from './http';
 import { contactsFor, personOf } from './perms';
-import type { Edits, Perms, Tree } from './types';
+import type { Acl, Edits, Perms, Tree } from './types';
 
 export const TREE = treeData as unknown as Tree;
 const IDS = new Set(TREE.people.map(p => p.id));
@@ -58,18 +58,18 @@ function fill(page: string, values: Record<MarkerKey, string>) {
 const strip = (page: string, block: 'ADM' | 'PRIV') => page.replace(new RegExp(`<!--${block}-->[\\s\\S]*?<!--/${block}-->`, 'g'), '');
 
 /** Página de quem tem login, sem as pessoas de `oc` (ramos ocultos). A página não diz que há ramos ocultos. */
-export function renderMain(edits: Edits, who: string, pm: Perms, oc: Set<string>, titulo?: string) {
+export function renderMain(edits: Edits, who: string, acl: Acl, pm: Perms, oc: Set<string>, titulo?: string) {
   const ve = <T>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).filter(([id]) => !oc.has(id)));
   const f = filterTree(TREE.people.map(p => p.id).filter(id => !oc.has(id)));
   const tree = !oc.size ? TREE : { ...f, config: TREE.config && { ...TREE.config, egos: TREE.config.egos.filter(e => !oc.has(e.id)) } };
-  const { ocultar: _o, verLado: _v, ...perm } = pm, contact = contactsFor(pm, edits);
+  const { ocultar: _o, tudo: _t, ...perm } = pm, contact = contactsFor(pm, edits, acl);
   const page = withTitle(pm.admin ? PAGE : strip(PAGE, 'ADM'), titulo);
   return fill(page, {
     TREE: safe(titulo ? { ...tree, config: { ...tree.config, titulo } } : tree),
     API: 'true',
     SHARE: 'null',
     WHO: safe(who),
-    ME: safe(personOf(who)),
+    ME: safe(personOf(acl, who)),
     EDITS: safe(publicEdits(ve(edits))),
     PERM: safe(perm),
     CONTACT: safe(contact && ve(contact)),

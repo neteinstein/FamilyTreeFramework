@@ -2,12 +2,13 @@
 import { Hono } from 'hono';
 import type { MiddlewareHandler } from 'hono';
 import { who } from './auth';
-import { ADMIN, COM_ACESSO, DATE, FIELDS, FOTO_TYPES, ID, MAX_FOTO, ORIGIN, PESSOAS, TOKEN, TTL } from './config';
+import { ADMINS, COM_ACESSO, DATE, FIELDS, FOTO_TYPES, ID, MAX_FOTO, ORIGIN, TOKEN, TTL } from './config';
 import { BASE_HEADERS, html, json, readJson, txt } from './http';
 import { ligar, ligarFora } from './ligar';
-import { ocultosDe, outroLado, podeOcultar } from './ocultos';
+import { mudaEntrada } from './entrada';
+import { ocultosDe, podeOcultar } from './ocultos';
 import { TITULO0, exists, renderMain, renderShared } from './page';
-import { permsOf } from './perms';
+import { eAdmin, permsOf, personOf } from './perms';
 import { appendLog, expired, getAcl, getConfig, getEdits, getShare, putAcl, putConfig, putEdits, randomToken } from './store';
 import { PERMS } from './types';
 import type { AppEnv, Perm } from './types';
@@ -63,15 +64,17 @@ app.use('*', async (c, next) => {
     if (o && o !== ORIGIN) return txt('Origem inválida.', 403);
   }
   const acl = await getAcl(c.env.DATA);
+  // Quem um administrador removeu deixa logo de entrar, mesmo com a sessão do Access ainda aberta.
+  if (acl[email.toLowerCase()]?.fora && !ADMINS.includes(email.toLowerCase())) return html(NO_ACCESS, 403);
   c.set('email', email);
   c.set('acl', acl);
   const pm = permsOf(acl, email);
   c.set('pm', pm);
-  c.set('oc', ocultosDe(pm, email));
+  c.set('oc', ocultosDe(pm, personOf(acl, email)));
   await next();
 });
 
-app.get('/', async c => html(renderMain(await getEdits(c.env.DATA), c.var.email, c.var.pm, c.var.oc, (await getConfig(c.env.DATA)).titulo)));
+app.get('/', async c => html(renderMain(await getEdits(c.env.DATA), c.var.email, c.var.acl, c.var.pm, c.var.oc, (await getConfig(c.env.DATA)).titulo)));
 
 app.all('/sair', () => Response.redirect(ORIGIN + '/cdn-cgi/access/logout', 302));
 app.all('/entrar', () => Response.redirect(ORIGIN + '/', 302));
@@ -81,38 +84,59 @@ app.get('/foto/:id', c => {
   return ID.test(id) && !c.var.oc.has(id) ? photo(c.env.DATA, id) : txt('Não encontrado.', 404);
 });
 
-// Acessos (só o administrador)
+// Acessos (só os administradores)
 app.all('/api/admin', async c => {
   const { pm, acl, email } = c.var;
   if (!pm.admin) return txt('Sem permissão.', 403);
   if (c.req.method === 'GET') {
-    const all = [...new Set([ADMIN, ...COM_ACESSO, ...Object.keys(acl)])];
-    return json(all.map(e => ({ email: e, id: PESSOAS[e] || null, admin: e === ADMIN, outro: outroLado(e), p: permsOf(acl, e) })));
+    const all = [...new Set([ADMINS[0], ...COM_ACESSO, ...Object.keys(acl)])].filter(e => ADMINS.includes(e) || !acl[e]?.fora);
+    // `fixo`: não se pode tirar (os administradores de origem e o próprio).
+    return json(all.map(e => ({ email: e, id: personOf(acl, e) || null, admin: eAdmin(acl, e), fixo: ADMINS.includes(e) || e === email.toLowerCase(), p: permsOf(acl, e) })));
   }
   if (c.req.method !== 'POST') return txt('Método não permitido.', 405);
   const b = await readJson(c.req.raw);
   if (!b) return txt('Pedido inválido.', 400);
   const e = String(b.email || '').trim().toLowerCase();
   if (!/^[^@\s]{1,64}@[^@\s]{1,190}$/.test(e)) return txt('Email inválido.', 400);
-  const cur = { ...(acl[e] || {}) };
+  const cur = { ...(acl[e] || {}) }, fixo = ADMINS.includes(e) || e === email.toLowerCase();
+  // Adicionar e remover pessoas. A regra do Access decide quem consegue fazer login; `fora` barra a entrada mesmo que ela não mude.
+  if (b.acao === 'adicionar') {
+    const id = b.id === undefined || b.id === null ? '' : b.id;
+    if (id !== '' && !exists(id)) return txt('Pessoa desconhecida.', 400);
+    const regra = await mudaEntrada(c.env.ACCESS_TOKEN, e, true);
+    if (regra === 'falhou') return txt('O Cloudflare não aceitou a alteração. Tenta outra vez.', 502);
+    delete cur.fora;
+    if (id) cur.pessoa = id;
+    await putAcl(c.env.DATA, { ...acl, [e]: cur });
+    await appendLog(c.env.DATA, { acl: e, adicionar: id, regra, by: email, at: now() });
+    return json({ ok: true, regra });
+  }
+  if (b.acao === 'remover') {
+    if (fixo) return txt('Este administrador não se pode remover aqui.', 400);
+    // Fica só a marca: se voltar, começa com as permissões de origem.
+    await putAcl(c.env.DATA, { ...acl, [e]: { fora: true } });
+    const regra = await mudaEntrada(c.env.ACCESS_TOKEN, e, false);
+    await appendLog(c.env.DATA, { acl: e, remover: true, regra, by: email, at: now() });
+    return json({ ok: true, regra });
+  }
+  if (b.acao !== undefined) return txt('Pedido inválido.', 400);
+  if (cur.fora) return txt('Esta pessoa já não tem acesso.', 400);
   if (b.perm === 'fechar' || b.perm === 'ocultar') {
     const k = b.perm;
     const ids = b.ids;
     if (!Array.isArray(ids) || ids.length > 100 || !ids.every(x => typeof x === 'string' && /^[a-z0-9_]{1,20}$/.test(x))) return txt('Lista inválida.', 400);
     if (k === 'ocultar') {
-      if (e === ADMIN) return txt('O administrador vê sempre tudo.', 400);
-      if (!ids.every(x => exists(x) && podeOcultar(e, x))) return txt('Esse ramo inclui a própria pessoa ou o casal central.', 400);
-      if (b.verLado !== undefined && typeof b.verLado !== 'boolean') return txt('Permissão inválida.', 400);
-      if (typeof b.verLado === 'boolean') cur.verLado = b.verLado;
+      if (eAdmin(acl, e)) return txt('Um administrador vê sempre tudo.', 400);
+      if (!ids.every(x => exists(x) && podeOcultar(personOf(acl, e), x))) return txt('Esse ramo inclui a própria pessoa ou o casal central.', 400);
     }
     cur[k] = [...new Set(ids as string[])];
     await putAcl(c.env.DATA, { ...acl, [e]: cur });
-    await appendLog(c.env.DATA, { acl: e, perm: k, ids: cur[k], ...(k === 'ocultar' ? { verLado: cur.verLado === true } : {}), by: email, at: now() });
+    await appendLog(c.env.DATA, { acl: e, perm: k, ids: cur[k], by: email, at: now() });
     return json({ ok: true, p: permsOf({ ...acl, [e]: cur }, e) });
   }
-  if (e === ADMIN) return txt('Email inválido.', 400);
-  if (!PERMS.includes(b.perm as Perm) || typeof b.on !== 'boolean') return txt('Permissão inválida.', 400);
-  cur[b.perm as Perm] = b.on;
+  if ((b.perm !== 'admin' && !PERMS.includes(b.perm as Perm)) || typeof b.on !== 'boolean') return txt('Permissão inválida.', 400);
+  if (b.perm === 'admin' ? fixo : eAdmin(acl, e)) return txt('Um administrador tem sempre todas as permissões.', 400);
+  cur[b.perm as Perm | 'admin'] = b.on;
   await putAcl(c.env.DATA, { ...acl, [e]: cur });
   await appendLog(c.env.DATA, { acl: e, perm: b.perm, on: b.on, by: email, at: now() });
   return json({ ok: true, p: permsOf({ ...acl, [e]: cur }, e) });

@@ -93,8 +93,9 @@
 <p>O título que aparece no topo da página e no separador do browser. Deixa vazio para voltar ao de origem.</p>
 <form class="cfgt" id="cfgT"><input id="cfgTi" type="text" maxlength="120" aria-label="Título do site" autocomplete="off"><button type="submit" class="mk">Guardar título</button><span id="cfgTs" role="status"></span></form>
 <h3 style="margin-top:28px">Acessos</h3>
-<p>Quem pode entrar no site e o que cada pessoa pode ver ou fazer. Só tu vês esta parte. As alterações valem a partir do próximo carregamento da página dessa pessoa.</p>
+<p>Quem pode entrar no site e o que cada pessoa pode ver ou fazer. Só os administradores veem esta parte, e têm sempre todas as permissões. As alterações valem a partir do próximo carregamento da página dessa pessoa.</p>
 <div class="adm" id="adm"><p>A carregar…</p></div>
+<form class="cfgt" id="admN" style="margin-top:14px"><input id="admE" type="email" required maxlength="250" placeholder="Email" aria-label="Email da pessoa a adicionar" autocomplete="off"><select id="admP" aria-label="Quem é na árvore"><option value="">Quem é na árvore? (não está)</option></select><button type="submit" class="mk">Adicionar pessoa</button><span id="admS" role="status"></span></form>
 <h3 style="margin-top:28px">Links partilhados</h3>
 <p>Todos os links criados por qualquer pessoa. Revogar um link faz com que deixe de funcionar logo.</p>
 <div id="adml"><p>A carregar…</p></div>
@@ -102,7 +103,6 @@
 <p>Liga esta árvore à de outra família que use esta plataforma. Cada uma continua na sua instalação; os dois lados passam a ver a árvore do outro, só de leitura, com as pessoas em comum realçadas. Qualquer dos lados pode cortar a ligação, e corta-se para os dois.</p>
 <div class="keep"><button type="button" class="mk" id="ligC">Partilhar a minha árvore</button><button type="button" class="mk2" id="ligL">Ligar a outra árvore</button></div>
 <div id="ligl"><p>A carregar…</p></div>
-<p class="hint">Para dar ou retirar a entrada no site a um email, pede ao assistente de IA ou muda a regra da aplicação no Cloudflare Zero Trust.</p>
 </div><!--/ADM-->
 <h3 style="margin-top:28px">Exportar</h3>
 <p>Escolhe os ramos a pôr no ficheiro GEDCOM, a partir da pessoa que estás a ver. Cada ramo que marcas abre os ramos das pessoas que acrescenta. O ficheiro leva nomes, datas, locais e notas, nunca emails nem moradas.</p>

@@ -9,14 +9,18 @@ export const ORIGIN = 'https://' + HOST;
 export const ACCESS_TEAM = 'https://a-tua-equipa.cloudflareaccess.com';
 export const ACCESS_AUD = 'aud-da-aplicacao-access';
 
-export const ADMIN: string = privado.admin;
+/** Regra da aplicação do Access com a lista de emails que entram: `/accounts/<conta>/access/apps/<aplicação>/policies/<regra>` ('' se não quiseres geri-la no site). */
+export const ACCESS_REGRA: string = '';
+
+/** Administradores de origem (um email ou uma lista): não se podem tirar no site. */
+export const ADMINS: string[] = ([] as string[]).concat(privado.admin);
 export const COM_ACESSO: string[] = privado.comAcesso;
 /** Email → id da pessoa na árvore (para abrir centrado nela). */
 export const PESSOAS: Record<string, string> = privado.pessoas;
 export const PROFISSOES: Record<string, string> = privado.profissoes;
 export const MORADAS: Record<string, string> = privado.moradas;
 
-export const DEFAULT_PERMS: Omit<Perms, 'admin' | 'fechar' | 'ocultar' | 'verLado'> = { moradas: false, emails: false, editar: true, partilhar: true, profissoes: false };
+export const DEFAULT_PERMS: Omit<Perms, 'admin' | 'fechar' | 'ocultar' | 'tudo'> = { moradas: false, emails: false, editar: true, partilhar: true, profissoes: false };
 /** O casal central (os dois primeiros de `config.egos`): nunca pode ficar oculto. */
 export const CENTRO: string[] = tree.config.egos.slice(0, 2).map(e => e.id);
 /** Falecidos sem data de óbito (`config.falecidos`), como na página. */

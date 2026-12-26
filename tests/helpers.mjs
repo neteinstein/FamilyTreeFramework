@@ -34,7 +34,8 @@ export function buildWorker(outra = false) {
         name: 'fixture',
         setup(b) {
           b.onResolve({ filter: /privado\.json$/ }, () => ({ path: path.join(ROOT, 'tests/fixtures/privado.json') }));
-          if (outra) b.onLoad({ filter: /worker[\\/]config\.ts$/ }, a => ({ loader: 'ts', contents: fs.readFileSync(a.path, 'utf8').replace(new URL(HOST).host, new URL(OUTRA).host) }));
+          // A regra do Access nunca é a verdadeira nos testes.
+          b.onLoad({ filter: /worker[\\/]config\.ts$/ }, a => { const t = fs.readFileSync(a.path, 'utf8').replace(/(ACCESS_REGRA: string = )'[^']*'/, "$1'/regra'"); return { loader: 'ts', contents: outra ? t.replace(new URL(HOST).host, new URL(OUTRA).host) : t }; });
         },
       }],
     });
