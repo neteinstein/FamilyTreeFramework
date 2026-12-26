@@ -891,6 +891,62 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
  // --- apelidos no feminino (Pinheiro → Pinheira, Ruivo → Ruiva)
  {const FM=[];N.forEach(p=>{if(p.g!=='f')return;(par[p.id]||[]).map(q=>byId[q]).filter(q=>q&&q.n).forEach(q=>{p.n.split(' ').forEach(w=>{if(w.length>3&&/a$/.test(w)&&q.n.split(' ').includes(w.slice(0,-1)+'o'))FM.push(whoB(q)+' era <b>'+esc(w.slice(0,-1)+'o')+'</b> e a filha, '+whoB(p)+', <b>'+esc(w)+'</b>')})})});
   if(FM.length)out.push(['Apelidos no feminino','Até ao século XIX, os apelidos que soavam a nomes comuns ou adjetivos passavam para o feminino quando os usava uma mulher, por isso não são erros. Os patronímicos, como Peres, Vasques ou Álvares, não mudavam.'+trL(FM)])}
+ // --- Mais curiosidades a partir dos campos recolhidos (assinatura, hora, óbito, sepultura, padrinhos, lugares…)
+ {const yB=p=>p.b?pd(p.b).y:null,dd=(a,b)=>(new Date(b)-new Date(a))/864e5,txt=p=>[p.note,p.tip,p.bio].filter(Boolean).join(' '),
+   yOf=p=>yB(p)||Math.min(...Object.entries(CAS).filter(([k])=>k.split('|').includes(p.id)).map(([,t])=>pd(t).y-25),Infinity),sec=y=>Math.floor((y-1)/100)+1,ROM=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI'];
+  // Sabia assinar? Por século (do nascimento, ou do casamento menos 25 anos) e entre homens e mulheres.
+  {const E=N.filter(p=>typeof p.esc==='boolean'&&isFinite(yOf(p))),S={};E.forEach(p=>{const s=sec(yOf(p)),k=p.g==='f'?'f':'m';S[s]=S[s]||{m:[0,0],f:[0,0]};S[s][k][p.esc?0:1]++});
+   const c=([a,b])=>a+b?a+' de '+(a+b):'—';
+   if(E.length>3)out.push(['Sabia assinar?','Nos registos, '+E.filter(p=>p.esc).length+' de '+E.length+' pessoas assinaram o nome; as outras não sabiam escrever (quem assinou, em cada grupo):'+trT(['Século','Homens','Mulheres'],Object.keys(S).sort((a,b)=>a-b).map(s=>['Séc. '+ROM[s],c(S[s].m),c(S[s].f)]))])}
+  // A que horas nasciam.
+  {const H=N.filter(p=>p.bh&&/^\d/.test(p.bh)),P=[['De madrugada (0h–6h)',0,6],['De manhã (6h–12h)',6,12],['À tarde (12h–19h)',12,19],['À noite (19h–24h)',19,24]];
+   if(H.length>3){const G=P.map(([t,a,b])=>[t,H.filter(p=>{const h=parseInt(p.bh);return h>=a&&h<b})]).filter(x=>x[1].length),top=G.slice().sort((a,b)=>b[1].length-a[1].length)[0];
+    out.push(['A que horas nasciam',H.length+' pessoas têm a hora do nascimento no registo; a maior parte nasceu '+top[0].split(' (')[0].toLowerCase()+':'+trL(G.map(([t,l])=>trG('<b>'+t+'</b>: '+l.length,l.sort((a,b)=>a.bh.localeCompare(b.bh)).map(p=>whoB(p)+' <small>('+esc(p.bh)+')</small>'))))])}}
+  // Viúvos que voltaram a casar: quem está em mais de um casal com cônjuge conhecido.
+  {const M={};couples.forEach(c=>{if(c[0]&&c[1]&&byId[c[0]]&&byId[c[1]])[[c[0],c[1]],[c[1],c[0]]].forEach(([a,b])=>(M[a]=M[a]||[]).push(b))});
+   const V=Object.entries(M).filter(x=>x[1].length>1&&byId[x[0]].n).map(([a,l])=>whoB(byId[a])+' casou '+l.length+' vezes: com '+l.map(b=>{const t=CAS[a+'|'+b]||CAS[b+'|'+a];return whoB(byId[b])+(t?' <small>('+pd(t).y+')</small>':'')}).join(', depois com '));
+   if(V.length)out.push(['Voltaram a casar','Ficaram viúvos e casaram outra vez:'+trL(V)])}
+  // Diferença de idade nos casais; e os casais em que a mulher era a mais velha.
+  {const C=couples.filter(c=>c[0]&&c[1]&&byId[c[0]]&&byId[c[1]]&&byId[c[0]].b&&byId[c[1]].b).map(c=>{const a=byId[c[0]],b=byId[c[1]],h=a.g==='f'?b:a,m=a.g==='f'?a:b;return{h,m,d:dd(h.b,m.b)/365.25}});
+   const ln=x=>whoB(x.h)+' e '+whoB(x.m)+': '+Math.floor(Math.abs(x.d))+' anos';
+   const big=C.slice().sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,5).filter(x=>Math.abs(x.d)>=8);if(big.length)out.push(['A maior diferença de idade','Os casais com mais anos entre os dois:'+trL(big.map(ln))]);
+   const MV=C.filter(x=>x.d<=-1).sort((a,b)=>a.d-b.d);if(MV.length)out.push(['Ela era mais velha',(MV.length>1?MV.length+' casais em que':'Um casal em que')+' a mulher tinha mais um ano ou mais do que o marido:'+trL(MV.map(ln))])}
+  // Filhos nascidos poucos meses depois do casamento (só de quem já morreu ou nasceu antes de 1950).
+  {const L=[];couples.forEach(([a,b,k])=>{const t=a&&b&&(CAS[a+'|'+b]||CAS[b+'|'+a]);if(!t||t.length<10)return;k.map(i=>byId[i]).filter(c=>c&&c.b&&(c.dec||yB(c)<1950)).forEach(c=>{const n=dd(t,c.b);if(n>0&&n<240)L.push([n,whoB(c)+' nasceu '+Math.round(n)+' dias depois do casamento dos pais <small>('+pd(c.b).y+')</small>'])})});
+   if(L.length)out.push(['Pressa de nascer','Filhos que nasceram menos de oito meses depois do casamento dos pais:'+trL(L.sort((a,b)=>a[0]-b[0]).map(x=>x[1]))])}
+  // Padrinhos da família: avós ou tios que foram padrinhos de batismo.
+  {const nm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),tem=(pad,q)=>pad.includes('[['+q.id+'|')||(q.n&&q.n.split(' ').length>1&&nm(pad).includes(nm(q.n))),L=[];
+   N.filter(p=>p.pad).forEach(p=>{const pa=par[p.id]||[],av=pa.flatMap(x=>par[x]||[]),ti=[...new Set(av.flatMap(x=>childrenOf(x)))].filter(x=>!pa.includes(x));
+    const f=[...av.map(x=>[x,byId[x]&&byId[x].g==='f'?'a avó':'o avô']),...ti.map(x=>[x,byId[x]&&byId[x].g==='f'?'a tia':'o tio'])].filter(([x])=>byId[x]&&tem(p.pad,byId[x]));
+    if(f.length)L.push(whoB(p)+': '+f.map(([x,r])=>r+' '+whoB(byId[x])).join(' e '))});
+   if(L.length)out.push(['Padrinhos da família','Avós e tios que foram padrinhos de batismo:'+trL(L)])}
+  // Como e onde morriam, pelo que dizem os assentos de óbito.
+  {const T=[['Em casa',/em casa/i],['No hospital',/hospital/i],['De repente',/de repente|repentin|s[uú]bit/i],['Sem sacramentos',/sem (os )?sacramentos|sem receber/i],['Com os sacramentos',/(recebeu|com) (os|todos os) sacramentos|sacramentad/i]],
+    G=T.map(([t,re])=>[t,N.filter(p=>p.ob&&re.test(p.ob))]).filter(x=>x[1].length);
+   if(G.length)out.push(['Como morriam','O que os assentos de óbito contam:'+trL(G.map(([t,l])=>trG('<b>'+t+'</b>: '+l.length+(l.length===1?' pessoa':' pessoas'),l.map(whoB))))])}
+  // Onde ficaram sepultados.
+  {const S={};N.filter(p=>p.sep).forEach(p=>{const k=p.sep.replace(/\s*\(.*?\)/g,'').replace(/[.,;]\s*$/,'').trim();if(k)(S[k]=S[k]||[]).push(p)});const L=Object.entries(S).filter(x=>x[1].length>1).sort((a,b)=>b[1].length-a[1].length);
+   if(L.length)out.push(['Onde ficaram sepultados','Os lugares de enterro que se repetem na árvore:'+trT(['Lugar','Quem'],L.map(([k,l])=>[esc(k),l.map(whoB).join('<br>')]))])}
+  // Expostos (bebés deixados à roda ou à porta) e gémeos.
+  {const X=N.filter(p=>p.rod);
+   if(X.length)out.push(['Expostos','Bebés abandonados à roda ou à porta de alguém e criados por outros, de pais desconhecidos, que chegaram à família:'+trL(X.map(p=>whoB(p)+(childrenOf(p.id).some(k=>byId[k])?' <small>('+(p.g==='f'?'mãe':'pai')+' de '+childrenOf(p.id).filter(k=>byId[k]).map(k=>esc(byId[k].sh||byId[k].n)).join(', ')+')</small>':'')))]);
+   // Gémeos: os dos dados (irmãos com o mesmo nascimento) e os que as notas contam ("as gémeas Ana e Rita", "o irmão gémeo, Rui").
+   const GM=new Map(),nm=x=>x.replace(/\[\[\w+\|([^\]]+)\]\]/g,'$1'),add=(ns,pa,y)=>{const k=pa.slice().sort().join('|')+'#'+ns.slice().sort().join('|');if(!GM.has(k)||(!GM.get(k).y&&y))GM.set(k,{ns,pa,y})};
+   const SB={};N.filter(p=>p.b&&p.b.length===10).forEach(p=>{const k=(par[p.id]||[]).join('|');if(k)(SB[k+'@'+p.b]=SB[k+'@'+p.b]||[]).push(p)});
+   Object.values(SB).filter(l=>l.length>1).forEach(l=>add(l.map(p=>givenOf(p).split(' ')[0]),par[l[0].id]||[],pd(l[0].b).y));
+   N.forEach(p=>{const t=nm(txt(p)),sp=couples.filter(c=>(c[0]===p.id||c[1]===p.id)&&c[2].length).map(c=>[c[0],c[1]].filter(Boolean))[0];
+    for(const m of t.matchAll(/\b(?:os|as) g[eé]me[oa]s,? ([A-ZÁÉÍÓÚ][a-záéíóúâêôãõç]+) e ([A-ZÁÉÍÓÚ][a-záéíóúâêôãõç]+)([^.]{0,60})/g)){const y=(m[3].match(/\b1\d{3}\b/)||[])[0],irm=/irm[ãa]/.test(t.slice(Math.max(0,m.index-60),m.index));add([m[1],m[2]],(!irm&&sp)||par[p.id]||[],y)}
+    for(const m of t.matchAll(/irmão g[eé]meo,? (?:o )?([A-ZÁÉÍÓÚ][a-záéíóúâêôãõç]+)/g))add([givenOf(p).split(' ')[0],m[1]],par[p.id]||[],p.b?pd(p.b).y:null)});
+   const GL=[...GM.values()].filter(g=>g.pa.length);
+   if(GL.length)out.push(['Gémeos','Nascimentos de gémeos na família:'+trL(GL.map(g=>'<b>'+g.ns.map(esc).join(' e ')+'</b>, filhos de '+g.pa.map(x=>whoB(byId[x])).join(' e ')+(g.y?' <small>('+g.y+')</small>':'')))])}
+  // Nomes próprios que se perderam: só os usou quem nasceu antes de 1800.
+  {const G={};N.filter(p=>isFinite(yOf(p))).forEach(p=>{const g=givenOf(p).split(' ')[0];if(g)(G[g]=G[g]||[]).push(p)});
+   const L=Object.entries(G).filter(([g,l])=>l.length>1&&l.every(p=>yOf(p)<1800)).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));
+   if(L.length)out.push(['Nomes que se perderam','Nomes próprios que na árvore só aparecem em quem nasceu antes de 1800:'+trL(L.map(([g,l])=>trG('<b>'+esc(g)+'</b>: '+l.length+' pessoas',l.map(p=>whoB(p)+' <small>('+(yB(p)?'':'c. ')+yOf(p)+')</small>'))))])}
+  // Quem morreu mais longe de onde nasceu.
+  {const LG=(MAPAS&&MAPAS.lugares)||{},pt=(p,k)=>mapPl(p,k).map(x=>LG[x]).find(Boolean),km=(a,b)=>Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180),a.lat-b.lat)*111.2;
+   const L=N.map(p=>{const a=pt(p,'pl'),b=pt(p,'dl');return a&&b?[p,km(a,b)]:null}).filter(x=>x&&x[1]>=30).sort((a,b)=>b[1]-a[1]).slice(0,5);
+   if(L.length)out.push(['Longe da terra','Quem morreu mais longe de onde nasceu (em linha reta):'+trL(L.map(([p,k])=>whoB(p)+': '+Math.round(k)+' km <small>('+esc(mapPl(p,'pl')[0])+' → '+esc(mapPl(p,'dl')[0])+')</small>'))])}}
  // Curiosidades com o mesmo título juntam-se numa só caixa, uma por linha. Uma lista (ul) não pode ficar dentro de um p.
  const G=new Map();out.forEach(([t,x])=>{if(!G.has(t))G.set(t,[]);G.get(t).push(x)});
  document.getElementById('tr').innerHTML=[...G].map(([t,xs])=>{const x=xs.length>1?trL(xs):xs[0];return '<div><h3>'+t+'</h3>'+(x.includes('<ul')||x.includes('<details')||x.includes('<table')?'<div class="trx">'+x+'</div>':'<p>'+x+'</p>')+'</div>'}).join('')}
