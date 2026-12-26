@@ -45,11 +45,13 @@ document.getElementById('progt').innerHTML='<b>'+known+' de '+people.length+'</b
 // antes de CASATE entra pelo primeiro casamento, CASID anos antes: é uma estimativa e, se for ela a dar uma das pontas, o intervalo
 // leva "c.". Depois de CASATE há quase sempre a data de nascimento, e a idade ao casar já varia de mais para se estimar por ela.
 const CASID=25,CASATE=1900;
-const DEC=(()=>{const cas={};for(const k in CAS){const y=+String(CAS[k]).slice(0,4);if(y&&y<CASATE)k.split('|').forEach(id=>{cas[id]=Math.min(cas[id]||y,y)})}
+// decTxt: as décadas de nascimento de um grupo de pessoas ("1850–1890"; "c. …" se for estimativa pelos casamentos); DEC: as de cada linha.
+const decTxt=(()=>{const cas={};for(const k in CAS){const y=+String(CAS[k]).slice(0,4);if(y&&y<CASATE)k.split('|').forEach(id=>{cas[id]=Math.min(cas[id]||y,y)})}
  const dec=y=>Math.floor(y/10)*10;
- return rows.map((_,r)=>{const L=people.filter(p=>p.r===r&&p.n).map(p=>{const m=String(p.b||p.bap||p.cy||p.ca||'').match(/\d{4}/);return m?[+m[0],0]:cas[p.id]?[cas[p.id]-CASID,1]:null}).filter(Boolean);
+ return ps=>{const L=ps.filter(p=>p.n).map(p=>{const m=String(p.b||p.bap||p.cy||p.ca||'').match(/\d{4}/);return m?[+m[0],0]:cas[p.id]?[cas[p.id]-CASID,1]:null}).filter(Boolean);
   if(!L.length)return null;const a=L.reduce((m,x)=>x[0]<m[0]?x:m),b=L.reduce((m,x)=>x[0]>m[0]?x:m),da=dec(a[0]),db=dec(b[0]),ap=!!(a[1]||b[1]);
-  return{t:(ap?'c. ':da===db?'anos ':'')+da+(da===db?'':'–'+db),h:(da===db?'Nasceram na década de '+da:'Nasceram entre as décadas de '+da+' e '+db)+(ap?' (estimativa pelos casamentos)':'')}})})();
+  return{t:(ap?'c. ':da===db?'anos ':'')+da+(da===db?'':'–'+db),h:(da===db?'Nasceram na década de '+da:'Nasceram entre as décadas de '+da+' e '+db)+(ap?' (estimativa pelos casamentos)':'')}}})();
+const DEC=rows.map((_,r)=>decTxt(people.filter(p=>p.r===r)));
 // Nomes das gerações: numa coluna fixa à esquerda da caixa da árvore (#gens), sempre à vista ao andar para os lados.
 // Cada um tem o nome (.rn, que muda com a pessoa ao centro) e, por baixo, as décadas da linha (.rd), quando há datas.
 gens.innerHTML=rows.map((r,i)=>'<div class="rl" role="button" tabindex="0" aria-pressed="false" title="Realçar esta geração" data-r="'+i+'"><span class="rn">'+r+'</span>'+(DEC[i]?'<small class="rd" title="'+DEC[i].h+'">'+DEC[i].t+'</small>':'')+'</div>').join('');
@@ -254,6 +256,13 @@ function meetOf(e){const out=new Set();out.both=new Set();
   const up=new Set(C.flatMap(ancOf));for(const c of C)(up.has(c)?out.both:out).add(c)}
  for(const c of out)out.both.delete(c);
  return out}
+/** Por onde chega um antepassado repetido a quem se está a ver: desce pelos filhos dele que são antepassados de `e` até onde a linha
+ *  se divide, e diz em que casal as linhas se voltam a juntar. Texto com [[id|nome]]; '' se não for antepassado repetido. */
+function viaMeet(id,e){const E=new Set([e,...ancOf(e)]),nm=x=>'[['+x+'|'+(byId[x].n||byId[x].ph)+']]';if(!E.has(id))return'';let z=id,k=[];
+ for(let i=0;i<60;i++){k=childrenOf(z).filter(x=>byId[x]&&E.has(x));if(k.length!==1)break;z=k[0]}if(k.length<2)return'';
+ const D=k.map(x=>new Set([x,...descOf(x)])),cp=couples.filter(c=>c[0]&&c[1]&&E.has(c[0])&&E.has(c[1])&&D.some((A,i)=>D.some((B,j)=>i!==j&&A.has(c[0])&&B.has(c[1])))).sort((x,y)=>(byId[x[0]].r??0)-(byId[y[0]].r??0))[0];
+ const se=byId[e].sh||givenOf(byId[e])||byId[e].n,t=cp&&(CAS[cp[0]+'|'+cp[1]]||CAS[cp[1]+'|'+cp[0]]);
+ return 'Aparece mais de uma vez: '+(byId[id].g==='f'?'é antepassada':'é antepassado')+' de [['+e+'|'+se+']] '+'por '+(k.length===2?'dois':k.length)+' filhos'+(z===id?'':' de '+nm(z))+', '+k.map(nm).join(' e ')+(cp?', cujas linhas se voltam a juntar no casamento de '+nm(cp[0])+' e '+nm(cp[1])+(t?' ('+pd(t).y+')':''):'')+'.'}
 /** Tom (0–7) de cada antepassado comum: um por ramo, igual em todos os sítios. O ramo começa no casal em que os dois ramos se unem
  *  e leva a mesma cor até ao cimo, porque tudo o que está para trás é comum também; um ramo comum dentro de outro fica com a cor
  *  do mais próximo de hoje. O 0 é o mais vermelho: quanto mais longe de hoje se unem, menos vermelho (ver [data-m] em style.css). */
@@ -330,6 +339,7 @@ function card(id,tl){
  if(kids.length)h+='<dt>Filhos</dt><dd>'+kids.map(k=>ref(k)).join(', ')+'</dd>';
  if(p.ofil)h+='<dt>'+(kids.length?'Outros filhos':'Filhos')+'</dt><dd>'+linkify(p.ofil,id,new Set(childrenOf(id)),true)+'</dd>';
  if(p.hist)h+='<dt>Relevância histórica</dt><dd>'+linkify(p.hist,id)+'</dd>';
+ {const v=viaMeet(id,ego);if(v)h+='<dt>Ramo em comum</dt><dd>'+linkify(v,id)+'</dd>'}
  if(p.emi)h+='<dt>Emigração</dt><dd>'+p.emi.map(x=>linkify(x,id)).join('<br>')+'</dd>';
  if(p.mil)h+='<dt>Serviço militar</dt><dd>'+p.mil.map(x=>linkify(x,id)).join('<br>')+'</dd>';
  h+='</dl></div><div>'+comumTxt(id);
@@ -844,7 +854,19 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
   return (mx>2?'Anos com mais casamentos:':'Anos com mais de um casamento:')+trL([...(mx>2?big:ys).map(g),...(two.length?[trG('Mais '+two.length+(two.length===1?' ano':' anos')+' com 2 casamentos',two.map(([y,l])=>'<b>'+y+'</b>: '+l.map(w=>whoB(w.A)+' e '+whoB(w.B)).join('; ')))]:[])])})()])}
  {const wm={};WD.forEach(w=>(wm[w.x.m]=wm[w.x.m]||[]).push(w));const mx=Math.max(0,...Object.values(wm).map(l=>l.length)),ms=Object.entries(wm).filter(x=>x[1].length>1).sort((a,b)=>a[0]-b[0]);if(mx>2)out.push(['O mês dos casamentos',trL(ms.map(([m,l])=>trG('<b>'+cap(MES[m-1])+'</b>: '+l.length+' casamentos'+(l.length===mx?' <small>(o mais escolhido)</small>':''),l.sort((a,b)=>a.x.y-b.x.y).map(w=>whoB(w.A)+' e '+whoB(w.B)+' <small>('+w.x.y+')</small>'))))])}
  {const hs=N.filter(p=>p.hist);if(hs.length)out.push(['Relevância histórica',trL(hs.map(p=>whoB(p)+': '+esc(plainT(p.hist))))])}
- {const em=N.filter(p=>p.emi);if(em.length)out.push(['Emigração',trL(em.map(p=>whoB(p)+': '+esc(plainT(p.emi.join('; ')))))])}
+ {const em=N.filter(p=>p.emi),EL=em.map(p=>whoB(p)+': '+esc(plainT(p.emi.join('; '))));
+  // Irmãos e filhos que emigraram e não estão na árvore: o que as fichas dizem em "Irmãos" (sib) e "Outros filhos" (ofil).
+  // Cada texto parte-se por pessoa (em ";", ". " ou ") e " fora de parênteses); fica o mais curto de cada nome.
+  const DEST=/passaporte|emigr|Brasil|Rio de Janeiro|São Paulo|Améric|Angola|Moçambique|França|Alemanha|Suíça|Canadá/,parte=t=>{const o=[];let d=0,c='';t=plainT(t);
+   for(let i=0;i<t.length;i++){const ch=t[i];if(ch==='(')d++;if(ch===')')d=Math.max(0,d-1);c+=ch;
+    if(!d&&(ch===';'||(ch===')'&&/^(,| e) [A-ZÁÉÍÓÚ]/.test(t.slice(i+1,i+5))))){o.push(c);c=''}}o.push(c);
+   return o.map(x=>x.trim().replace(/^[,;]\s*/,'').replace(/^(e|e o|e a|o|a)\s+/,'').replace(/[;.]$/,'').replace(/^[^:;]{0,80}?:\s+(?=[A-ZÁÉÍÓÚ])/,'')).filter(Boolean)};
+  const FX=new Map();N.forEach(p=>[['ofil','filho'],['sib','irmão']].forEach(([k,r])=>{if(!p[k])return;parte(p[k]).forEach(x=>{if(!DEST.test(x)||/pai de (dois|uns|os) emigrantes/.test(x))return;
+   const nm=x.split(/[ ,(]/)[0];if(!/^[A-ZÁÉÍÓÚ]/.test(nm))return;const pa=r==='filho'?[p.id,...(sp[p.id]||[])]:(par[p.id]||[p.id]),key=nm+'|'+pa.slice().sort().join('|');
+   const nome=x.split(/\s*[(,;]/)[0].trim(),cl=x.slice(nome.length).split(/\s*[;(),]\s*|\.\s+(?=[A-ZÁÉÍÓÚ])/).map(y=>y.replace(/^(?:(?:que|e)\s+)?/,'').trim()).filter(y=>DEST.test(y)),y=cl.length?nome+': '+cl.join(', '):x;
+   const o=FX.get(key)||{t:y,de:[]};if(y.length<o.t.length)o.t=y;if(!o.de.some(d=>d[0]===p))o.de.push([p,r]);FX.set(key,o)})}));
+  const FL=[...FX.values()].map(o=>{const pa=o.de.filter(d=>d[1]==='filho'),q=pa.length?pa:o.de;return esc(o.t.length>220?o.t.slice(0,217)+'…':o.t)+' <small>('+(pa.length?'na ficha dos pais, ':'na ficha '+(q[0][0].g==='f'?'da irmã ':'do irmão '))+q.map(d=>whoB(d[0])).join(' e ')+')</small>'});
+  if(EL.length||FL.length)out.push(['Emigração',(EL.length?trL(EL):'')+(FL.length?(EL.length?'<b>Irmãos e filhos que não estão na árvore:</b>':'Irmãos e filhos que emigraram e não estão na árvore:')+trL(FL):'')])}
  {const ml=N.filter(p=>p.mil);if(ml.length)out.push(['Serviço militar',trL(ml.map(p=>whoB(p)+': '+esc(plainT(p.mil.join('; ')))))])}
  {const al=N.filter(p=>p.alc);if(al.length)out.push(['Alcunhas',trL(al.map(p=>whoB(p)+' é '+(p.g==='f'?'a':'o')+' <b>'+esc(p.alc.replace(/^[oa] /,''))+'</b>'))])}
  {const T0=new Date(),bv=[];WD.forEach(w=>{let n=new Date(T0.getFullYear(),w.x.m-1,w.x.d);if(n<T0)n=new Date(T0.getFullYear()+1,w.x.m-1,w.x.d);const k=n.getFullYear()-w.x.y;if([10,15,20,25,30,40,50,60,70,75].includes(k))bv.push([n,k,w])});bv.sort((a,b)=>a[0]-b[0]);if(bv.length)out.push(['Bodas à vista',trL(bv.map(([n,k,w])=>'<b>'+w.x.d+' de '+MES[w.x.m-1]+' de '+n.getFullYear()+'</b> ('+k+' anos): '+whoB(w.A)+' e '+whoB(w.B)))])}
@@ -864,8 +886,14 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
   for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++){const[a,b]=C[i],[c,d]=C[j];if((sib(a,c)&&sib(b,d))||(sib(a,d)&&sib(b,c)))hit.push([a,b,c,d])}
   if(hit.length)out.push(['Irmãos casados com irmãos','Famílias ligadas duas vezes:'+trL(hit.map(([a,b,c,d])=>whoB(byId[a])+' casou com '+whoB(byId[b])+' e '+whoB(byId[c])+' com '+whoB(byId[d])))]);
   {const DS=new Map();N.forEach(p=>(p.disp||[]).forEach(([t,u])=>{const k=t+'|'+u;if(!DS.has(k))DS.set(k,[t,u,[]]);DS.get(k)[2].push(p)}));const DL=[...DS.values()].sort((x,y)=>x[0].localeCompare(y[0]));if(DL.length)out.push(['Casamentos com dispensa','Casar com um parente ou com um cunhado precisava de licença da Igreja (dispensa matrimonial, às vezes do próprio Papa). Na árvore há '+DL.length+' casamento'+(DL.length>1?'s':'')+' assim:'+trL(DL.map(([t,u,ps])=>esc(t)+' (ver '+ps.map(whoB).join(', ')+'; <a href="'+esc(u)+'" target="_blank" rel="noopener">registo</a>)'))])}
-  const cf=[];C.forEach(([a,b])=>{const r=blood(a,b);if(r&&r[0]&&r[1])cf.push(whoB(byId[a])+' e '+whoB(byId[b])+(r[2]&&byId[r[2]]?' <small>(antepassado comum: '+whoB(byId[r[2]])+')</small>':' <small>(antepassados em comum)</small>'))});
-  if(cf.length)out.push(['Casamento em família',(cf.length>1?'Casais que já eram parentes antes de casar:':'Casal que já era parente antes de casar:')+trL(cf)])}
+  // Grau de parentesco: o nome (primos direitos, tio e sobrinha…) e o grau como nas dispensas (direito canónico: o número de gerações
+  // até ao antepassado comum, do lado mais afastado; "2.º e 3.º grau" quando os dois lados são diferentes).
+  const ORD=['','primeiro','segundo','terceiro','quarto','quinto','sexto'],grau=(a,b,x,y)=>{const m=Math.min(x,y),M=Math.max(x,y),pe=m===x?a:b,po=m===x?b:a,fm=p=>p.g==='f';
+   let n;if(m===1){const t=['','',fm(pe)?'tia':'tio',fm(pe)?'tia-avó':'tio-avô',fm(pe)?'tia-bisavó':'tio-bisavô'][M]||(fm(pe)?'tia':'tio')+' em '+M+'.º grau',s=['','',fm(po)?'sobrinha':'sobrinho',fm(po)?'sobrinha-neta':'sobrinho-neto',fm(po)?'sobrinha-bisneta':'sobrinho-bisneto'][M]||(fm(po)?'sobrinha':'sobrinho');n=t+' e '+s}
+   else if(m===M)n=m===2?'primos direitos':'primos em '+(ORD[m-1]||(m-1)+'.º')+' grau';else n='primos em '+(ORD[m-1]||(m-1)+'.º')+' grau, a '+(M-m===1?'uma geração':(M-m)+' gerações')+' de distância';
+   return n+' ('+(m===M?M+'.º grau':m+'.º e '+M+'.º grau')+')'};
+  const cf=[];C.forEach(([a,b])=>{const r=blood(a,b);if(r&&r[0]&&r[1])cf.push(whoB(byId[a])+' e '+whoB(byId[b])+': <b>'+grau(byId[a],byId[b],r[0],r[1])+'</b>'+(r[2]&&byId[r[2]]?' <small>— antepassado comum: '+whoB(byId[r[2]])+'</small>':''))});
+  if(cf.length)out.push(['Casamento em família',(cf.length>1?'Casais que já eram parentes antes de casar':'Casal que já era parente antes de casar')+' (entre parênteses, o grau como se contava nas dispensas de casamento):'+trL(cf)])}
  // --- profissões (as de hoje só para quem tem permissão; as dos registos para todos)
  {const RT={};N.forEach(p=>profRoots(p).forEach(r=>(RT[r]=RT[r]||[]).push(p)));  const top=Object.entries(RT).filter(x=>x[1].length>1).sort((a,b)=>b[1].length-a[1].length).slice(0,4);
   if(top.length&&people.some(p=>p.pf))out.push(['As profissões mais frequentes',trL(top.map(([r,l])=>trG('<b>'+esc(r)+'</b>: '+l.length+(l.length===1?' pessoa':' pessoas'),l.map(whoB))))]);
@@ -943,10 +971,13 @@ function renderTR(){const N=people.filter(p=>p.n),out=[];
   {const G={};N.filter(p=>isFinite(yOf(p))).forEach(p=>{const g=givenOf(p).split(' ')[0];if(g)(G[g]=G[g]||[]).push(p)});
    const L=Object.entries(G).filter(([g,l])=>l.length>1&&l.every(p=>yOf(p)<1800)).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));
    if(L.length)out.push(['Nomes que se perderam','Nomes próprios que na árvore só aparecem em quem nasceu antes de 1800:'+trL(L.map(([g,l])=>trG('<b>'+esc(g)+'</b>: '+l.length+' pessoas',l.map(p=>whoB(p)+' <small>('+(yB(p)?'':'c. ')+yOf(p)+')</small>'))))])}
-  // Quem morreu mais longe de onde nasceu.
-  {const LG=(MAPAS&&MAPAS.lugares)||{},pt=(p,k)=>mapPl(p,k).map(x=>LG[x]).find(Boolean),km=(a,b)=>Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180),a.lat-b.lat)*111.2;
-   const L=N.map(p=>{const a=pt(p,'pl'),b=pt(p,'dl');return a&&b?[p,km(a,b)]:null}).filter(x=>x&&x[1]>=30).sort((a,b)=>b[1]-a[1]).slice(0,5);
-   if(L.length)out.push(['Longe da terra','Quem morreu mais longe de onde nasceu (em linha reta):'+trL(L.map(([p,k])=>whoB(p)+': '+Math.round(k)+' km <small>('+esc(mapPl(p,'pl')[0])+' → '+esc(mapPl(p,'dl')[0])+')</small>'))])}}
+  // Quem foi viver ou morrer mais longe de onde nasceu (emigrantes incluídos): destino é o óbito ou, sem ele, o último lugar onde viveu;
+  // sem lugar de nascimento, conta a terra de um dos pais.
+  {const LG=(MAPAS&&MAPAS.lugares)||{},one=(p,k)=>mapPl(p,k).filter(x=>LG[x]),km=(a,b)=>Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180),a.lat-b.lat)*111.2;
+   const L=N.map(p=>{let o=one(p,'pl')[0],tp='';if(!o){const q=(par[p.id]||[]).map(x=>byId[x]).find(x=>x&&one(x,'pl')[0]);if(q){o=one(q,'pl')[0];tp=' (terra '+(q.g==='f'?'da mãe':'do pai')+')'}}
+    const d=one(p,'dl')[0]||one(p,'res').at(-1);return o&&d?[p,km(LG[o],LG[d]),o+tp,d]:null}).filter(x=>x&&x[1]>=30).sort((a,b)=>b[1]-a[1]).slice(0,6);
+   const n=k=>k>=1000?Math.round(k).toLocaleString('pt-PT'):Math.round(k);
+   if(L.length)out.push(['Longe da terra','Quem foi viver ou morrer mais longe de onde nasceu (em linha reta):'+trL(L.map(([p,k,o,d])=>whoB(p)+': '+n(k)+' km <small>('+esc(o)+' → '+esc(d)+')</small>'))])}}
  // Curiosidades com o mesmo título juntam-se numa só caixa, uma por linha. Uma lista (ul) não pode ficar dentro de um p.
  const G=new Map();out.forEach(([t,x])=>{if(!G.has(t))G.set(t,[]);G.get(t).push(x)});
  document.getElementById('tr').innerHTML=[...G].map(([t,xs])=>{const x=xs.length>1?trL(xs):xs[0];return '<div><h3>'+t+'</h3>'+(x.includes('<ul')||x.includes('<details')||x.includes('<table')?'<div class="trx">'+x+'</div>':'<p>'+x+'</p>')+'</div>'}).join('')}
@@ -1331,7 +1362,7 @@ const esqCorta=(s,w,f)=>{const n=Math.max(3,Math.floor(w/(f*.56)));return s.leng
 function esqLin(p){const w=esqNome(p).split(' ');return w.length>1?[w[0],w[w.length-1]]:[w[0],'']}
 const esqTxt=(x,y,s,f,c,w,ex)=>s?'<text x="'+x+'" y="'+y+'" font-size="'+f+'"'+(c?' class="'+c+'"':'')+(w?' font-weight="'+w+'"':'')+(ex||'')+'>'+esc(s)+'</text>':'';
 /** Abre um elemento que se pode carregar: a pessoa (data-id) com o nome completo para leitores de ecrã e no título. */
-const esqG=(id,cls,ex)=>'<g class="eq '+cls+'" data-id="'+id+'"'+(MCOR.has(id)?' data-m="'+MCOR.get(id)+'"':'')+' role="button" tabindex="-1" aria-label="'+esc((byId[id].n||byId[id].ph)+', '+(R[id]||''))+'"'+(ex||'')+'><title>'+esc((byId[id].n||byId[id].ph)+(esqAnos(byId[id])?' ('+esqAnos(byId[id])+')':'')+(R[id]?' · '+R[id]:''))+'</title>';
+const esqG=(id,cls,ex)=>'<g class="eq '+cls+'" data-id="'+id+'"'+(MCOR.has(id)?' data-m="'+MCOR.get(id)+'"':'')+' role="button" tabindex="-1" aria-label="'+esc((byId[id].n||byId[id].ph)+', '+(R[id]||''))+'"'+(ex||'')+'><title>'+esc((byId[id].n||byId[id].ph)+(esqAnos(byId[id])?' ('+esqAnos(byId[id])+')':'')+(R[id]?' · '+R[id]:'')+(MCOR.has(id)?'\n'+plainT(viaMeet(id,ego)):''))+'</title>';
 const esqPil=(x,y,w,t,act,id,lab,cor)=>'<g class="epl'+(cor?' cor':'')+'" data-'+act+'="'+id+'" role="button" tabindex="0" aria-label="'+esc(lab)+'"'+(cor?' style="--c:'+cor+'"':'')+'><title>'+esc(lab)+'</title><rect x="'+x+'" y="'+y+'" width="'+w+'" height="20" rx="10"/><text x="'+(x+w/2)+'" y="'+(y+14)+'" font-size="'+(cor?12:11)+'">'+t+'</text></g>';
 
 // --- foco e corredores: a árvore para cima, com cada ramo dentro do seu intervalo de colunas
@@ -1414,9 +1445,10 @@ function esqLeque(){const M=meetOf(ego),F=n=>+n.toFixed(1);let d=0,rd=0;const so
  // O ✕ fica sempre direito no ecrã: rodado com a fatia, parecia um +.
  const marca=(p,r0,a,lg)=>{if(!semPais(p))return'';const r=Math.min(8,lg/2),[x0,y0]=pt(r0,a),[x1,y1]=pt(r0+7,a),[x,y]=pt(r0+7+r,a),q=F(r*.42);
   return'<g class="rodq"><title>'+esc(rodT(p))+'</title><line x1="'+x0+'" y1="'+y0+'" x2="'+x1+'" y2="'+y1+'"/><circle cx="'+x+'" cy="'+y+'" r="'+F(r)+'"/>'+[q,-q].map(v=>'<line class="x" x1="'+F(x-q)+'" y1="'+F(y-v)+'" x2="'+F(x+q)+'" y2="'+F(y+v)+'"/>').join('')+'</g>'};
- let b='';EN=[];const rec=(id,g,a0,a1,j,br)=>{const p=byId[id];
+ let b='';EN=[];const OC=[],RP=[];const rec=(id,g,a0,a1,j,br)=>{const p=byId[id];
   if(g){const r0=raio(g-1),r1=raio(g)-3,am=(a0+a1)/2,rm=(r0+r1)/2,[x0,y0]=pt(r0,a0),[x1,y1]=pt(r1,a0),[x2,y2]=pt(r1,a1),[x3,y3]=pt(r0,a1),[x,y]=pt(rm,am),arc=(a0-a1)*rm,gr=am*180/Math.PI;
    EN.push({id,g,px:x*EZ,py:y*EZ});
+   (OC[g]=OC[g]||[]).push([a1,a0]);(RP[g]=RP[g]||[]).push(p);
    b+=esqG(id,'ft'+(M.has(id)?' meet':M.both.has(id)?' both':'')+(p.n?'':' empty'),' style="--c:'+esqCor(br)+'"')+'<path d="M'+x0+' '+y0+'L'+x1+' '+y1+'A'+r1+' '+r1+' 0 0 1 '+x2+' '+y2+'L'+x3+' '+y3+'A'+r0+' '+r0+' 0 0 0 '+x0+' '+y0+'Z"/>';
    const[pn,ap]=esqLin(p);let V,f,w,rot;
    if(g<=3){f=g<=2?13:11;w=arc-8;rot=F(90-gr);V=[[g<=2&&p.n?givenOf(p):pn,f,600],[ap,f,600],[esqAnos(p),f-2,400]]}
@@ -1429,6 +1461,17 @@ function esqLeque(){const M=meetOf(ego),F=n=>+n.toFixed(1);let d=0,rd=0;const so
    for(const[q,k]of P){const da=(a0-a1)*dem(q,g+1)/tot;if(P.length===1&&k)a-=(a0-a1)*ph/tot;rec(q,g+1,a,a-da,k,esqRamo(g+1,br,k,j*2));a-=da}}};
  // O ângulo começa em π (esquerda) e acaba em 0 (direita): o pai à esquerda, a mãe à direita.
  rec(ego,0,Math.PI,0,0,-1);EN.push({id:ego,g:0,px:cx0*EZ,py:cy0*EZ});
+ // Fundo de cada anel, que desce um pouco abaixo da linha de base; aí, dos dois lados, as décadas em que nasceram os do anel.
+ // As décadas também vão no próprio anel, ao meio do maior espaço livre.
+ {let bg='',lb='';const EXT=Math.min(26,ELR0-30);for(let g=1;g<=d;g++){const r0=raio(g-1),r1=raio(g)-3,rm=(r0+r1)/2,di=Math.asin(EXT/r0),dx=Math.asin(EXT/r1),[ax,ay]=pt(r0,Math.PI+di),[bx,by]=pt(r1,Math.PI+dx),[c2,d2]=pt(r1,-dx),[e2,f2]=pt(r0,-di);
+   bg+='<path class="lqb'+(g%2?'':' alt')+'" d="M'+ax+' '+ay+'L'+bx+' '+by+'A'+r1+' '+r1+' 0 1 1 '+c2+' '+d2+'L'+e2+' '+f2+'A'+r0+' '+r0+' 0 1 0 '+ax+' '+ay+'Z"/>';
+   const D=decTxt(RP[g]||[]);if(!D)continue;const fs=g<=3?11:10,tw=D.t.length*fs*.6,w=r1-r0-6,yy=F(cy0+EXT/2+fs*.35);
+   if(w>=tw*.7)[-1,1].forEach(sg=>{lb+=esqTxt(F(cx0+sg*rm),yy,esqCorta(D.t,w,fs),fs,'lqy',600,' text-anchor="middle"')});
+   // Espaços livres no anel (entre π e 0): o texto fica ao meio do maior, onde caiba.
+   const oc=(OC[g]||[]).slice().sort((x,y)=>y[1]-x[1]),need=(tw+10)/rm/2;let gaps=[],a=Math.PI;for(const[lo,hi]of oc){if(a-hi>2*need)gaps.push([hi,a]);a=Math.min(a,lo)}if(a>2*need)gaps.push([0,a]);
+   const gp=gaps.sort((x,y)=>(y[1]-y[0])-(x[1]-x[0]))[0],best=gp?(gp[0]+gp[1])/2:null;
+   if(best!==null){const[x,y]=pt(rm,best),rot=F(90-best*180/Math.PI);lb+=esqTxt(x,F(y+fs*.35),D.t,fs,'lqy',600,' text-anchor="middle" transform="rotate('+rot+' '+x+' '+y+')"')}}
+  b=bg+b+lb}
  const E=byId[ego];b+=esqG(ego,'cx me',' style="--c:var(--gold)"')+'<circle cx="'+cx0+'" cy="'+cy0+'" r="'+(ELR0-4)+'"/>'+esqTxt(cx0,cy0-2,esqCorta(first(E),110,16),16,'',600)+esqTxt(cx0,cy0+18,esqAnos(E),12,'mu')+marca(E,ELR0-4,Math.PI/2,16)+'</g>';
  ESQM={w:W1,h:H1};
  if(!d)b+=esqTxt(cx0,24,'Ainda não há pais conhecidos',13,'mu');
