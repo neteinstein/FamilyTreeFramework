@@ -9,6 +9,8 @@ import { mudaEntrada } from './entrada';
 import { ocultosDe, podeOcultar } from './ocultos';
 import { TITULO0, exists, renderMain, renderShared } from './page';
 import { eAdmin, permsOf, personOf } from './perms';
+import { antigos, LIMITE, PARTES, prenda, quemVai } from './prenda';
+import type { Parte } from './prenda';
 import { appendLog, expired, getAcl, getConfig, getEdits, getShare, putAcl, putConfig, putEdits, randomToken } from './store';
 import { PERMS } from './types';
 import type { AppEnv, Perm } from './types';
@@ -82,6 +84,18 @@ app.all('/entrar', () => Response.redirect(ORIGIN + '/', 302));
 app.get('/foto/:id', c => {
   const id = c.req.param('id');
   return ID.test(id) && !c.var.oc.has(id) ? photo(c.env.DATA, id) : txt('Não encontrado.', 404);
+});
+
+// A árvore como prenda: um ficheiro HTML para guardar
+app.get('/api/prenda/:id', async c => {
+  const id = c.req.param('id'), parte = (c.req.query('parte') || 'cima') as Parte;
+  if (!exists(id) || c.var.oc.has(id)) return txt('Pessoa desconhecida.', 404);
+  if (!PARTES.includes(parte)) return txt('Pedido inválido.', 400);
+  const edits = await getEdits(c.env.DATA);
+  if (!antigos(edits).has(id)) return txt('Só se pode começar em quem nasceu até ' + LIMITE + '.', 400);
+  const f = await prenda(c.env.DATA, edits, quemVai(edits, id, parte, c.var.oc)), r = html(f.html);
+  r.headers.set('content-disposition', 'attachment; filename="' + f.nome + '"');
+  return r;
 });
 
 // Acessos (só os administradores)

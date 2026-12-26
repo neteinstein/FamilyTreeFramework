@@ -76,15 +76,15 @@ export function renderMain(edits: Edits, who: string, acl: Acl, pm: Perms, oc: S
   });
 }
 
-/** Página de um link partilhado: só as pessoas do link, sem nada privado. */
-export function renderShared(edits: Edits, share: { t: string; label: string; ids: string[]; exp: string | null }, titulo?: string) {
+/** Página de um link partilhado: só as pessoas do link, sem nada privado. Com `fotos` (data:) é a prenda, um ficheiro que abre sozinho (ver prenda.ts). */
+export function renderShared(edits: Edits, share: { t: string; label: string; ids: string[]; exp: string | null; fotos?: Record<string, string> }, titulo?: string) {
   const mine: Edits = {};
   for (const id of share.ids) if (edits[id]) mine[id] = edits[id];
   const page = withTitle(strip(strip(PAGE, 'ADM'), 'PRIV'), titulo).replace(/<select id="egoSel">[\s\S]*?<\/select>/, '<select id="egoSel"></select>');
   return fill(page, {
     TREE: safe(titulo ? { ...filterTree(share.ids), config: { ...TREE.config, titulo } } : filterTree(share.ids)),
     API: 'false',
-    SHARE: safe({ t: share.t, label: share.label, root: share.ids[0], exp: share.exp }),
+    SHARE: safe({ t: share.t, label: share.label, root: share.ids[0], exp: share.exp, ...(share.fotos ? { fotos: share.fotos } : {}) }),
     WHO: '""',
     ME: '""',
     EDITS: safe(publicEdits(mine)),

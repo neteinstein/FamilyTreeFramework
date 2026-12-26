@@ -7,7 +7,7 @@ let ctx;
 beforeEach(async () => { ctx = await setup(); });
 const as = (email, p, o) => ctx.fetchAs(email, p, o);
 const page = async email => (await as(email, '/')).text();
-const CRED = '<footer class="band cred"><p>Family Tree por <a href="https://pedrovicente.pt" target="_blank" rel="noopener">Pedro Vicente</a> - <a href="https://pedrovicente.pt/donate" target="_blank" rel="noopener">Ajuda a manter isto grátis</a></p></footer>';
+const CRED = '<footer class="band cred"><p>Árvore de Família por <a href="https://pedrovicente.pt" target="_blank" rel="noopener">Pedro Vicente</a></p></footer>';
 const share = async (ids, o = {}) => (await as(ADMIN, '/api/share', { method: 'POST', json: { ids, label: 'Ramo', ttl: 24, ...o } })).json();
 
 describe('login (Cloudflare Access)', () => {
@@ -461,6 +461,40 @@ describe('acessos (administrador)', () => {
     const acl = ctx.DATA.json('acl');
     ctx.DATA.setJson('acl', { ...acl, [C]: { ...acl[C], tudo: undefined, verLado: true } });
     assert.equal(await n(C), antes);
+  });
+});
+
+describe('a árvore como prenda', () => {
+  let ctx;
+  const as = async (e, p, o) => (ctx ??= await setup()).fetchAs(e, p, o);
+  const T = TREE.couples, pais = x => T.filter(c => c[2].includes(x)).flatMap(c => [c[0], c[1]]).filter(Boolean);
+  const cima = x => { const S = new Set([x]), q = [x]; while (q.length) for (const y of pais(q.pop())) if (!S.has(y)) { S.add(y); q.push(y); } return S; };
+
+  test('só com login, a partir de quem nasceu até 1910 e de quem se pode ver', async () => {
+    assert.equal((await as(null, '/api/prenda/gui')).status, 403);
+    assert.equal((await as(ADMIN, '/api/prenda/man')).status, 400, 'nasceu depois de 1910');
+    assert.equal((await as(ADMIN, '/api/prenda/naoexiste')).status, 404);
+    assert.equal((await as(ADMIN, '/api/prenda/gui?parte=x')).status, 400);
+    assert.equal((await as('silvia@example.test', '/api/prenda/gui')).status, 404, 'não exporta quem não vê');
+  });
+
+  test('leva os antepassados e as fotografias, e nada de vivos nem privado', async () => {
+    await as(ADMIN, '/api/foto/gui', { method: 'POST', headers: { 'content-type': 'image/png' }, body: new Uint8Array([1, 2, 3]) });
+    await as(ADMIN, '/api/foto/rtc', { method: 'POST', headers: { 'content-type': 'image/png' }, body: new Uint8Array([4]) });
+    const r = await as(ADMIN, '/api/prenda/gui'), h = await r.text();
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('content-disposition'), /^attachment; filename="arvore-[a-z0-9-]+\.html"$/);
+    assert.deepEqual(injected(h, 'TREE').people.map(p => p.id).sort(), [...cima('gui')].sort());
+    assert.deepEqual(injected(h, 'SHARE').fotos, { gui: 'data:image/png;base64,AQID' });
+    assert.deepEqual(Object.keys(injected(h, 'EDITS')), ['gui']);
+    for (const k of ['PERM', 'CONTACT']) assert.equal(injected(h, k), null, k);
+    assert.equal(injected(h, 'WHO'), '');
+    assert.ok(!h.includes('example.test') && !h.includes('id="p-adm"'));
+    for (const parte of ['baixo', 'tudo']) {
+      const ids = injected(await (await as(ADMIN, '/api/prenda/gui?parte=' + parte)).text(), 'TREE').people.map(p => p.id);
+      assert.ok(ids.length > 1);
+      for (const id of Object.values(FIXTURE.pessoas)) assert.ok(!ids.includes(id), 'vivo no ficheiro: ' + id);
+    }
   });
 });
 

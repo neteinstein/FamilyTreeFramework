@@ -386,6 +386,10 @@ fotografias, da edição e dos links partilhados as pessoas do ramo e quem só s
 Não mexe nos textos: um nome escrito na nota ou na biografia de outra pessoa continua a ver-se. O
 administrador vê sempre tudo, e não se pode ocultar um ramo com a própria pessoa ou o casal central.
 
+**Oferecer a árvore como prenda** (Configurações, `src/worker/prenda.ts`): um ficheiro HTML com a mesma página, só com a
+pessoa escolhida (nascida até 1910) e os antepassados, os descendentes ou ambos. As fotografias vão lá dentro. Os vivos, os
+emails, as moradas e quem a pessoa que exporta não pode ver ficam de fora.
+
 **Administradores**: os de `admin` em `privado.json` (um email ou uma lista), que não se podem tirar no site, e
 quem um administrador marcar em Configurações → Acessos. Têm sempre todas as permissões, e só eles veem e
 mudam os acessos, o título, todos os links e as árvores ligadas.

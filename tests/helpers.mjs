@@ -112,7 +112,8 @@ export async function serve(ctx) {
     const headers = { cookie: 'CF_Authorization=' + (await jwt(server.user)), origin: HOST };
     if (q.headers['content-type']) headers['content-type'] = q.headers['content-type'];
     const r = await ctx.worker.fetch(new Request(HOST + q.url, { method: q.method, headers, body: q.method === 'GET' || q.method === 'HEAD' ? undefined : Buffer.concat(ch) }), ctx.env);
-    s.writeHead(r.status, { 'content-type': r.headers.get('content-type') || 'text/plain' });
+    const cd = r.headers.get('content-disposition');
+    s.writeHead(r.status, { 'content-type': r.headers.get('content-type') || 'text/plain', ...(cd ? { 'content-disposition': cd } : {}) });
     s.end(Buffer.from(await r.arrayBuffer()));
   });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));

@@ -1196,9 +1196,9 @@ describe('rodapé', () => {
   after(async () => done(p));
 
   test('crédito com o link do autor e o de ajudar, no fim da página em cada separador e dentro do ecrã no telemóvel', async () => {
-    assert.equal((await p.locator('footer.cred').innerText()).trim(), 'Family Tree por Pedro Vicente - Ajuda a manter isto grátis');
+    assert.equal((await p.locator('footer.cred').innerText()).trim(), 'Árvore de Família por Pedro Vicente');
     const links = await p.locator('footer.cred a').evaluateAll(l => l.map(a => [a.textContent, a.getAttribute('href'), a.target, a.rel]));
-    assert.deepEqual(links, [['Pedro Vicente', 'https://pedrovicente.pt', '_blank', 'noopener'], ['Ajuda a manter isto grátis', 'https://pedrovicente.pt/donate', '_blank', 'noopener']]);
+    assert.deepEqual(links, [['Pedro Vicente', 'https://pedrovicente.pt', '_blank', 'noopener']]);
     const onde = () => p.locator('footer.cred').evaluate(e => { const r = e.getBoundingClientRect(); return { h: r.height, falta: document.documentElement.scrollHeight - (r.bottom + scrollY), l: r.left, r: r.right, w: document.documentElement.clientWidth }; });
     for (const t of ['#t-arvore', '#t-bd', '#t-cont']) {
       await p.click(t);
@@ -1304,6 +1304,29 @@ test('curiosidades: um tema, uma caixa; quem lista muita gente usa uma linha por
     assert.ok(n <= 12, 'lista com ' + n + ' linhas à vista');
   }
   await done(p);
+});
+
+test('a árvore como prenda: escolhe-se quem nasceu até 1910 e o ficheiro abre sozinho', async () => {
+  const p = await open(ADMIN);
+  await p.click('#t-ex');
+  assert.equal(await p.locator('#prdP option[value=man]').count(), 0, 'nasceu depois de 1910');
+  await p.selectOption('#prdP', 'gui');
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('#prdG')]);
+  await p.waitForFunction(() => /guardado/.test(document.getElementById('prdS').textContent));
+  assert.match(d.suggestedFilename(), /^arvore-[a-z0-9-]+\.html$/);
+  const f = path.join(ROOT, 'tests/.tmp', d.suggestedFilename());
+  await d.saveAs(f);
+  await done(p);
+  const q = await open(ADMIN, pathToFileURL(f).href);
+  const nome = TREE.people.find(x => x.id === 'gui').sh;
+  assert.equal(await q.locator('header h1').innerText(), 'Árvore de ' + nome);
+  assert.equal(await q.locator('#t-ex, #p-ex').count(), 0, 'a prenda não tem Configurações');
+  assert.equal((await q.locator('footer.cred').innerText()).trim(), 'Árvore de Família por Pedro Vicente');
+  assert.ok(await q.evaluate(() => { const a = document.querySelector('header .in>p').getBoundingClientRect(), b = document.getElementById('esq').getBoundingClientRect(); return a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right; }), 'o texto do topo não tapa os menus');
+  assert.ok(await q.locator('#stage .p').count() > 2);
+  for (const e of ['foco', 'leque', 'corredores', 'ramo', '']) await q.selectOption('#esq', e);
+  for (const t of await q.locator('[role=tab]').all()) await t.click();
+  await done(q);
 });
 
 test('curiosidades divididas pelos dois lados, sempre pela mesma ordem', async () => {
