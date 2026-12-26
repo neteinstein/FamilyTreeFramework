@@ -1515,16 +1515,17 @@ function esqSel(id){if(!ESQ)return;let foc=false;
  esqC.querySelectorAll('.el[data-n]').forEach(l=>l.classList.toggle('on',on.has(+l.dataset.n)));
  const fora=byId[id]&&!foc&&id!==ego;esqMsg.hidden=!fora;if(fora)esqMsg.innerHTML='<span><b>'+esc(esqNome(byId[id]))+'</b> não aparece neste esquema.</span>'+(byId[id].n?'<button type="button" class="mk2" data-esmk="'+id+'">Tornar central</button>':'')+'<button type="button" class="mk2" data-escl="'+id+'">Ver na árvore completa</button>'}
 /** Põe a pessoa à vista: abre o que for preciso (antepassados, irmãos, ramo) e centra-a. */
+// No leque, centrar a pessoa do meio é descer até ao fim: ela e as décadas por baixo da linha de base ficam à vista.
 function esqCenter(id,smooth){if(!ESQ||!byId[id])return;const tem=()=>EN.find(n=>n.id===id&&!n.dup)||EN.find(n=>n.id===id);
  if(!tem()&&(ESQ==='foco'||ESQ==='corredores')){for(const r of[ego,...esqConj()]){const L=[r,...ancOf(r)];
    const alvo=L.includes(id)?id:L.find(x=>esqIrm(x).includes(id));if(!alvo)continue;
    if(r!==ego&&alvo!==r&&!ABR.has(r))ABR.set(r,1);L.forEach(x=>{if(ancOf(x).includes(alvo))ABR.set(x,Math.max(1,ABR.get(x)||0))});if(alvo!==id)IRM.add(alvo);esqRender();break}}
  if(!tem()&&ESQ==='ramo'){const r=[...esqRamos().map(x=>x[0]),ego,...esqConj()].find(x=>x===id||ancOf(x).includes(id));if(r){ESR=r===id||r===ego?[r]:[r,id];esqRender()}}
  const n=tem();if(!n)return;const rm=matchMedia('(prefers-reduced-motion: reduce)').matches,sv=esqC.querySelector('svg'),a=sv.getBoundingClientRect(),v=esqV.getBoundingClientRect();
- esqV.scrollTo({left:esqV.scrollLeft+a.left-v.left+n.px-esqV.clientWidth/2,top:esqV.scrollTop+a.top-v.top+n.py-esqV.clientHeight/2,behavior:smooth&&!rm?'smooth':'auto'})}
+ esqV.scrollTo({left:esqV.scrollLeft+a.left-v.left+n.px-esqV.clientWidth/2,top:ESQ==='leque'&&id===ego?esqV.scrollHeight:esqV.scrollTop+a.top-v.top+n.py-esqV.clientHeight/2,behavior:smooth&&!rm?'smooth':'auto'})}
 function esqZoom(v){const n=EN.find(x=>x.id===selId)||EN.find(x=>x.id===ego);EZ=Math.min(1.6,Math.max(Math.min(.4,esqAjusta()),v));esqRender();if(n)esqCenter(n.id)}
 /** Ao abrir um esquema: se quase coubesse em altura, começa em cima; senão, centra na pessoa. */
-function esqInicio(){esqCenter(selId);if(!EN.some(n=>n.id===selId))esqCenter(ego);if(esqC.offsetHeight<esqV.clientHeight*1.25)esqV.scrollTop=0}
+function esqInicio(){esqCenter(selId);if(!EN.some(n=>n.id===selId))esqCenter(ego);if(ESQ!=='leque'&&esqC.offsetHeight<esqV.clientHeight*1.25)esqV.scrollTop=0}
 /** Muda de esquema. temp: só por agora (para imprimir), sem guardar. */
 function setEsq(k,temp){if(!temp){ABR.clear();IRM.clear();ESR=[]}ESQ=ESQS.includes(k)?k:'';esqSl.value=ESQ;document.body.classList.toggle('esq-on',!!ESQ);document.body.dataset.esq=ESQ;esqV.hidden=!ESQ;if(!ESQ){esqLg.hidden=true;esqMsg.hidden=true}
  if(!temp)try{localStorage.setItem('arvore-esquema',ESQ)}catch(err){}
@@ -1546,7 +1547,7 @@ esqTop.addEventListener('click',e=>{const r=e.target.closest('[data-ram]'),v=e.t
 esqMsg.addEventListener('click',e=>{const m=e.target.closest('[data-esmk]'),c=e.target.closest('[data-escl]');if(m)setEgo(m.dataset.esmk,false,true);if(c)setEsq('')});
 /** Setas esquerda e direita: quem está ao lado, na mesma geração do desenho. */
 function esqLado(id,d){const a=EN.find(n=>n.id===id);if(!a)return null;const k=ESQ==='ramo'?'py':'px';return EN.filter(n=>n.g===a.g&&(n[k]-a[k])*d>0).sort((x,y)=>Math.abs(x[k]-a[k])-Math.abs(y[k]-a[k]))[0]?.id||null}
-{let lw=0,lh=0,t=0;new ResizeObserver(()=>{const w=esqV.clientWidth,h=esqV.clientHeight;if(!ESQ||!w||(w===lw&&h===lh))return;const z=lw&&w!==lw;lw=w;lh=h;clearTimeout(t);t=setTimeout(()=>{esqRender(z);if(z)esqInicio()},80)}).observe(esqV)}
+{let lw=0,lh=0,t=0;new ResizeObserver(()=>{const w=esqV.clientWidth,h=esqV.clientHeight;if(!ESQ||!w||(w===lw&&h===lh))return;const z=lw&&w!==lw;lw=w;lh=h;clearTimeout(t);t=setTimeout(()=>{const fim=esqV.scrollTop+esqV.clientHeight>=esqV.scrollHeight-4;esqRender(z);if(z)esqInicio();else if(ESQ==='leque'&&fim)esqV.scrollTop=esqV.scrollHeight},80)}).observe(esqV)}
 
 // ===== Árvores ligadas =====
 // Outras instalações, ligadas em Configurações → Ligar árvores. Na nossa árvore (LIGAS) e na deles (LIGA, em /ligada/<id>)
