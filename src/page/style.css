@@ -454,3 +454,4 @@ body[data-esq=ramo] :is(#zi,#zo,#fit){display:none}
 .p.comum::after,.p.comumP::after{content:"⇄";position:absolute;top:-9px;right:-7px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 system-ui,sans-serif;background:var(--kfilhos);color:light-dark(#fff,#14201a);z-index:2}
 .p.comum{outline:3px solid var(--kfilhos);outline-offset:1px}.p.comumP{outline:2px dashed var(--kfilhos);outline-offset:1px}.p.comumP::after{content:"?"}
 .comT{border-left:4px solid var(--kfilhos);padding:4px 0 4px 12px;margin:12px 0}.comT small{color:var(--mute)}
+.lqb{fill:var(--ink);opacity:.05;pointer-events:none}.lqb.alt{opacity:.09}.lqy{fill:var(--mute);pointer-events:none;letter-spacing:.04em}

@@ -386,6 +386,16 @@ describe('página aberta diretamente (dist/preview.html)', () => {
     assert.equal(await esc(), z0);
   });
 
+  test('leque: cada anel tem fundo e as décadas por baixo da linha de base', async () => {
+    await p.selectOption('#esq', 'leque');
+    await p.waitForTimeout(800);
+    const an = await p.locator('#esqC path.lqb').count();
+    assert.ok(an > 0, 'há fundos nos anéis');
+    assert.ok(await p.locator('#esqC text.lqy').count() >= 2, 'há décadas nos anéis');
+    for (const t of await p.locator('#esqC .eq.meet title').allTextContents()) assert.match(t, /Aparece mais de uma vez/, t);
+    await p.selectOption('#esq', '');
+  });
+
   test('aniversários: "Só vivos" vem ligado, esconde quem já morreu e, desligado, mostra-os', async () => {
     await p.click('#t-bd');
     const mortos = () => p.locator('#bdm li:not(.wd)').filter({ hasText: '† ' }).count();
