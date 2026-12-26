@@ -380,19 +380,20 @@ const MAPT={n:{k:['pl'],o:'onde nasceram',f:'lugar de nascimento'},v:{k:['res'],
 const mapPl=(p,k)=>String(p[k]||'').split(';').map(x=>x.replace(/^\s*depois\s+/,'').trim()).filter(Boolean);
 var MAPV='n';
 // MAPUSER: quem está a ver mudou a escolha à mão; até lá, os mapas mostram a linha direta da pessoa central.
-var MAPF=null,MAPUSER=false;
+var MAPF=null,MAPUSER=false,MAPW='a';
 function mapsRender(){const el=document.getElementById('maps');if(!el)return;
  if(!MAPAS){el.innerHTML='<p>Sem dados de mapas.</p>';return}
  if(!el.dataset.init){el.dataset.init=1;const f=document.getElementById('mapsf'),opts=people.filter(p=>p.n).sort((a,b)=>a.n.localeCompare(b.n,'pt'));
-  if(f){f.innerHTML='<label>Ver <select id="mapt">'+Object.entries(MAPT).map(([k,v])=>'<option value="'+k+'">'+v.o+'</option>').join('')+'</select></label><label>Mostrar <select id="mapw"><option value="">todas as pessoas</option><option value="l">só ascendentes e descendentes diretos de…</option></select></label><label id="mapl" hidden>Pessoa <select id="mapp">'+opts.map(p=>'<option value="'+p.id+'">'+esc(p.n)+'</option>').join('')+'</select></label>';
-   const w=document.getElementById('mapw'),pp=document.getElementById('mapp'),upd=()=>{document.getElementById('mapl').hidden=!w.value;MAPF=w.value?pp.value:null;mapsRender()};
+  if(f){f.innerHTML='<label>Ver <select id="mapt">'+Object.entries(MAPT).map(([k,v])=>'<option value="'+k+'">'+v.o+'</option>').join('')+'</select></label><label>Mostrar <select id="mapw"><option value="a">só ascendentes de…</option><option value="d">só descendentes de…</option><option value="">todas as pessoas</option></select></label><label id="mapl" hidden>Pessoa <select id="mapp">'+opts.map(p=>'<option value="'+p.id+'">'+esc(p.n)+'</option>').join('')+'</select></label>';
+   const w=document.getElementById('mapw'),pp=document.getElementById('mapp'),upd=()=>{document.getElementById('mapl').hidden=!w.value;MAPW=w.value;MAPF=w.value?pp.value:null;mapsRender()};
    w.addEventListener('change',()=>{MAPUSER=true;if(w.value&&!byId[pp.value])pp.value=ego;upd()});pp.addEventListener('change',()=>{MAPUSER=true;upd()});
    document.getElementById('mapt').addEventListener('change',e=>{MAPV=MAPT[e.target.value]?e.target.value:'n';mapsRender()})}
   const goZone=i=>{const t=document.getElementById('map-z'+i);if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
   el.addEventListener('click',e=>{const b=e.target.closest('[data-zone]');if(b)goZone(b.dataset.zone)});
   el.addEventListener('keydown',e=>{const b=e.target.closest('g[data-zone]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();goZone(b.dataset.zone)}})}
- if(!MAPUSER&&byId[ego]){MAPF=ego;const w=document.getElementById('mapw'),pp=document.getElementById('mapp');if(w&&pp){w.value='l';pp.value=ego;document.getElementById('mapl').hidden=false}}
- const line=MAPF&&byId[MAPF]?new Set([MAPF,...ancOf(MAPF),...descOf(MAPF)]):null,base=people.filter(p=>p.n&&(!line||line.has(p.id)));
+ if(!MAPUSER&&byId[ego]){MAPF=ego;const w=document.getElementById('mapw'),pp=document.getElementById('mapp');if(w&&pp){w.value=MAPW='a';pp.value=ego;document.getElementById('mapl').hidden=false}}
+ // Só ascendentes (o que abre) ou só descendentes da pessoa escolhida; com "todas as pessoas" não há filtro.
+ const line=MAPF&&byId[MAPF]?new Set([MAPF,...(MAPW==='d'?descOf(MAPF):ancOf(MAPF))]):null,base=people.filter(p=>p.n&&(!line||line.has(p.id)));
  const L=MAPAS.lugares,CC=MAPAS.concelhos,KM=111.2,dist=(a,b)=>Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180),a.lat-b.lat)*KM;
  // Os lugares de cada pessoa, do tipo escolhido: uma pessoa pode estar em mais de um (nasceu num, viveu noutro).
  const T=MAPT[MAPV],prs=base.map(p=>({p,pls:T.k.flatMap(k=>mapPl(p,k).map(pl=>({pl,k})))})).filter(x=>x.pls.length);
@@ -418,7 +419,7 @@ function mapsRender(){const el=document.getElementById('maps');if(!el)return;
  // Rótulos: à direita, à esquerda, por cima ou por baixo do círculo, sem tapar outros rótulos; se não couber, fica só o número.
  const labels=(items,fs,pre,W,H)=>{const boxes=(pre||[]).slice();return items.map(it=>{const w=it.t.length*fs*.56,h=fs*1.1;for(const[dx,dy,an]of[[it.r+4,0,'start'],[-it.r-4,0,'end'],[0,-it.r-h*.6,'middle'],[0,it.r+h*.9,'middle']]){const x0=an==='start'?it.x+dx:an==='end'?it.x+dx-w:it.x-w/2,y0=it.y+dy-h*.7,b=[x0,y0,x0+w,y0+h];if(b[0]>=2&&b[2]<=W-2&&b[1]>=0&&b[3]<=H&&!boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1])&&!items.some(o=>o!==it&&Math.hypot(Math.max(b[0]-o.x,0,o.x-b[2]),Math.max(b[1]-o.y,0,o.y-b[3]))<o.r)){boxes.push(b);return '<text class="ml" x="'+(it.x+dx).toFixed(1)+'" y="'+(it.y+dy+fs*.35).toFixed(1)+'" text-anchor="'+an+'" font-size="'+fs+'">'+esc(it.t)+'</text>'}}return ''}).join('')};
  const pin=(x,y,r,n,attrs,title,fs)=>'<g class="pin"'+attrs+'><title>'+esc(title)+'</title><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r.toFixed(1)+'"/><text x="'+x.toFixed(1)+'" y="'+(y+fs*.36).toFixed(1)+'" text-anchor="middle" font-size="'+fs+'">'+n+'</text></g>';
- const sum=(line?'Linha direta de '+esc(byId[MAPF].n)+' ('+base.length+' pessoas): ':'')+onMap.length+' de '+base.length+' pessoas têm '+T.f+' no mapa.'+(MAPV==='t'?' Ao lado de cada nome: n. nasceu, v. viveu, † morreu.':'')+(off.length?' Sem coordenadas: '+off.map(esc).join('; ')+'.':'');
+ const sum=(line?(MAPW==='d'?'Descendentes de ':'Ascendentes de ')+esc(byId[MAPF].n)+' ('+base.length+' pessoas, com '+gf(byId[MAPF].g,'ele','ela')+'): ':'')+onMap.length+' de '+base.length+' pessoas têm '+T.f+' no mapa.'+(MAPV==='t'?' Ao lado de cada nome: n. nasceu, v. viveu, † morreu.':'')+(off.length?' Sem coordenadas: '+off.map(esc).join('; ')+'.':'');
  // Mapa de Portugal continental; os Açores, a Madeira e os outros países têm cada um o seu mapa pequeno ao lado.
  const pt=MAPAS.portugal,P=proj(pad(bbOf(pt),.03),420),zBtn=z=>' data-zone="'+z.i+'" tabindex="0" role="button" aria-label="'+esc(z.full+': '+z.ps.length+(z.ps.length===1?' pessoa':' pessoas')+'. Ver mapa da zona')+'"',nP=n=>n+(n===1?' pessoa':' pessoas');
  const rgRings=rg=>(MAPAS.ilhas||{})[rg]||(MAPAS.paises||{})[rg]||[];
