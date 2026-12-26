@@ -231,7 +231,7 @@ preencher.
 | `mor` | Moradas ao longo do tempo, uma por registo, com o ano: `["Lugar A (1858)", "Lugar B (1872)"]`. `res` continua a ser o lugar principal. |
 | `emi` | Emigração: lista de textos a começar pelo ano, com o destino, o passaporte ou o cartão de imigração e quem foi junto. Aparece também nas Curiosidades. |
 | `mil` | Serviço militar: lista de textos com o ano (recenseamento, sorteio, unidade, posto). Aparece também nas Curiosidades. |
-| `rod` | `true` em quem foi abandonado em bebé (enjeitado, exposto da roda) e cujos pais não se conhecem. Na árvore aparece um ✕ no lugar da linha dos pais. Só com um registo que o diga; não se usa em quem tem pais na árvore. |
+| `rod` | `true` em quem foi abandonado em bebé (enjeitado, exposto da roda) e cujos pais não se conhecem. Na árvore e no Leque aparece um ✕ no lugar dos pais. Só com um registo que o diga; não se usa em quem tem pais na árvore. |
 | `hist` | Relevância histórica: um texto que diz que títulos ou cargos públicos a pessoa teve e o que eram, só com o que as fontes provam. Aparece na ficha e nas Curiosidades. Para um filho ou irmão que não está na árvore, começa por "O filho …". |
 | `sib` | Irmãos (texto). |
 | `ofil` | Filhos que não estão na árvore como caixas. |

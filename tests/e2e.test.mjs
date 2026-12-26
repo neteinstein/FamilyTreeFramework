@@ -1252,6 +1252,23 @@ test('quem foi abandonado em bebé tem uma marca no lugar da linha dos pais', as
   const [m, c] = await p.locator(`#stage .p[data-id=${id}]`).evaluate(b => [b.querySelector('.rod').getBoundingClientRect(), b.getBoundingClientRect()].map(r => ({ t: r.top, b: r.bottom, l: r.left, r: r.right })));
   assert.ok(m.b < c.t, 'por cima da caixa');
   assert.ok(m.l >= c.l - 2 && m.r <= c.r + 2, 'não passa a largura da caixa');
+  // No Leque, a mesma marca: só em quem a tem, inteira dentro do desenho, e também em quem está ao centro.
+  await p.selectOption('#esq', 'leque');
+  const marcas = () => p.locator('#esqC .rodq').evaluateAll(l => l.map(e => {
+    const m = e.getBoundingClientRect(), s = e.ownerSVGElement.getBoundingClientRect();
+    // Ângulo dos braços do ✕ no ecrã: 45° em qualquer fatia (a 0° ou 90° seria um +).
+    const g = l => { const m = l.getScreenCTM(), v = n => l[n].baseVal.value, dx = v('x2') - v('x1'), dy = v('y2') - v('y1'); return Math.atan2(m.b * dx + m.d * dy, m.a * dx + m.c * dy) * 180 / Math.PI; };
+    const x = [...e.querySelectorAll('line.x')].map(g);
+    return { id: e.closest('.eq').dataset.id, xis: x.length === 2 && x.every(a => Math.abs(((a % 90) + 90) % 90 - 45) < 5), dentro: m.left >= s.left - 1 && m.right <= s.right + 1 && m.top >= s.top - 1 && m.bottom <= s.bottom + 1 };
+  }));
+  for (const c of new Set(['', ...rod, ...TREE.couples.filter(c => rod.includes(c[0]) || rod.includes(c[1])).map(c => c[2][0]).filter(Boolean)])) {
+    if (c) await p.evaluate(i => setEgo(i), c); // '' é quem está ao centro ao abrir
+    const vis = await p.locator('#esqC .eq').evaluateAll(l => l.map(e => e.dataset.id));
+    const ms = await marcas();
+    assert.deepEqual(ms.map(m => m.id).sort(), vis.filter(i => rod.includes(i)).sort(), 'marcas no Leque de ' + (c || 'quem entrou'));
+    assert.ok(ms.every(m => m.xis), 'é um ✕ e não um +, no Leque de ' + (c || 'quem entrou'));
+    assert.ok(ms.every(m => m.dentro), 'marca dentro do desenho no Leque de ' + (c || 'quem entrou'));
+  }
   await done(p);
 });
 
