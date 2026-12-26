@@ -409,6 +409,8 @@ body[data-esq=ramo] :is(#zi,#zo,#fit){display:none}
 .eq.empty rect{stroke-dasharray:5 4}.eq.irm rect,.eq.dup rect{stroke-dasharray:4 3;fill:var(--soft)}
 .mini .eq.cx rect{fill:var(--c);stroke:none}.mini .eq.dup circle{fill:var(--soft)}
 .eq.ft path{fill:color-mix(in srgb,var(--c) 26%,var(--card));stroke:var(--soft);stroke-width:1.5}.eq.ft.meet path{fill:color-mix(in srgb,var(--c) 50%,var(--card))}.eq.ft.both path{fill:color-mix(in srgb,var(--c) 35%,var(--card));stroke:var(--both);stroke-width:2.5}
+/* No Leque, a mesma marca de quem foi abandonado em bebé: um traço e um ✕ no lugar dos pais. */
+#esqC .eq g.rodq circle{fill:var(--ink);stroke:none}#esqC .rodq line{stroke:var(--ink);stroke-width:2}#esqC .rodq line.x{stroke:var(--bg);stroke-linecap:round}
 .eq:hover :is(rect,circle){stroke-width:3}.eq.ft:hover path{fill:color-mix(in srgb,var(--c) 58%,var(--card))}
 #esqC .eq.sel :is(rect,circle,path),#esqC .eq:focus-visible :is(rect,circle,path){stroke:var(--gold);stroke-width:3.5}
 .epl rect{fill:var(--card);stroke:var(--line)}.epl text{font-weight:600}.epl.cor rect{fill:var(--c);stroke:none}#esqC .epl.cor text{fill:light-dark(#fff,#0e1813);font-weight:700}

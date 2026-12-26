@@ -66,7 +66,8 @@ function subOf(p){if(!p.n)return[p.hint?'Apelido provável: '+p.hint:'Por preenc
  const y=anos(p),bd=!p.b&&p.bd?'aniv. '+p.bd.replace(/ de (\S{3})\S*/,' $1.'):'',pl=p.pl?(szOf(p)==='l'?p.pl:p.pl.split(',')[0]):'',l=[y||bd,pl].filter(Boolean);
  return l.length?l:['Data por saber']}
 /** Marca de quem foi abandonado em bebé (`rod`: enjeitado ou exposto da roda): fica no lugar da linha dos pais, que não se conhecem. */
-const rodM=p=>p.rod&&!couples.some(c=>c[2].includes(p.id))?'<i class="rod" role="img" title="'+esc(rodT(p))+'" aria-label="'+esc(rodT(p))+'">✕</i>':'';
+const semPais=p=>!!p.rod&&!couples.some(c=>c[2].includes(p.id));
+const rodM=p=>semPais(p)?'<i class="rod" role="img" title="'+esc(rodT(p))+'" aria-label="'+esc(rodT(p))+'">✕</i>':'';
 const rodT=p=>'Pais desconhecidos: foi '+(p.g==='f'?'abandonada':'abandonado')+' em bebé e '+(p.g==='f'?'criada':'criado')+' por outros';
 let html='<div class="lbl ls" id="lsP">'+esc(CONF.lados.p)+'<i style="background:var(--pside)"></i></div><div class="lbl ls" id="lsM">'+esc(CONF.lados.m)+'<i style="background:var(--mside)"></i></div>';
 html+=people.map(p=>{const e=!p.n;
@@ -1320,16 +1321,20 @@ function esqDesArv(){const A=esqArv(),M=meetOf(ego),mini=EZ<.45,cls=n=>(M.has(n.
 // Cada pessoa recebe um ângulo à medida dos antepassados que tem por trás (e nunca menos do que o preciso para se ver e
 // ler o nome), em vez de metade do ângulo do filho: assim cabem todos, por mais gerações que haja.
 // Os anéis a partir da 4.ª geração (nome ao longo do raio) alargam até o semicírculo chegar para todos.
-const ELR0=66,ELMX=40;
+const ELR0=66,ELMX=40,ELRD=24;
 const elT=(g,s)=>g<=3?82:Math.round(64*s),elPx=g=>g<=2?96:g===3?72:13;
-function esqLeque(){const M=meetOf(ego),F=n=>+n.toFixed(1);let d=0;const sobe=(id,g)=>{d=Math.max(d,g);if(g<ELMX)esqPais(id).forEach(([p])=>sobe(p,g+1))};sobe(ego,0);
+function esqLeque(){const M=meetOf(ego),F=n=>+n.toFixed(1);let d=0,rd=0;const sobe=(id,g)=>{d=Math.max(d,g);if(semPais(byId[id]))rd=Math.max(rd,g);if(g<ELMX)esqPais(id).forEach(([p])=>sobe(p,g+1))};sobe(ego,0);
  let s=1;const raio=g=>{let r=ELR0;for(let i=1;i<=g;i++)r+=elT(i,s);return r},rmd=g=>(raio(g-1)+raio(g))/2;
  // Ângulo de que cada um precisa (o dele ou o dos pais, o que for maior); um pai desconhecido guarda o seu lugar.
  let MEM=new Map();const dem=(id,g)=>{const k=id+'|'+g;if(MEM.has(k))return MEM.get(k);const P=g<ELMX?esqPais(id):[];let t=0;
   if(P.length)t=P.reduce((a,[p])=>a+dem(p,g+1),0)+(P.length===1?elPx(g+1)/rmd(g+1):0);const v=Math.max(g?elPx(g)/rmd(g):0,t);MEM.set(k,v);return v};
  const cabe=()=>{MEM=new Map();return dem(ego,0)<=Math.PI};
  if(!cabe()){let lo=1,hi=2;while(s=hi,!cabe()&&hi<64)hi*=2;for(let i=0;i<20;i++){s=(lo+hi)/2;if(cabe())hi=s;else lo=s}s=hi;cabe()}
- const Rm=raio(Math.max(d,1)),W1=2*Rm+8,cx0=W1/2,cy0=Rm+4,H1=cy0+ELR0+4,pt=(r,a)=>[F(cx0+r*Math.cos(a)),F(cy0-r*Math.sin(a))];
+ // A marca de quem foi abandonado em bebé fica no anel dos pais; se esse já for de fora do leque, abre-se espaço para ela.
+ const Rm=raio(Math.max(d,1))+(rd&&rd===d?ELRD:0),W1=2*Rm+8,cx0=W1/2,cy0=Rm+4,H1=cy0+ELR0+4,pt=(r,a)=>[F(cx0+r*Math.cos(a)),F(cy0-r*Math.sin(a))];
+ // O ✕ fica sempre direito no ecrã: rodado com a fatia, parecia um +.
+ const marca=(p,r0,a,lg)=>{if(!semPais(p))return'';const r=Math.min(8,lg/2),[x0,y0]=pt(r0,a),[x1,y1]=pt(r0+7,a),[x,y]=pt(r0+7+r,a),q=F(r*.42);
+  return'<g class="rodq"><title>'+esc(rodT(p))+'</title><line x1="'+x0+'" y1="'+y0+'" x2="'+x1+'" y2="'+y1+'"/><circle cx="'+x+'" cy="'+y+'" r="'+F(r)+'"/>'+[q,-q].map(v=>'<line class="x" x1="'+F(x-q)+'" y1="'+F(y-v)+'" x2="'+F(x+q)+'" y2="'+F(y+v)+'"/>').join('')+'</g>'};
  let b='';EN=[];const rec=(id,g,a0,a1,j,br)=>{const p=byId[id];
   if(g){const r0=raio(g-1),r1=raio(g)-3,am=(a0+a1)/2,rm=(r0+r1)/2,[x0,y0]=pt(r0,a0),[x1,y1]=pt(r1,a0),[x2,y2]=pt(r1,a1),[x3,y3]=pt(r0,a1),[x,y]=pt(rm,am),arc=(a0-a1)*rm,gr=am*180/Math.PI;
    EN.push({id,g,px:x*EZ,py:y*EZ});
@@ -1339,13 +1344,13 @@ function esqLeque(){const M=meetOf(ego),F=n=>+n.toFixed(1);let d=0;const sobe=(i
    else{f=Math.min(10.5,arc-2);w=r1-r0-6;rot=F(-gr+(am>Math.PI/2?180:0));const nl=Math.max(1,Math.min(3,Math.floor(arc/(f+3))));
     V=(nl>=3?[[pn,f,600],[ap,f,600],[esqAnos(p),f-1.5,400]]:nl===2?[[pn,f,600],[ap,f,600]]:[[esqNome(p),f,500]])}
    V=V.filter(q=>q[0]);if(f>=6)V.forEach(([t,fs,wt],k)=>{b+=esqTxt(x,F(y+(k-(V.length-1)/2)*(f+3)+f*.35),esqCorta(t,w,fs),F(fs),'',wt,' transform="rotate('+rot+' '+x+' '+y+')"')});
-   b+='</g>'}
+   b+=marca(p,r1,am,(a0-a1)*r1)+'</g>'}
   if(g<ELMX){const P=esqPais(id),ph=P.length===1?elPx(g+1)/rmd(g+1):0,tot=P.reduce((a,[q])=>a+dem(q,g+1),0)+ph;let a=a0;
    // Os pais ficam lado a lado, o pai à esquerda; só um conhecido fica no seu lado, com o outro lado vazio.
    for(const[q,k]of P){const da=(a0-a1)*dem(q,g+1)/tot;if(P.length===1&&k)a-=(a0-a1)*ph/tot;rec(q,g+1,a,a-da,k,esqRamo(g+1,br,k,j*2));a-=da}}};
  // O ângulo começa em π (esquerda) e acaba em 0 (direita): o pai à esquerda, a mãe à direita.
  rec(ego,0,Math.PI,0,0,-1);EN.push({id:ego,g:0,px:cx0*EZ,py:cy0*EZ});
- const E=byId[ego];b+=esqG(ego,'cx me',' style="--c:var(--gold)"')+'<circle cx="'+cx0+'" cy="'+cy0+'" r="'+(ELR0-4)+'"/>'+esqTxt(cx0,cy0-2,esqCorta(first(E),110,16),16,'',600)+esqTxt(cx0,cy0+18,esqAnos(E),12,'mu')+'</g>';
+ const E=byId[ego];b+=esqG(ego,'cx me',' style="--c:var(--gold)"')+'<circle cx="'+cx0+'" cy="'+cy0+'" r="'+(ELR0-4)+'"/>'+esqTxt(cx0,cy0-2,esqCorta(first(E),110,16),16,'',600)+esqTxt(cx0,cy0+18,esqAnos(E),12,'mu')+marca(E,ELR0-4,Math.PI/2,16)+'</g>';
  ESQM={w:W1,h:H1};
  if(!d)b+=esqTxt(cx0,24,'Ainda não há pais conhecidos',13,'mu');
  esqC.innerHTML='<svg width="'+Math.ceil(W1*EZ)+'" height="'+Math.ceil(H1*EZ)+'" viewBox="0 0 '+W1+' '+H1+'">'+b+'</svg>'}
